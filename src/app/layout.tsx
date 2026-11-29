@@ -24,8 +24,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Alternative Solutions IO | Smarter Business Systems",
-  description: "I architect custom, high-performance ecosystems driven by AI and built for scale. Stop running your business on duct tape.",
+  title: "Alternative Solutions IO | Custom Websites for Small Businesses",
+  description: "Clean, fast, custom-built websites for small businesses—without the agency price tag or bloated DIY templates.",
   
   // 🚀 Namecheap Affiliate Ownership Verification Tag
   other: {
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
 
   openGraph: {
     title: "Alternative Solutions IO",
-    description: "Custom, high-performance ecosystems driven by AI. Stop running your business on duct tape.",
+    description: "Clean, fast, custom-built websites for small businesses—without the agency price tag or bloated DIY templates.",
     url: 'https://alternativesolutions.io',
     siteName: 'Alternative Solutions IO',
     images: [
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
         url: 'https://alternativesolutions.io/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Alternative Solutions IO - Systems Architecture'
+        alt: 'Alternative Solutions IO - Custom Websites for Small Businesses'
       },
     ],
     locale: 'en_US',
@@ -58,7 +58,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: "Alternative Solutions IO",
-    description: "Stop running your business on duct tape. Meet the unified engine for solo makers.",
+    description: "Clean, fast, custom-built websites for small businesses—without the agency price tag or bloated DIY templates.",
     images: ['https://alternativesolutions.io/og-image.png'],
   },
 };
