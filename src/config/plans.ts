@@ -4,6 +4,7 @@ export interface SubscriptionPlan {
   id: string;
   name: string;
   price: string;
+  period?: string;
   stripeLink: string;
   description: string;
   features: string[];
@@ -14,26 +15,28 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     id: 'standard',
     name: 'The Standard',
     price: '$5',
+    period: '/mo',
     stripeLink: 'https://support.alternativesolutions.io/b/standard_5',
-    description: 'Get your business online today without the DIY headache.',
+    description: 'Your custom storefront live on the Alternative Solutions grid—zero DIY builders, zero maintenance.',
     features: [
-      'Full custom website build & deployment.',
-      'Lightning-fast, enterprise-grade hosting.',
-      'Ongoing system maintenance & security.',
-      'Your spot on the Alternative Solutions live grid.'
+      'Custom-built site tailored to your industry (menus, portfolios, FAQs, schedules & hubs).',
+      'Private Client Portal with Media Vault & built-in QR Code Studio.',
+      'Direct lead capture wired straight to your inbox.',
+      'Lightning-fast hosting, security updates & your spot on the live directory.'
     ]
   },
   {
     id: 'professional',
     name: 'The Professional',
     price: '$15',
+    period: '/mo',
     stripeLink: 'https://support.alternativesolutions.io/b/professional_15',
-    description: 'Advanced setup with direct connection to your own custom web address.',
+    description: 'Everything in Standard, wired directly to your own custom .com web address.',
     features: [
       'Everything included in The Standard plan.',
-      'Expert guidance on securing your custom .com domain.',
-      'I handle 100% of the technical DNS connection.',
-      'Full, ongoing management of your web architecture.'
+      'Guided help securing your custom .com domain.',
+      '100% hands-off DNS wiring & SSL security managed for you.',
+      'Ongoing architecture management as your business grows.'
     ]
   }
 ];

@@ -1,9 +1,10 @@
-/* src/config/marketing/sector-zero.ts */
+/* src/config/marketing/storefronts.ts */
 import { SUBSCRIPTION_PLANS } from '../plans';
+import { ROUTES } from '../routes';
 
 export const STOREFRONTS = {
   HEADER: {
-    TAG: "CUSTOM WEB BUILDS • ZERO FRICTION",
+    TAG: "CUSTOM WEB BUILDS • ZERO AGENCY BLOAT",
     TITLE_1: "PROFESSIONAL",
     TITLE_2: "STOREFRONTS.",
     DESC: ""
@@ -11,34 +12,36 @@ export const STOREFRONTS = {
   THE_PLEDGE: {
     TITLE_1: "No Agency Bloat.",
     TITLE_2: "Zero Friction.",
-    DESC: "You do the hard work. Getting it online shouldn't be another hurdle. Stop fighting bloated DIY templates and fragmented tools. Let's establish your business in the digital world professionally. There is no 'let's talk it out and see how much I can charge you'—you pay a simple, flat-rate build fee to get the custom engine running, and a flat monthly plan for the enterprise infrastructure. You provide the vision; I handle the code."
+    DESC: "You already put the work into your craft. Getting online shouldn't mean huge agency fees or wrestling with clunky DIY builders. I build custom storefronts for real businesses—open to bartering for what you make or do—and you just cover a flat $5 or $15 monthly plan to keep it hosted, fast, and backed by your own Client Portal."
   },
   REWARDS: {
-    TITLE: "The Specifications",
+    TITLE: "What Comes Under the Hood",
     RANKS: [
       {
-        title: "The Build",
-        desc: "A blazing-fast 1-to-3 page custom storefront (Home, About, Contact) perfectly wired to route messages directly to your email."
+        title: "Industry-Built Layouts",
+        desc: "Menus, portfolios, multi-department hubs, schedules, FAQs, and direct inquiry forms—engineered around how your business actually operates."
       },
       {
-        title: "The Grid",
-        desc: "Automatic listing on the Alternative Solutions Grid—a live directory driving organic traffic and SEO back to your business."
+        title: "Your Client Portal & QR Studio",
+        desc: "Every build includes your own private workspace with a Media Vault, direct support desk, and an instant branded QR Code Studio."
       },
       {
-        title: "The Mechanics & Domains",
-        desc: "Don't have a web address yet? No sweat. I will help you hunt down the perfect domain. Zero maintenance, enterprise hosting, and seamless domain wiring included."
+        title: "Hands-Off Hosting & Domains",
+        desc: "Start immediately on the Alternative Solutions grid for $5/mo, or connect your own .com for $15/mo with 100% of the technical DNS handled for you."
       }
     ]
   },
   STOREFRONT_OFFER: {
     TITLE: "LET'S BUILD IT.",
     SUBTITLE: "Get your business online today without the DIY headache.",
-    TAG: "THE FOUNDATION",
+    TAG: "BARTER THE BUILD • SIMPLE MONTHLY HOSTING",
     OFFER_TITLE: "THE MANAGED STOREFRONT",
-    DESC: "Stop fighting templates. You pay a one-time, flat-rate fee for the custom build, and pick a simple monthly plan to keep the engine running smoothly on enterprise-grade hosting.",
-    TIERS: SUBSCRIPTION_PLANS, // 🚀 Pulls directly from plans.ts
-    BTN_TEXT: "START YOUR APPLICATION",
-    LINK: "/storefronts/apply"
+    DESC: "I don't believe independent businesses should have to drop thousands upfront just to get off Facebook. I build your custom site—whether we barter for what you make or do, or work out a simple trade—and you just pick a monthly plan to keep the engine hosted, fast, and maintained.",
+    BARTER_NOTE_LABEL: "HOW THE BUILD WORKS",
+    BARTER_NOTE_BODY: "Open to bartering goods, services, or local trades for the initial build. Once you love your live preview, you simply activate your $5 or $15/mo hosting plan.",
+    TIERS: SUBSCRIPTION_PLANS,
+    BTN_TEXT: "START YOUR BUILD",
+    LINK: ROUTES.PUBLIC.STOREFRONTS.APPLY
   },
   ROSTER: {
     TAG: "THE GRID • LIVE PORTFOLIOS",
@@ -47,14 +50,32 @@ export const STOREFRONTS = {
     EMPTY_STATE: "The grid is waiting. Be the first to start your build."
   },
   GALLERY: {
-    TITLE_1: "Live Website",
-    TITLE_2: "Prototypes",
-    PITCH_BOLD: "Real code. Real engines. Fictional brands.",
-    PITCH_REST: "I don't use bloated templates. Every storefront is custom-built from the ground up. Test-drive the interactive production sandboxes below to see how the engine actually feels across different industries.",
-    EMPTY_TITLE: "No Active Prototypes",
+    TITLE_1: "Built for Your",
+    TITLE_2: "Industry",
+    PITCH_BOLD: "Real businesses and interactive concept demos—tailored to the trade.",
+    PITCH_REST: "Hover any card to inspect what's under the hood, or click straight through to test-drive the live build.",
+    ALL_LABEL: "All Industries",
+    DEFAULT_INDUSTRY: "General",
+    LIVE_SECTION_TITLE: "Live Client Storefronts",
+    LIVE_SECTION_SUB: "Real independent businesses actively running on the Alternative Solutions platform.",
+    CONCEPT_SECTION_TITLE: "Interactive Concept Demos",
+    CONCEPT_SECTION_SUB: "Fully clickable sample websites built to showcase layouts across different trades—fictional brands, real code.",
+    BADGE_CLIENT: "Live Site",
+    BADGE_CONCEPT: "Concept Demo",
+    BACK_STORY_LABEL: "The Story",
+    BACK_SERVICES_LABEL: "Featured Services",
+    BACK_EMPTY_SERVICES: "Exploring custom offerings...",
+    CARD_CTA_CLIENT: "Visit Live Site",
+    CARD_CTA_CULINARY: "Explore Menu",
+    CARD_CTA_CONCEPT: "Try Concept Demo",
+    FALLBACK_TAGLINE: "View custom storefront powered by Alternative Solutions.",
+    EMPTY_TITLE: "No Active Builds Found",
     EMPTY_DESC: "Engine standing by for deployment.",
-    SECTOR_EMPTY_PRE: "No prototypes deployed in the",
-    SECTOR_EMPTY_POST: "aesthetic yet.",
+    SECTOR_EMPTY_PRE: "No builds deployed in",
+    SECTOR_EMPTY_POST: "yet—want to be the first?",
+    INVITE_PROMPT: "Don't see your industry yet?",
+    INVITE_CTA: "Let's build the first one together",
+    INVITE_LINK: ROUTES.PUBLIC.STOREFRONTS.APPLY,
     AESTHETICS: [
       "All Aesthetics",
       "Industrial",
@@ -62,7 +83,7 @@ export const STOREFRONTS = {
       "Cyberpunk",
       "Minimalist",
       "Elegant",
-      "Organtic",
+      "Organic",
       "Editorial",
       "Midnight Onyx"
     ],
@@ -73,7 +94,7 @@ export const STOREFRONTS = {
       "Cyberpunk": "Neon-drenched telemetry engineered for high-velocity brands.",
       "Minimalist": "Clean whitespace, crisp typography, and zero distractions.",
       "Elegant": "Muted palettes and effortless luxury for high-ticket positioning.",
-      "Organtic": "Earthy tones and fluid structures grounded in real-world connection.",
+      "Organic": "Earthy tones and fluid structures grounded in real-world connection.",
       "Editorial": "Magazine-grade storytelling built to turn casual visitors into readers.",
       "Midnight Onyx": "Deep monochrome shadows for undeniable stealth-mode authority."
     }
