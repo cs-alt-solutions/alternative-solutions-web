@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/utils/supabase';
-import { Layers, ArrowRight, Loader2, HardHat, Clock, Globe, FlaskConical, CreditCard, CheckCircle2 } from 'lucide-react';
+import { Layers, ArrowRight, Loader2, CreditCard, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { getGlobalInvoices } from '@/app/actions/billing';
 import { OVERVIEW_COPY, classifyStorefront } from '@/config/dashboard/overview';
@@ -27,7 +27,7 @@ export default function NetworkPulse() {
         let live = 0;
         let prototypes = 0;
 
-        (stores || []).forEach(s => {
+        (stores || []).forEach((s) => {
           const bucket = classifyStorefront(s);
           if (bucket === 'PROTOTYPE') prototypes++;
           else if (bucket === 'LIVE') live++;
@@ -35,15 +35,15 @@ export default function NetworkPulse() {
           else if (bucket === 'WORKSHOP') workshop++;
         });
 
-        const total = Math.max(1, workshop + holding + live + prototypes);
+        const total = workshop + holding + live + prototypes;
         setCounts({ workshop, holding, live, prototypes, total });
 
         const invoiceRes = await getGlobalInvoices();
         if (invoiceRes?.success && Array.isArray(invoiceRes.invoices)) {
-          setRecentInvoices(invoiceRes.invoices.slice(0, 3));
+          setRecentInvoices(invoiceRes.invoices.slice(0, 4));
         }
       } catch (err) {
-        console.error("Mirror sync error:", err);
+        console.error('Mirror sync error:', err);
       } finally {
         setIsLoading(false);
       }
@@ -53,58 +53,86 @@ export default function NetworkPulse() {
   }, []);
 
   const tiers = [
-    { label: copy.TIER_WORKSHOP, count: counts.workshop, icon: HardHat, color: 'text-cyan-400', barColor: 'bg-cyan-400', border: 'border-cyan-500/20 bg-cyan-500/5' },
-    { label: copy.TIER_HOLDING, count: counts.holding, icon: Clock, color: 'text-amber-400', barColor: 'bg-amber-400', border: 'border-amber-500/20 bg-amber-500/5' },
-    { label: copy.TIER_LIVE, count: counts.live, icon: Globe, color: 'text-emerald-400', barColor: 'bg-emerald-400', border: 'border-emerald-500/20 bg-emerald-500/5' },
-    { label: copy.TIER_PROTOTYPES, count: counts.prototypes, icon: FlaskConical, color: 'text-fuchsia-400', barColor: 'bg-fuchsia-400', border: 'border-fuchsia-500/20 bg-fuchsia-500/5' },
+    { label: copy.TIER_WORKSHOP, count: counts.workshop, dot: 'bg-cyan-400', stroke: '#22d3ee', text: 'text-cyan-400' },
+    { label: copy.TIER_HOLDING, count: counts.holding, dot: 'bg-amber-400', stroke: '#fbbf24', text: 'text-amber-400' },
+    { label: copy.TIER_LIVE, count: counts.live, dot: 'bg-emerald-400', stroke: '#34d399', text: 'text-emerald-400' },
+    { label: copy.TIER_PROTOTYPES, count: counts.prototypes, dot: 'bg-fuchsia-400', stroke: '#e879f9', text: 'text-fuchsia-400' },
   ];
 
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const safeTotal = Math.max(1, counts.total);
+  let cumulative = 0;
+
   return (
-    <div className="bg-zinc-950/80 border border-zinc-800/80 rounded-2xl p-5 backdrop-blur-sm shadow-xl flex flex-col justify-between gap-6 h-full">
-      
-      {/* TOP MIRROR: STOREFRONT PIPELINE BREAKDOWN */}
-      <div>
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-zinc-800/80">
-          <div className="flex items-center gap-2.5">
-            <Layers size={16} className="text-cyan-400" />
-            <h2 className="text-xs font-black text-white uppercase tracking-widest">{copy.PIPELINE_TITLE}</h2>
+    <div className="bg-zinc-950/60 border border-zinc-800/70 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2">
+
+      {/* LEFT: PIPELINE DONUT */}
+      <div className="flex flex-col pb-6 md:pb-0 md:pr-7 md:border-r border-zinc-800/60">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Layers size={14} className="text-cyan-400 shrink-0" />
+            <h2 className="text-[11px] font-black text-white uppercase tracking-widest">
+              {copy.PIPELINE_TITLE}
+            </h2>
           </div>
-          <Link href="/dashboard/storefronts" className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-cyan-400 hover:text-cyan-300 transition-colors">
-            {copy.OPEN_ENGINE_LINK} <ArrowRight size={12} />
+          <Link
+            href="/dashboard/storefronts"
+            className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-cyan-400 transition-colors shrink-0"
+          >
+            {copy.OPEN_ENGINE_LINK} <ArrowRight size={11} />
           </Link>
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-8">
+          <div className="flex-1 flex items-center justify-center py-8">
             <Loader2 className="w-5 h-5 text-cyan-500 animate-spin" />
           </div>
         ) : (
-          <div className="space-y-4">
-            <div className="flex h-2.5 w-full rounded-full overflow-hidden bg-zinc-900 p-0.5 gap-0.5 border border-zinc-800">
-              {tiers.map((t) => (
-                t.count > 0 && (
-                  <div
-                    key={t.label}
-                    style={{ width: `${(t.count / counts.total) * 100}%` }}
-                    className={`h-full first:rounded-l-full last:rounded-r-full transition-all duration-700 ${t.barColor}`}
-                    title={`${t.label}: ${t.count}`}
-                  />
-                )
-              ))}
+          <div className="flex-1 flex items-center gap-6 xl:gap-8 py-2">
+            {/* Donut */}
+            <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
+              <svg className="w-28 h-28 -rotate-90" viewBox="0 0 112 112">
+                <circle cx="56" cy="56" r={radius} fill="none" stroke="#27272a" strokeWidth="9" />
+                {tiers.map((t) => {
+                  if (t.count === 0) return null;
+                  const segLen = (t.count / safeTotal) * circumference;
+                  const dashOffset = -cumulative;
+                  cumulative += segLen;
+                  return (
+                    <circle
+                      key={t.label}
+                      cx="56"
+                      cy="56"
+                      r={radius}
+                      fill="none"
+                      stroke={t.stroke}
+                      strokeWidth="9"
+                      strokeDasharray={`${segLen} ${circumference}`}
+                      strokeDashoffset={dashOffset}
+                    />
+                  );
+                })}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                <span className="text-xl font-black text-white">{counts.total}</span>
+                <span className="text-[8px] font-mono text-zinc-500 uppercase mt-1">Total</span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            {/* Balanced Legend */}
+            <div className="flex-1 min-w-0 divide-y divide-zinc-800/40">
               {tiers.map((t) => (
                 <Link
                   key={t.label}
                   href="/dashboard/storefronts"
-                  className={`p-3 rounded-xl border ${t.border} hover:brightness-125 transition-all flex items-center justify-between`}
+                  className="flex items-center justify-between py-2 first:pt-0 last:pb-0 text-xs group"
                 >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <t.icon size={14} className={`${t.color} shrink-0`} />
-                    <span className="text-[10px] font-bold text-zinc-300 uppercase tracking-wider truncate">{t.label}</span>
-                  </div>
-                  <span className={`text-base font-black ${t.color} ml-2`}>{t.count}</span>
+                  <span className="flex items-center gap-2.5 text-zinc-400 group-hover:text-white transition-colors truncate">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${t.dot}`} />
+                    <span className="truncate">{t.label}</span>
+                  </span>
+                  <span className={`font-mono font-bold ${t.text} ml-3 shrink-0`}>{t.count}</span>
                 </Link>
               ))}
             </div>
@@ -112,41 +140,50 @@ export default function NetworkPulse() {
         )}
       </div>
 
-      {/* BOTTOM MIRROR: RECENT LEDGER ACTIVITY */}
-      <div className="pt-4 border-t border-zinc-800/80">
-        <div className="flex items-center justify-between mb-3">
+      {/* RIGHT: RECENT LEDGER */}
+      <div className="flex flex-col pt-6 md:pt-0 md:pl-7 border-t md:border-t-0 border-zinc-800/60">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <CreditCard size={14} className="text-emerald-400" />
-            <h3 className="text-[11px] font-black text-white uppercase tracking-widest">{copy.LEDGER_TITLE}</h3>
+            <CreditCard size={14} className="text-emerald-400 shrink-0" />
+            <h3 className="text-[11px] font-black text-white uppercase tracking-widest">
+              {copy.LEDGER_TITLE}
+            </h3>
           </div>
-          <Link href="/dashboard/ledger" className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-emerald-400 hover:text-emerald-300 transition-colors">
-            {copy.OPEN_LEDGER_LINK} <ArrowRight size={12} />
+          <Link
+            href="/dashboard/ledger"
+            className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-emerald-400 transition-colors shrink-0"
+          >
+            {copy.OPEN_LEDGER_LINK} <ArrowRight size={11} />
           </Link>
         </div>
 
         {!isLoading && recentInvoices.length === 0 ? (
-          <div className="p-4 rounded-xl bg-black/40 border border-zinc-800/60 text-center">
-            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest">{copy.EMPTY_LEDGER}</span>
+          <div className="flex-1 flex items-center justify-center py-6">
+            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest">
+              {copy.EMPTY_LEDGER}
+            </span>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-zinc-800/60">
             {recentInvoices.map((inv: any, idx: number) => (
               <Link
                 key={inv.id || idx}
                 href="/dashboard/ledger"
-                className="flex items-center justify-between p-2.5 rounded-xl bg-black/40 border border-zinc-800/70 hover:border-emerald-500/30 transition-all"
+                className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 group"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                  <CheckCircle2 size={13} className="text-emerald-400/80 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">{inv.customerName || inv.customerEmail || 'Storefront Client'}</p>
+                    <p className="text-xs font-semibold text-zinc-200 group-hover:text-white truncate transition-colors">
+                      {inv.customerName || inv.customerEmail || 'Storefront Client'}
+                    </p>
                     <p className="text-[9px] font-mono text-zinc-500 uppercase">
                       {inv.date ? new Date(inv.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}
-                      {inv.hasPromo ? ` • ${copy.PROMO_TAG}` : ''}
+                      {inv.hasPromo ? ` · ${copy.PROMO_TAG}` : ''}
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-mono font-black text-emerald-400 shrink-0 ml-2">
+                <span className="text-xs font-mono font-bold text-emerald-400 shrink-0 ml-3">
                   +${Number(inv.amount || 0).toFixed(2)}
                 </span>
               </Link>
