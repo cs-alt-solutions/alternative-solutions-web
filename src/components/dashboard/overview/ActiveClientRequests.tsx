@@ -5,6 +5,7 @@ import React from 'react';
 import Link from 'next/link';
 import { MessageSquare, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { OVERVIEW_COPY } from '@/config/dashboard/overview';
+import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 export default function ActiveClientRequests({ requests }: { requests: any[] }) {
@@ -57,7 +58,7 @@ export default function ActiveClientRequests({ requests }: { requests: any[] }) 
         </div>
       )}
 
-      <Link href="/dashboard/support-desk" className={`${DASHBOARD_UI.CONTROL.BTN_SECONDARY} w-full group`}>
+      <Link href={ROUTES.DASHBOARD.SUPPORT_DESK} className={`${DASHBOARD_UI.CONTROL.BTN_SECONDARY} w-full group`}>
         {copy.BTN_OPEN_DESK} <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
       </Link>
     </div>

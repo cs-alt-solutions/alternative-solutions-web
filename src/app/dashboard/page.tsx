@@ -3,7 +3,7 @@ import React from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { createClient } from '@/utils/supabase/server';
-import { WEBSITE_COPY } from '@/utils/glossary';
+import { WEBSITE_COPY, ROUTES } from '@/utils/glossary';
 import { STOREFRONT_LIFECYCLE, StorefrontStatus } from '@/config/lifecycle';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
@@ -40,7 +40,7 @@ export default async function DashboardOverview() {
         applicant_name: app.contact_name || app.applicant_name,
         created_at: app.created_at,
         is_priority: app.is_priority,
-        link: `/dashboard/storefronts?application=${app.id}`,
+        link: ROUTES.DASHBOARD.STOREFRONT_APPLICATION(app.id),
       }));
     }
   } catch (err) {
@@ -143,7 +143,7 @@ export default async function DashboardOverview() {
                 return (
                   <Link
                     key={store.id}
-                    href={`/dashboard/storefronts/${store.id}`}
+                    href={ROUTES.DASHBOARD.STOREFRONT(store.id)}
                     className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/70 text-xs font-semibold text-white transition-colors"
                   >
                     <span>{store.business_name}</span>
@@ -157,7 +157,7 @@ export default async function DashboardOverview() {
           </div>
 
           <Link
-            href="/dashboard/storefronts"
+            href={ROUTES.DASHBOARD.STOREFRONTS}
             className={`${DASHBOARD_UI.TEXT.ACTION_LINK} ${
               hasBillingIssue ? 'text-red-400 hover:text-red-300' : 'text-yellow-400 hover:text-yellow-300'
             }`}

@@ -7,6 +7,7 @@ import { supabase } from '@/utils/supabase';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { getGlobalInvoices } from '@/app/actions/billing';
 import { OVERVIEW_COPY, classifyStorefront } from '@/config/dashboard/overview';
+import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 function RadialRing({
@@ -184,7 +185,7 @@ export default function TelemetryRow() {
     <div className={`${DASHBOARD_UI.HAIRLINE_GRID} grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4`}>
 
       {/* 1. APPLICATIONS */}
-      <Link href="/dashboard/storefronts" className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
+      <Link href={ROUTES.DASHBOARD.STOREFRONTS} className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
         <RadialRing
           percentage={leadsPct}
           strokeColor={metrics.awaitingReview > 0 ? 'stroke-fuchsia-400' : 'stroke-zinc-700'}
@@ -206,7 +207,7 @@ export default function TelemetryRow() {
       </Link>
 
       {/* 2. ACTIVE BUILDS */}
-      <Link href="/dashboard/storefronts" className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
+      <Link href={ROUTES.DASHBOARD.STOREFRONTS} className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
         <RadialRing
           percentage={workshopPct}
           strokeColor="stroke-cyan-400"
@@ -227,7 +228,7 @@ export default function TelemetryRow() {
       </Link>
 
       {/* 3. WAITING ON CLIENT */}
-      <Link href="/dashboard/storefronts" className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
+      <Link href={ROUTES.DASHBOARD.STOREFRONTS} className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
         <RadialRing
           percentage={holdingPct}
           strokeColor="stroke-amber-400"
@@ -251,7 +252,7 @@ export default function TelemetryRow() {
       </Link>
 
       {/* 4. MONTHLY REVENUE */}
-      <Link href="/dashboard/ledger" className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
+      <Link href={ROUTES.DASHBOARD.LEDGER} className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
         <RadialRing
           percentage={collectedPct}
           strokeColor="stroke-emerald-400"

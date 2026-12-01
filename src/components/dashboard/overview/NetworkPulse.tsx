@@ -7,6 +7,7 @@ import { Layers, ArrowRight, Loader2, CreditCard, CheckCircle2 } from 'lucide-re
 import Link from 'next/link';
 import { getGlobalInvoices } from '@/app/actions/billing';
 import { OVERVIEW_COPY, classifyStorefront } from '@/config/dashboard/overview';
+import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 export default function NetworkPulse() {
@@ -75,7 +76,7 @@ export default function NetworkPulse() {
             <Layers size={15} className="text-cyan-400 shrink-0" />
             <h2 className={DASHBOARD_UI.TEXT.SECTION_TITLE}>{copy.PIPELINE_TITLE}</h2>
           </div>
-          <Link href="/dashboard/storefronts" className={DASHBOARD_UI.TEXT.ACTION_LINK}>
+          <Link href={ROUTES.DASHBOARD.STOREFRONTS} className={DASHBOARD_UI.TEXT.ACTION_LINK}>
             {copy.OPEN_ENGINE_LINK} <ArrowRight size={12} />
           </Link>
         </div>
@@ -119,7 +120,7 @@ export default function NetworkPulse() {
               {tiers.map((t) => (
                 <Link
                   key={t.label}
-                  href="/dashboard/storefronts"
+                  href={ROUTES.DASHBOARD.STOREFRONTS}
                   className={`${DASHBOARD_UI.LIST_ROW} py-2.5 text-sm`}
                 >
                   <span className="flex items-center gap-2.5 text-zinc-300 group-hover:text-white transition-colors truncate">
@@ -142,7 +143,7 @@ export default function NetworkPulse() {
             <h3 className={DASHBOARD_UI.TEXT.SECTION_TITLE}>{copy.LEDGER_TITLE}</h3>
           </div>
           <Link
-            href="/dashboard/ledger"
+            href={ROUTES.DASHBOARD.LEDGER}
             className={`${DASHBOARD_UI.TEXT.ACTION_LINK} hover:text-emerald-400`}
           >
             {copy.OPEN_LEDGER_LINK} <ArrowRight size={12} />
@@ -158,7 +159,7 @@ export default function NetworkPulse() {
         ) : (
           <div className={DASHBOARD_UI.LIST}>
             {recentInvoices.map((inv: any, idx: number) => (
-              <Link key={inv.id || idx} href="/dashboard/ledger" className={DASHBOARD_UI.LIST_ROW}>
+              <Link key={inv.id || idx} href={ROUTES.DASHBOARD.LEDGER} className={DASHBOARD_UI.LIST_ROW}>
                 <div className="flex items-center gap-2.5 min-w-0">
                   <CheckCircle2 size={14} className="text-emerald-400/80 shrink-0" />
                   <div className="min-w-0">

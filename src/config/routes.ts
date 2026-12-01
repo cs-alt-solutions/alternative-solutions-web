@@ -12,7 +12,7 @@ export const ROUTES = {
     PRODUCTS: {
       ROOT: '/products',
       SHIFT_STUDIO: '/products/shift-studio',
-    }
+    },
   },
 
   // COMMAND CENTER (INTERNAL DASHBOARD)
@@ -20,6 +20,7 @@ export const ROUTES = {
     HOME: '/dashboard',
     TASKS: '/dashboard/tasks',
     STOREFRONTS: '/dashboard/storefronts',
+    SUPPORT_DESK: '/dashboard/support-desk',
     DIRECTORY: '/dashboard/members',
     LEDGER: '/dashboard/ledger',
     INFRASTRUCTURE: '/dashboard/infrastructure',
@@ -29,7 +30,9 @@ export const ROUTES = {
     BROADCAST: '/dashboard/broadcast',
     BETA_COMMAND: '/dashboard/beta-command',
     SETTINGS: '/dashboard/settings',
-    
+
+    STOREFRONT: (id: string) => `/dashboard/storefronts/${id}`,
+    STOREFRONT_APPLICATION: (appId: string) => `/dashboard/storefronts?application=${appId}`,
     PROJECT: (id: string) => `/dashboard/project/${id}`,
     CLIENT_HQ: (clientId: string) => `/dashboard/clients/${clientId}`,
     CAMPAIGN: (id: string) => `/dashboard/foundation/campaign/${id}`,
@@ -46,5 +49,5 @@ export const ROUTES = {
   // LEGACY / SANDBOX ENVIRONMENTS
   SANDBOX: {
     ROOT: (clientId: string) => `/sandbox/${clientId}`,
-  }
+  },
 };
