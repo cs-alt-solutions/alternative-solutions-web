@@ -5,7 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '@/utils/supabase';
 import { Layers, ArrowRight, Loader2, CreditCard, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
-import { getGlobalInvoices } from '@/app/actions/billing';
+import { getLedgerSnapshot } from '@/app/actions/billing';
 import { OVERVIEW_COPY, classifyStorefront } from '@/config/dashboard/overview';
 import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
@@ -17,12 +17,14 @@ export default function NetworkPulse() {
   const copy = OVERVIEW_COPY.PULSE;
 
   useEffect(() => {
+    let active = true;
+
     const fetchMirrorData = async () => {
-      setIsLoading(true);
       try {
-        const { data: stores } = await supabase
-          .from('storefronts')
-          .select('id, business_name, status, is_template');
+        const [{ data: stores }, ledger] = await Promise.all([
+          supabase.from('storefronts').select('id, business_name, status, is_template'),
+          getLedgerSnapshot(),
+        ]);
 
         let workshop = 0;
         let holding = 0;
@@ -37,21 +39,30 @@ export default function NetworkPulse() {
           else if (bucket === 'WORKSHOP') workshop++;
         });
 
-        const total = workshop + holding + live + prototypes;
-        setCounts({ workshop, holding, live, prototypes, total });
+        if (!active) return;
 
-        const invoiceRes = await getGlobalInvoices();
-        if (invoiceRes?.success && Array.isArray(invoiceRes.invoices)) {
-          setRecentInvoices(invoiceRes.invoices.slice(0, 4));
+        setCounts({
+          workshop,
+          holding,
+          live,
+          prototypes,
+          total: workshop + holding + live + prototypes,
+        });
+
+        if (ledger.success) {
+          setRecentInvoices(ledger.globalInvoices.slice(0, 4));
         }
       } catch (err) {
         console.error('Mirror sync error:', err);
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
 
     fetchMirrorData();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const tiers = [
@@ -68,7 +79,6 @@ export default function NetworkPulse() {
 
   return (
     <div className={`${DASHBOARD_UI.PANEL} grid grid-cols-1 md:grid-cols-2`}>
-
       {/* LEFT: PIPELINE DONUT */}
       <div className="flex flex-col pb-6 md:pb-0 md:pr-7 md:border-r border-zinc-800/60">
         <div className={DASHBOARD_UI.PANEL_HEADER}>
@@ -135,7 +145,7 @@ export default function NetworkPulse() {
         )}
       </div>
 
-      {/* RIGHT: RECENT LEDGER */}
+      {/* RIGHT: RECENT LEDGER (1:1 Mirror of The Ledger's Global Payment History) */}
       <div className="flex flex-col pt-6 md:pt-0 md:pl-7 border-t md:border-t-0 border-zinc-800/60">
         <div className={DASHBOARD_UI.PANEL_HEADER}>
           <div className="flex items-center gap-2">
@@ -164,11 +174,11 @@ export default function NetworkPulse() {
                   <CheckCircle2 size={14} className="text-emerald-400/80 shrink-0" />
                   <div className="min-w-0">
                     <p className={`${DASHBOARD_UI.TEXT.BODY} group-hover:text-white truncate transition-colors`}>
-                      {inv.customerName || inv.customerEmail || 'Storefront Client'}
+                      {inv.storefrontName || inv.customerName || 'Storefront Client'}
                     </p>
                     <p className={`${DASHBOARD_UI.TEXT.META} uppercase text-zinc-500`}>
-                      {inv.date ? new Date(inv.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}
-                      {inv.hasPromo ? ` · ${copy.PROMO_TAG}` : ''}
+                      {inv.date || ''}
+                      {inv.status && inv.status !== 'paid' ? ` · ${inv.status}` : ''}
                     </p>
                   </div>
                 </div>
@@ -180,7 +190,6 @@ export default function NetworkPulse() {
           </div>
         )}
       </div>
-
     </div>
   );
 }

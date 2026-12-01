@@ -13,3 +13,5 @@ export {
   getClientBillingOverview,
   getGlobalInvoices,
 } from './billing/invoices';
+
+export { getLedgerSnapshot } from './billing/ledger';
