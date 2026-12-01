@@ -4,11 +4,14 @@
 import { verifyBillingAccess } from './billing/security';
 
 function getVercelConfig() {
-  const projectId = process.env.VERCEL_PROJECT_ID?.trim();
+  const projectId = process.env.STOREFRONT_VERCEL_PROJECT_ID?.trim();
   const authToken = process.env.VERCEL_AUTH_TOKEN?.trim();
   const teamId = process.env.VERCEL_TEAM_ID?.trim();
+
   if (!projectId || !authToken) {
-    throw new Error('Missing VERCEL_PROJECT_ID or VERCEL_AUTH_TOKEN environment variables.');
+    throw new Error(
+      'Missing STOREFRONT_VERCEL_PROJECT_ID or VERCEL_AUTH_TOKEN environment variables.'
+    );
   }
   return { projectId, authToken, teamId };
 }
@@ -92,7 +95,6 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
     }
 
     if (domainRes.status === 404) {
-      // Try www. counterpart before assuming unbound
       const altDomain = `www.${cleanDomain}`;
       const altRes = await fetchProjectDomain(altDomain);
 
@@ -100,7 +102,6 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
         domainRes = altRes;
         matchedDomain = altDomain;
       } else if (altRes.status === 404) {
-        // Confirm we are actually querying portfolio-template-engine and not Project A
         const projRes = await fetch(
           `https://api.vercel.com/v9/projects/${projectId}${teamQuery}`,
           { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
@@ -109,7 +110,7 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
         if (!projRes.ok) {
           return {
             success: false,
-            error: `Vercel Project Not Found for ID "${projectId}". Verify VERCEL_PROJECT_ID.`,
+            error: `Vercel Project Not Found for ID "${projectId}". Verify STOREFRONT_VERCEL_PROJECT_ID.`,
           };
         }
 
@@ -117,7 +118,7 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
         if (projData?.name && projData.name !== 'portfolio-template-engine') {
           return {
             success: false,
-            error: `Wrong Vercel Project: VERCEL_PROJECT_ID is pointing to "${projData.name}" instead of "portfolio-template-engine".`,
+            error: `Wrong Vercel Project: STOREFRONT_VERCEL_PROJECT_ID is pointing to "${projData.name}" instead of "portfolio-template-engine".`,
           };
         }
 
