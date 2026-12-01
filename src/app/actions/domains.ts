@@ -4,18 +4,20 @@
 import { verifyBillingAccess } from './billing/security';
 
 function getVercelConfig() {
-  const projectId = process.env.VERCEL_PROJECT_ID;
-  const authToken = process.env.VERCEL_AUTH_TOKEN;
+  const projectId = process.env.VERCEL_PROJECT_ID?.trim();
+  const authToken = process.env.VERCEL_AUTH_TOKEN?.trim();
+  const teamId = process.env.VERCEL_TEAM_ID?.trim();
   if (!projectId || !authToken) {
     throw new Error('Missing VERCEL_PROJECT_ID or VERCEL_AUTH_TOKEN environment variables.');
   }
-  return { projectId, authToken };
+  return { projectId, authToken, teamId };
 }
 
 function normalizeDomain(domain: string) {
   return domain
     .trim()
     .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
     .replace(/\/.*$/, '')
     .toLowerCase();
 }
@@ -23,21 +25,25 @@ function normalizeDomain(domain: string) {
 export async function addCustomDomainToVercel(clientId: string, domain: string) {
   try {
     const { supabase } = await verifyBillingAccess({ storefrontId: clientId });
-    const { projectId, authToken } = getVercelConfig();
+    const { projectId, authToken, teamId } = getVercelConfig();
     const cleanDomain = normalizeDomain(domain);
+    const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
 
     if (!cleanDomain || !cleanDomain.includes('.')) {
       throw new Error('Please enter a valid domain name (e.g., mybrand.com).');
     }
 
-    const response = await fetch(`https://api.vercel.com/v10/projects/${projectId}/domains`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${authToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ name: cleanDomain }),
-    });
+    const response = await fetch(
+      `https://api.vercel.com/v10/projects/${projectId}/domains${teamQuery}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name: cleanDomain }),
+      }
+    );
 
     const data = await response.json();
 
@@ -64,48 +70,74 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
 export async function verifyCustomDomainOnVercel(clientId: string, domain: string) {
   try {
     await verifyBillingAccess({ storefrontId: clientId });
-    const { projectId, authToken } = getVercelConfig();
+    const { projectId, authToken, teamId } = getVercelConfig();
     const cleanDomain = normalizeDomain(domain);
+    const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
 
-    // Check exact domain first, then fallback to www/apex counterpart if needed
-    const altDomain = cleanDomain.startsWith('www.')
-      ? cleanDomain.replace(/^www\./, '')
-      : `www.${cleanDomain}`;
+    const fetchProjectDomain = async (target: string) =>
+      fetch(`https://api.vercel.com/v9/projects/${projectId}/domains/${target}${teamQuery}`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+        cache: 'no-store',
+      });
 
     let matchedDomain = cleanDomain;
-    let domainRes = await fetch(
-      `https://api.vercel.com/v9/projects/${projectId}/domains/${cleanDomain}`,
-      { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
-    );
+    let domainRes = await fetchProjectDomain(cleanDomain);
+
+    // Surface auth/token errors immediately instead of mislabeling as "Not Bound"
+    if (domainRes.status === 401 || domainRes.status === 403) {
+      const errData = await domainRes.json().catch(() => ({}));
+      return {
+        success: false,
+        error: `Vercel Auth Error (${domainRes.status}): ${errData?.error?.message || 'Check VERCEL_AUTH_TOKEN'}`,
+      };
+    }
 
     if (domainRes.status === 404) {
-      const altRes = await fetch(
-        `https://api.vercel.com/v9/projects/${projectId}/domains/${altDomain}`,
-        { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
-      );
+      const errData = await domainRes.json().catch(() => ({}));
+      const errMsg = String(errData?.error?.message || '');
+
+      // If Vercel says the PROJECT itself wasn't found, surface that exact message
+      if (errMsg.toLowerCase().includes('project')) {
+        return {
+          success: false,
+          error: `Vercel Project Error: ${errMsg}`,
+        };
+      }
+
+      // Otherwise check the www. counterpart before calling it unbound
+      const altDomain = `www.${cleanDomain}`;
+      const altRes = await fetchProjectDomain(altDomain);
       if (altRes.ok) {
         domainRes = altRes;
         matchedDomain = altDomain;
+      } else if (altRes.status === 404) {
+        return { success: true, attached: false, verified: false, misconfigured: false };
+      } else {
+        const altErr = await altRes.json().catch(() => ({}));
+        return {
+          success: false,
+          error: `Vercel Lookup Error (${altRes.status}): ${altErr?.error?.message || 'Unknown error'}`,
+        };
       }
+    } else if (!domainRes.ok) {
+      const errData = await domainRes.json().catch(() => ({}));
+      return {
+        success: false,
+        error: `Vercel Error (${domainRes.status}): ${errData?.error?.message || 'Lookup failed'}`,
+      };
     }
 
-    if (domainRes.status === 404) {
-      return { success: true, attached: false, verified: false, misconfigured: false };
-    }
-
-    const configRes = await fetch(
-      `https://api.vercel.com/v6/domains/${matchedDomain}/config?projectIdOrName=${encodeURIComponent(projectId)}`,
-      { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
-    );
+    const configUrl = `https://api.vercel.com/v6/domains/${matchedDomain}/config?projectIdOrName=${encodeURIComponent(projectId)}${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`;
+    const configRes = await fetch(configUrl, {
+      headers: { Authorization: `Bearer ${authToken}` },
+      cache: 'no-store',
+    });
 
     const domainData = await domainRes.json();
     const configData = configRes.ok ? await configRes.json() : {};
 
-    // Pull Vercel's live project-specific recommended IPv4 & CNAME
-    const recommendedIPv4 =
-      configData?.recommendedIPv4?.[0]?.value?.[0] || '76.76.21.21';
-    const rawCname =
-      configData?.recommendedCNAME?.[0]?.value || 'cname.vercel-dns.com';
+    const recommendedIPv4 = configData?.recommendedIPv4?.[0]?.value?.[0] || '76.76.21.21';
+    const rawCname = configData?.recommendedCNAME?.[0]?.value || 'cname.vercel-dns.com';
     const recommendedCNAME = String(rawCname).replace(/\.$/, '');
 
     return {
@@ -126,11 +158,12 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
 export async function removeCustomDomainFromVercel(clientId: string, domain: string) {
   try {
     const { supabase } = await verifyBillingAccess({ storefrontId: clientId });
-    const { projectId, authToken } = getVercelConfig();
+    const { projectId, authToken, teamId } = getVercelConfig();
     const cleanDomain = normalizeDomain(domain);
+    const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
 
     const response = await fetch(
-      `https://api.vercel.com/v9/projects/${projectId}/domains/${cleanDomain}`,
+      `https://api.vercel.com/v9/projects/${projectId}/domains/${cleanDomain}${teamQuery}`,
       {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${authToken}` },
