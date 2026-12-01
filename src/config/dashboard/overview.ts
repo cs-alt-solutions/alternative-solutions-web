@@ -1,23 +1,39 @@
 /* src/config/dashboard/overview.ts */
 
-export type StorefrontBucket = 'LIVE' | 'HOLDING' | 'WORKSHOP' | 'PROTOTYPE' | 'IGNORED';
+export type StorefrontBucket = 'LIVE' | 'HOLDING' | 'WORKSHOP' | 'ATTENTION' | 'PROTOTYPE' | 'IGNORED';
 
+/**
+ * SINGLE SOURCE OF TRUTH: Classifies any storefront row into its exact operational bucket.
+ * - ATTENTION = Billing Alerts, Maintenance & Hidden (Never disappear from admin view)
+ * - WORKSHOP  = Ball is in YOUR court (Work Queue, Core Architecture, Content Assembly)
+ * - HOLDING   = Ball is in CLIENT'S court (Onboarding, Awaiting Payment, Client Review, Awaiting Assets, On Hold)
+ * - LIVE      = Live Production Grid + Live Testing sandbox
+ */
 export function classifyStorefront(store: any): StorefrontBucket {
   if (!store) return 'IGNORED';
   const rawStatus = (store.status || 'PENDING_BUILD').toUpperCase().trim();
 
+  // 1. Prototypes / Templates always go to The Lab
   if (store.is_template === true || rawStatus === 'PROTOTYPE') {
     return 'PROTOTYPE';
   }
 
-  if (['PENDING', 'CANCELED', 'HIDDEN', 'MAINTENANCE'].includes(rawStatus)) {
+  // 2. Unapproved applications or canceled rows stay out of active grids
+  if (['PENDING', 'CANCELED'].includes(rawStatus)) {
     return 'IGNORED';
   }
 
-  if (['ACTIVE', 'LIVE'].includes(rawStatus)) {
+  // 3. Billing Alerts, Maintenance & Hidden
+  if (['MAINTENANCE', 'PAST_DUE', 'PAYMENT_FAILED', 'HIDDEN'].includes(rawStatus)) {
+    return 'ATTENTION';
+  }
+
+  // 4. Live Production Grid (Real live sites + Live Testing sandbox)
+  if (['ACTIVE', 'LIVE', 'LIVE_TEST'].includes(rawStatus)) {
     return 'LIVE';
   }
 
+  // 5. Awaiting Client Action (Never blocks your 5 build slots)
   if ([
     'ONBOARDING',
     'AWAITING_PAYMENT',
@@ -30,6 +46,7 @@ export function classifyStorefront(store: any): StorefrontBucket {
     return 'HOLDING';
   }
 
+  // 6. The Active Workshop (Ball is in YOUR court)
   return 'WORKSHOP';
 }
 

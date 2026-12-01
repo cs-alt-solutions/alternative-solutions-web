@@ -8,7 +8,9 @@ export type StorefrontStatus =
   | 'AWAITING_ASSETS'
   | 'ON_HOLD'
   | 'ACTIVE'
+  | 'LIVE_TEST'
   | 'MAINTENANCE'
+  | 'PAST_DUE'
   | 'HIDDEN'
   | 'CANCELED'
   | 'PROTOTYPE';
@@ -19,7 +21,7 @@ export interface LifecycleConfig {
   isPubliclyVisible: boolean;
   isCanvasLocked: boolean;
   isPortalUnlocked: boolean;
-  court: 'YOUR_COURT' | 'THEIR_COURT' | 'LIVE' | 'OFFLINE';
+  court: 'YOUR_COURT' | 'THEIR_COURT' | 'LIVE' | 'ATTENTION' | 'OFFLINE';
   allowedNextStates: StorefrontStatus[];
   description: string;
 }
@@ -102,18 +104,38 @@ export const STOREFRONT_LIFECYCLE: Record<StorefrontStatus, LifecycleConfig> = {
     isCanvasLocked: true,
     isPortalUnlocked: true,
     court: 'LIVE',
-    allowedNextStates: ['MAINTENANCE', 'HIDDEN', 'BUILDING_CORE', 'CANCELED'],
+    allowedNextStates: ['MAINTENANCE', 'PAST_DUE', 'HIDDEN', 'LIVE_TEST', 'BUILDING_CORE', 'CANCELED'],
     description: 'Site live in production. Recurring billing active.',
+  },
+  LIVE_TEST: {
+    label: 'Live Testing',
+    badgeColor: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
+    isPubliclyVisible: true,
+    isCanvasLocked: false,
+    isPortalUnlocked: true,
+    court: 'LIVE',
+    allowedNextStates: ['ACTIVE', 'MAINTENANCE', 'HIDDEN', 'CANCELED'],
+    description: 'Internal live sandbox with active billing/portal for testing. Unlisted from public showcase.',
   },
   MAINTENANCE: {
     label: 'Maintenance Mode',
-    badgeColor: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
+    badgeColor: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30',
     isPubliclyVisible: false,
     isCanvasLocked: false,
     isPortalUnlocked: true,
-    court: 'YOUR_COURT',
-    allowedNextStates: ['ACTIVE', 'HIDDEN', 'CANCELED'],
-    description: 'Temporarily offline for upgrades or major edits.',
+    court: 'ATTENTION',
+    allowedNextStates: ['ACTIVE', 'PAST_DUE', 'HIDDEN', 'CANCELED'],
+    description: 'Temporarily offline for scheduled upgrades or edits.',
+  },
+  PAST_DUE: {
+    label: 'Payment Failed',
+    badgeColor: 'bg-red-500/15 text-red-400 border-red-500/40',
+    isPubliclyVisible: false,
+    isCanvasLocked: true,
+    isPortalUnlocked: true,
+    court: 'ATTENTION',
+    allowedNextStates: ['ACTIVE', 'MAINTENANCE', 'CANCELED'],
+    description: 'Stripe charge failed. Storefront offline until billing method is updated.',
   },
   HIDDEN: {
     label: 'Hidden',
@@ -121,8 +143,8 @@ export const STOREFRONT_LIFECYCLE: Record<StorefrontStatus, LifecycleConfig> = {
     isPubliclyVisible: false,
     isCanvasLocked: true,
     isPortalUnlocked: true,
-    court: 'OFFLINE',
-    allowedNextStates: ['ACTIVE', 'MAINTENANCE', 'CANCELED'],
+    court: 'ATTENTION',
+    allowedNextStates: ['ACTIVE', 'LIVE_TEST', 'MAINTENANCE', 'CANCELED'],
     description: 'Active subscription, temporarily unlisted from public directories.',
   },
   CANCELED: {

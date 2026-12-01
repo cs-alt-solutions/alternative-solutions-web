@@ -291,7 +291,14 @@ export async function POST(req: Request) {
           .eq('stripe_customer_id', customerId)
           .maybeSingle();
 
-        if (store && (store.status === 'MAINTENANCE' || store.status === 'CANCELED')) {
+        if (
+          store &&
+          (store.status === 'PAST_DUE' ||
+            store.status === 'MAINTENANCE' ||
+            store.status === 'CANCELED')
+        ) {
+          const previousStatus = store.status;
+
           const { error: updateError } = await supabaseAdmin
             .from('storefronts')
             .update({
@@ -309,7 +316,7 @@ export async function POST(req: Request) {
               from: process.env.RESEND_FROM_EMAIL || 'portal@alternativesolutions.io',
               to: [process.env.ADMIN_EMAIL || 'courtney@alternativesolutions.io'],
               subject: `🟢 RECOVERY: ${store.business_name} Paid!`,
-              html: `<p>Payment successfully cleared for <strong>${store.business_name}</strong>. The system has automatically removed the MAINTENANCE lock and restored them to ACTIVE status.</p>`,
+              html: `<p>Payment successfully cleared for <strong>${store.business_name}</strong>. The system has automatically cleared the ${previousStatus} lock and restored them to ACTIVE status.</p>`,
             });
           } catch (e) {
             console.error('Recovery email error:', e);
@@ -337,7 +344,7 @@ export async function POST(req: Request) {
         const { error: updateError } = await supabaseAdmin
           .from('storefronts')
           .update({
-            status: 'MAINTENANCE',
+            status: 'PAST_DUE',
             updated_at: new Date().toISOString(),
           })
           .eq('id', store.id);
@@ -351,7 +358,7 @@ export async function POST(req: Request) {
             from: process.env.RESEND_FROM_EMAIL || 'portal@alternativesolutions.io',
             to: [process.env.ADMIN_EMAIL || 'courtney@alternativesolutions.io'],
             subject: `⚠️ FAILED PAYMENT: ${store.business_name}`,
-            html: `<p>Payment failed for <strong>${store.business_name}</strong>. System placed site into MAINTENANCE mode.</p>`,
+            html: `<p>Payment failed for <strong>${store.business_name}</strong>. System flagged the storefront as <strong>PAST_DUE</strong> (offline until billing is updated).</p>`,
           });
         } catch (e) {
           console.error('Failed payment email error:', e);

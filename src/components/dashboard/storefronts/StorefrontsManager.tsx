@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/utils/supabase';
-import { HardHat, Globe, Clock, FlaskConical, ChevronDown } from 'lucide-react';
+import { HardHat, Globe, Clock, FlaskConical, ChevronDown, AlertTriangle } from 'lucide-react';
 import { STOREFRONT_LIFECYCLE } from '@/config/lifecycle';
 import { STOREFRONT_EDITOR_COPY } from '@/config/dashboard';
 import { STOREFRONT_MANAGER_COPY } from '@/config/dashboard/manager';
@@ -20,10 +20,10 @@ interface StorefrontsManagerProps {
   initialIdeas?: any[];
 }
 
-export default function StorefrontsManager({ 
-  initialData, 
-  initialTasks = [], 
-  initialIdeas = [] 
+export default function StorefrontsManager({
+  initialData,
+  initialTasks = [],
+  initialIdeas = []
 }: StorefrontsManagerProps) {
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'ALL' | 'CLIENTS' | 'PROTOTYPES'>('CLIENTS');
@@ -37,7 +37,7 @@ export default function StorefrontsManager({
   const [preselectedStoreId, setPreselectedStoreId] = useState<string>('');
 
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'created_at', direction: 'desc' });
-  const [statusFilter, setStatusFilter] = useState<string>('ALL'); 
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [planFilter, setPlanFilter] = useState<string>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
 
@@ -87,7 +87,7 @@ export default function StorefrontsManager({
   let processedData = storefronts.filter(store => {
     if (!store.is_template && (store.status === 'PENDING' || store.status === 'CANCELED')) return false;
     if (!search.trim()) return true;
-    
+
     const term = search.toLowerCase();
     return (store.business_name?.toLowerCase().includes(term) || store.slug?.toLowerCase().includes(term));
   });
@@ -131,6 +131,10 @@ export default function StorefrontsManager({
   }
 
   // Use the Single Source of Truth Classifier
+  const attentionData = processedData.filter(s => classifyStorefront(s) === 'ATTENTION');
+  const hasBillingIssue = attentionData.some(s =>
+    ['PAST_DUE', 'PAYMENT_FAILED'].includes((s.status || '').toUpperCase())
+  );
   const activeWorkshopData = processedData.filter(s => classifyStorefront(s) === 'WORKSHOP');
   const holdingPatternData = processedData.filter(s => classifyStorefront(s) === 'HOLDING');
   const liveProductionData = processedData.filter(s => classifyStorefront(s) === 'LIVE');
@@ -142,13 +146,13 @@ export default function StorefrontsManager({
           <h1 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">{copy.HEADER.TITLE}</h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-0.5">{copy.HEADER.SUBTITLE}</p>
         </div>
-        
+
         <div className="flex items-center gap-3">
           <NewStorefrontModal />
         </div>
       </div>
 
-      <StorefrontFilters 
+      <StorefrontFilters
         search={search} setSearch={setSearch}
         activeTab={activeTab} setActiveTab={setActiveTab}
         categoryFilter={categoryFilter} setCategoryFilter={setCategoryFilter}
@@ -161,13 +165,13 @@ export default function StorefrontsManager({
 
       <div className="bg-stardust border border-zinc-800/80 rounded-xl shadow-xl p-3 sm:p-6 transition-colors duration-500">
         <StorefrontLegend />
-        
+
         {activeTab === 'PROTOTYPES' ? (
           <div>
             <h2 className="text-xs font-black text-fuchsia-400 uppercase tracking-widest mb-3 flex items-center gap-2">
               <FlaskConical size={14} /> {copy.TIERS.PROTOTYPES_GRID} ({processedData.length})
             </h2>
-            <StorefrontTable 
+            <StorefrontTable
               processedData={processedData}
               requestSort={requestSort}
               sortConfig={sortConfig}
@@ -181,6 +185,53 @@ export default function StorefrontsManager({
           </div>
         ) : (
           <div className="space-y-6 sm:space-y-10">
+            {/* ALERT TIER: RED FOR BILLING ISSUES, YELLOW FOR MAINTENANCE/HIDDEN */}
+            {attentionData.length > 0 && (
+              <div
+                className={`p-3 sm:p-4 rounded-xl border transition-colors ${
+                  hasBillingIssue
+                    ? 'bg-red-500/5 border-red-500/30'
+                    : 'bg-yellow-500/5 border-yellow-500/30'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleTier('attention')}
+                  className={`w-full flex items-center justify-between text-xs font-black uppercase tracking-widest mb-3 cursor-pointer group ${
+                    hasBillingIssue ? 'text-red-400' : 'text-yellow-400'
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <AlertTriangle size={14} className={hasBillingIssue ? 'animate-pulse' : ''} />
+                    {hasBillingIssue
+                      ? `BILLING ALERTS & OFFLINE (${attentionData.length})`
+                      : `MAINTENANCE & HIDDEN (${attentionData.length})`}
+                  </span>
+                  <ChevronDown
+                    size={15}
+                    className={`transition-transform duration-200 ${
+                      hasBillingIssue
+                        ? 'text-red-400/70 group-hover:text-red-300'
+                        : 'text-yellow-400/70 group-hover:text-yellow-300'
+                    } ${collapsedTiers['attention'] ? '-rotate-90' : ''}`}
+                  />
+                </button>
+                {!collapsedTiers['attention'] && (
+                  <StorefrontTable
+                    processedData={attentionData}
+                    requestSort={requestSort}
+                    sortConfig={sortConfig}
+                    handleRowUpdate={handleRowUpdate}
+                    masterIndustries={masterIndustries}
+                    tasks={tasks}
+                    ideas={ideas}
+                    onOpenTaskModal={handleOpenTaskModal}
+                    isPrototypeView={false}
+                  />
+                )}
+              </div>
+            )}
+
             {/* TIER 1: ACTIVE WORKSHOP (Strictly In Your Court) */}
             <div>
               <button
@@ -194,7 +245,7 @@ export default function StorefrontsManager({
                 <ChevronDown size={15} className={`text-zinc-500 group-hover:text-cyan-400 transition-transform duration-200 ${collapsedTiers['workshop'] ? '-rotate-90' : ''}`} />
               </button>
               {!collapsedTiers['workshop'] && (
-                <StorefrontTable 
+                <StorefrontTable
                   processedData={activeWorkshopData}
                   requestSort={requestSort}
                   sortConfig={sortConfig}
@@ -221,7 +272,7 @@ export default function StorefrontsManager({
                 <ChevronDown size={15} className={`text-zinc-500 group-hover:text-amber-400 transition-transform duration-200 ${collapsedTiers['holding'] ? '-rotate-90' : ''}`} />
               </button>
               {!collapsedTiers['holding'] && (
-                <StorefrontTable 
+                <StorefrontTable
                   processedData={holdingPatternData}
                   requestSort={requestSort}
                   sortConfig={sortConfig}
@@ -248,7 +299,7 @@ export default function StorefrontsManager({
                 <ChevronDown size={15} className={`text-zinc-500 group-hover:text-emerald-400 transition-transform duration-200 ${collapsedTiers['production'] ? '-rotate-90' : ''}`} />
               </button>
               {!collapsedTiers['production'] && (
-                <StorefrontTable 
+                <StorefrontTable
                   processedData={liveProductionData}
                   requestSort={requestSort}
                   sortConfig={sortConfig}
