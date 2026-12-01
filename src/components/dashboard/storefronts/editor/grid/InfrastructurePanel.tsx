@@ -1,7 +1,7 @@
 /* src/components/dashboard/storefronts/editor/grid/InfrastructurePanel.tsx */
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Globe,
   Server,
@@ -14,6 +14,8 @@ import {
   Check,
   Copy,
   ChevronDown,
+  CheckCircle2,
+  Clock,
 } from 'lucide-react';
 import { EDITOR_WORKSPACE_COPY } from '@/config/dashboard/editor';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
@@ -33,6 +35,7 @@ export default function InfrastructurePanel({
   const copy = EDITOR_WORKSPACE_COPY.GRID_TAB.INFRASTRUCTURE;
 
   const [domainStatus, setDomainStatus] = useState<{
+    checkedDomain: string;
     attached: boolean;
     verified: boolean;
     misconfigured: boolean;
@@ -44,6 +47,9 @@ export default function InfrastructurePanel({
   const [showDns, setShowDns] = useState(false);
   const [copiedRecord, setCopiedRecord] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
+
+  // Track which initial domain we already auto-checked so typing doesn't spam Vercel
+  const lastAutoCheckedRef = useRef<string>('');
 
   const cleanDomain = (formData.custom_domain || '')
     .trim()
@@ -69,6 +75,7 @@ export default function InfrastructurePanel({
         const res = await verifyCustomDomainOnVercel(formData.id, domainToCheck);
         if (res.success) {
           setDomainStatus({
+            checkedDomain: domainToCheck,
             attached: Boolean(res.attached),
             verified: Boolean(res.verified),
             misconfigured: Boolean(res.misconfigured),
@@ -84,14 +91,21 @@ export default function InfrastructurePanel({
     [formData?.id]
   );
 
+  // Auto-check Vercel when opening a storefront (including when formData hydrates async)
   useEffect(() => {
-    if (formData?.id && cleanDomain) {
-      checkDomainStatus(cleanDomain);
-    } else {
+    const key = `${formData?.id || ''}:${cleanDomain}`;
+    if (!formData?.id || !cleanDomain) {
       setDomainStatus(null);
+      return;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formData?.id]);
+    if (lastAutoCheckedRef.current !== key && !domainStatus) {
+      lastAutoCheckedRef.current = key;
+      checkDomainStatus(cleanDomain);
+    }
+  }, [formData?.id, cleanDomain, domainStatus, checkDomainStatus]);
+
+  const isBound = Boolean(domainStatus?.attached && domainStatus.checkedDomain === cleanDomain);
+  const isVerified = Boolean(isBound && domainStatus?.verified);
 
   const handleBindDomain = async () => {
     if (!formData?.id || !cleanDomain) return;
@@ -101,6 +115,7 @@ export default function InfrastructurePanel({
       const res = await addCustomDomainToVercel(formData.id, cleanDomain);
       if (res.success && res.data) {
         setFormData({ ...formData, custom_domain: res.data });
+        lastAutoCheckedRef.current = `${formData.id}:${res.data}`;
         await checkDomainStatus(res.data);
         if (!res.verified) setShowDns(true);
       } else {
@@ -123,6 +138,7 @@ export default function InfrastructurePanel({
       if (res.success) {
         setFormData({ ...formData, custom_domain: '' });
         setDomainStatus(null);
+        lastAutoCheckedRef.current = '';
         setShowDns(false);
       } else {
         setDomainError(res.error || 'Failed to disconnect domain.');
@@ -179,71 +195,91 @@ export default function InfrastructurePanel({
               <Globe size={13} className="text-cyan-400" /> {copy.DOMAIN_LABEL}
             </label>
 
-            {domainStatus?.attached && (
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`${DASHBOARD_UI.CONTROL.BADGE} font-bold ${
-                    domainStatus.verified
-                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                      : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                  }`}
-                >
-                  {domainStatus.verified ? 'Verified' : 'Pending DNS'}
+            {/* LIVE VERCEL STATUS BADGE */}
+            <div className="flex items-center gap-1.5">
+              {isVerifying ? (
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono text-zinc-400 uppercase">
+                  <Loader2 size={11} className="animate-spin text-cyan-400" /> Checking Vercel...
                 </span>
+              ) : isVerified ? (
+                <span className={`${DASHBOARD_UI.CONTROL.BADGE} font-bold inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-400 border-emerald-500/30`}>
+                  <CheckCircle2 size={11} /> Live &amp; Verified
+                </span>
+              ) : isBound ? (
+                <span className={`${DASHBOARD_UI.CONTROL.BADGE} font-bold inline-flex items-center gap-1 bg-amber-500/10 text-amber-400 border-amber-500/30`}>
+                  <Clock size={11} /> Bound · Pending DNS
+                </span>
+              ) : cleanDomain && domainStatus?.checkedDomain === cleanDomain ? (
+                <span className={`${DASHBOARD_UI.CONTROL.BADGE} font-bold bg-zinc-900 text-zinc-400 border-zinc-700`}>
+                  Not Bound to Vercel
+                </span>
+              ) : null}
+
+              {cleanDomain && !isVerifying && (
                 <button
                   type="button"
                   onClick={() => checkDomainStatus(cleanDomain)}
-                  disabled={isVerifying}
                   className="p-1 text-zinc-400 hover:text-cyan-400 transition-colors cursor-pointer"
-                  title="Re-check DNS verification on Vercel"
+                  title="Re-check Vercel DNS status"
                 >
-                  <RefreshCw size={12} className={isVerifying ? 'animate-spin' : ''} />
+                  <RefreshCw size={12} />
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 min-w-0">
-              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-500 text-xs font-mono pointer-events-none">
-                {copy.DOMAIN_PREFIX}
-              </span>
-              <input
-                type="text"
-                value={formData.custom_domain || ''}
-                onChange={(e) => setFormData({ ...formData, custom_domain: e.target.value })}
-                placeholder={copy.DOMAIN_PLACEHOLDER}
-                className={`${DASHBOARD_UI.CONTROL.INPUT} pl-16 text-cyan-400`}
-              />
-            </div>
+          {/* BOUND VIEW vs. EDIT/BIND VIEW */}
+          {isBound ? (
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${isVerified ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`} />
+                <span className="text-sm font-mono font-semibold text-white truncate">
+                  {cleanDomain}
+                </span>
+              </div>
 
-            <button
-              type="button"
-              onClick={handleBindDomain}
-              disabled={isBinding || !cleanDomain}
-              className={`${DASHBOARD_UI.CONTROL.BTN_PRIMARY} shrink-0 px-3.5`}
-              title="Attach domain to Vercel and save to Supabase"
-            >
-              {isBinding ? <Loader2 size={13} className="animate-spin" /> : 'Bind'}
-            </button>
-
-            {domainStatus?.attached && (
               <button
                 type="button"
                 onClick={handleDisconnectDomain}
                 disabled={isRemoving}
-                className="p-2 rounded-xl bg-zinc-900/80 hover:bg-rose-500/15 border border-zinc-800 hover:border-rose-500/40 text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-950/80 hover:bg-rose-500/15 border border-zinc-800 hover:border-rose-500/40 text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                 title="Disconnect domain from Vercel"
               >
-                {isRemoving ? <Loader2 size={14} className="animate-spin" /> : <Unlink size={14} />}
+                {isRemoving ? <Loader2 size={12} className="animate-spin" /> : <Unlink size={12} />}
+                Disconnect
               </button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1 min-w-0">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-500 text-xs font-mono pointer-events-none">
+                  {copy.DOMAIN_PREFIX}
+                </span>
+                <input
+                  type="text"
+                  value={formData.custom_domain || ''}
+                  onChange={(e) => setFormData({ ...formData, custom_domain: e.target.value })}
+                  placeholder={copy.DOMAIN_PLACEHOLDER}
+                  className={`${DASHBOARD_UI.CONTROL.INPUT} pl-16 text-cyan-400`}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleBindDomain}
+                disabled={isBinding || !cleanDomain}
+                className={`${DASHBOARD_UI.CONTROL.BTN_PRIMARY} shrink-0 px-3.5`}
+                title="Attach domain to Vercel and save to Supabase"
+              >
+                {isBinding ? <Loader2 size={13} className="animate-spin" /> : 'Bind'}
+              </button>
+            </div>
+          )}
 
           {domainError && <p className="text-xs text-rose-400 font-mono">{domainError}</p>}
 
           {/* COLLAPSIBLE NAMECHEAP DNS RECORDS */}
-          {cleanDomain && (
+          {cleanDomain && !isVerified && (
             <div>
               <button
                 type="button"
