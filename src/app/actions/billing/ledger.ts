@@ -24,6 +24,20 @@ export interface LedgerHealth {
   atRiskAmount: number;
 }
 
+export interface MonthlyRevenuePoint {
+  key: string;
+  label: string;
+  shortLabel: string;
+  cleared: number;
+  expected: number;
+  remaining: number;
+  atRisk: number;
+  invoiceCount: number;
+  stdCount: number;
+  proCount: number;
+  isCurrent: boolean;
+}
+
 export async function getLedgerSnapshot() {
   try {
     const { supabase } = await verifyBillingAccess({ adminOnly: true });
@@ -40,7 +54,6 @@ export async function getLedgerSnapshot() {
       return { success: false as const, error: `Database Error: ${error.message}` };
     }
 
-    // Include every non-prototype, non-canceled billed storefront (including PAST_DUE / ATTENTION)
     const activeStores = (rawStores || []).filter((store) => {
       const bucket = classifyStorefront(store);
       return bucket !== 'PROTOTYPE' && bucket !== 'IGNORED';
@@ -72,14 +85,50 @@ export async function getLedgerSnapshot() {
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
+    // Build chronological 12-month series ending on the current calendar month
+    const monthlySeries: MonthlyRevenuePoint[] = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(currentYear, currentMonth - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      monthlySeries.push({
+        key,
+        label: d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        shortLabel: d.toLocaleDateString('en-US', { month: 'short' }),
+        cleared: 0,
+        expected: 0,
+        remaining: 0,
+        atRisk: 0,
+        invoiceCount: 0,
+        stdCount: 0,
+        proCount: 0,
+        isCurrent: i === 0,
+      });
+    }
+
+    const monthMap = new Map(monthlySeries.map((m) => [m.key, m]));
     let collectedThisMonth = 0;
+
     strictLedger.forEach((inv: any) => {
-      if (inv.status !== 'paid') return;
+      if (inv.status && inv.status !== 'paid') return;
       const rawDate = inv.createdAt || inv.date;
       if (!rawDate) return;
       const invDate = new Date(rawDate);
+      if (isNaN(invDate.getTime())) return;
+
+      const paidAmt = Number(inv.amountPaid ?? inv.amount ?? 0);
+
       if (invDate.getMonth() === currentMonth && invDate.getFullYear() === currentYear) {
-        collectedThisMonth += Number(inv.amountPaid ?? inv.amount ?? 0);
+        collectedThisMonth += paidAmt;
+      }
+
+      const key = `${invDate.getFullYear()}-${String(invDate.getMonth() + 1).padStart(2, '0')}`;
+      const bucket = monthMap.get(key);
+      if (bucket) {
+        bucket.cleared += paidAmt;
+        bucket.invoiceCount += 1;
+        const line = String(inv.lineItem || '').toLowerCase();
+        if (line.includes('pro') || line.includes('professional')) bucket.proCount += 1;
+        else bucket.stdCount += 1;
       }
     });
 
@@ -150,6 +199,7 @@ export async function getLedgerSnapshot() {
       return {
         ...store,
         displayTier,
+        bucket,
         expectedPrice: originalPrice,
         actualPaid,
         ltv,
@@ -160,10 +210,21 @@ export async function getLedgerSnapshot() {
       };
     });
 
+    monthlySeries.forEach((m) => {
+      if (m.isCurrent) {
+        m.expected = net;
+        m.remaining = Math.max(0, net - m.cleared);
+        m.atRisk = atRiskAmount;
+      } else {
+        m.expected = m.cleared;
+      }
+    });
+
     return {
       success: true as const,
       enrichedStorefronts,
       globalInvoices: strictLedger,
+      monthlySeries,
       metrics: {
         gross,
         net,

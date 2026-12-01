@@ -6,51 +6,58 @@ import { CreditCard, Briefcase, LineChart } from 'lucide-react';
 import ExternalFuelTab from '@/components/dashboard/ledger/ExternalFuelTab';
 import SubscriptionsTab from '@/components/dashboard/ledger/SubscriptionsTab';
 import ProjectionEngineTab from '@/components/dashboard/ledger/ProjectionEngineTab';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
+
+type LedgerTab = 'subscriptions' | 'external' | 'projection';
 
 export default function LedgerPage() {
-  const [activeTab, setActiveTab] = useState<'external' | 'subscriptions' | 'projection'>('subscriptions');
+  const [activeTab, setActiveTab] = useState<LedgerTab>('subscriptions');
 
   const tabs = [
+    { id: 'subscriptions', label: 'Storefront Revenue', icon: CreditCard },
     { id: 'external', label: 'External Fuel', icon: Briefcase },
-    { id: 'subscriptions', label: 'Active Subscriptions', icon: CreditCard },
-    { id: 'projection', label: 'Projection Engine', icon: LineChart }
+    { id: 'projection', label: 'Projection Engine', icon: LineChart },
   ] as const;
 
   return (
-    // STRIPPED: max-w-7xl mx-auto. Added responsive padding and w-full.
-    <div className="p-4 md:p-6 lg:p-8 w-full space-y-8 animate-in fade-in duration-500">
-      
-      {/* Dynamic Header */}
+    <div className="p-4 md:p-6 lg:p-8 w-full space-y-6 animate-in fade-in duration-500">
+      {/* PAGE HEADER & TAB NAVIGATION */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-zinc-800/80">
+        <div>
+          <h1 className={DASHBOARD_UI.TEXT.PAGE_TITLE}>The Ledger</h1>
+          <p className={DASHBOARD_UI.TEXT.PAGE_SUBTITLE}>
+            Financial command center for storefront MRR, external fuel, and runway projections.
+          </p>
+        </div>
+
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-zinc-950 border border-zinc-800/80 self-start lg:self-auto">
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-mono tracking-wider uppercase transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold'
+                    : 'text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent'
+                }`}
+              >
+                <tab.icon size={14} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* TAB CONTENT */}
       <div>
-        <h1 className="text-3xl font-black text-white tracking-tight mb-2">The Ledger</h1>
-        <p className="text-slate-400 font-mono text-sm">Your financial command center. Track side income and platform runway.</p>
-      </div>
-
-      {/* Dynamic Tab Navigation (Money Green / Purple Theme) */}
-      <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as 'external' | 'subscriptions' | 'projection')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-mono tracking-widest uppercase transition-all ${
-              activeTab === tab.id 
-                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.1)]' 
-                : 'text-slate-500 hover:text-slate-300 hover:bg-white/5 border border-transparent'
-            }`}
-          >
-            <tab.icon size={14} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab Content */}
-      <div className="pt-4">
-        {activeTab === 'external' && <ExternalFuelTab />}
         {activeTab === 'subscriptions' && <SubscriptionsTab />}
+        {activeTab === 'external' && <ExternalFuelTab />}
         {activeTab === 'projection' && <ProjectionEngineTab />}
       </div>
-      
     </div>
   );
 }

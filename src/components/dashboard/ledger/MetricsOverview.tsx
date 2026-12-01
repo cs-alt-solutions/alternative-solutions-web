@@ -1,5 +1,11 @@
+/* src/components/dashboard/ledger/MetricsOverview.tsx */
+'use client';
+
 import React, { useMemo } from 'react';
-import { Zap, RefreshCw, TrendingDown, BarChart3, CalendarDays, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { Zap, BarChart3, CalendarDays, Loader2 } from 'lucide-react';
+import { ROUTES } from '@/utils/glossary';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 const formatCurrency = (val: any) => {
   if (val === null || val === undefined) return '0.00';
@@ -7,118 +13,187 @@ const formatCurrency = (val: any) => {
   return isNaN(num) ? '0.00' : num.toFixed(2);
 };
 
-export default function MetricsOverview({ metrics, activeCount, enrichedStorefronts, isLoading }: any) {
+export default function MetricsOverview({
+  metrics,
+  activeCount,
+  enrichedStorefronts,
+  isLoading,
+}: any) {
   const totalSubs = metrics.foundation + metrics.pro || 1;
   const fndStroke = (metrics.foundation / totalSubs) * 100;
   const proStroke = (metrics.pro / totalSubs) * 100;
-  const trendBars = [40, 60, 45, 80, 75, 100];
 
-  // 🚀 BULLETPROOF PREDICTIVE MATH (Isolated so it can never crash the parent)
+  // Exclude PAST_DUE accounts from healthy upcoming auto-pays (they surface in the red alert strip)
   const upcomingPayments = useMemo(() => {
     if (!enrichedStorefronts || enrichedStorefronts.length === 0) return [];
-    
+
+    const now = new Date();
+
     return enrichedStorefronts
-      .filter((s: any) => s.actualPaid > 0)
+      .filter((s: any) => s.actualPaid > 0 && !s.isPastDue)
       .map((s: any) => {
-        let safeDate = new Date();
+        let safeDate = new Date(now);
         try {
           if (s.current_period_end) {
-            const parsed = typeof s.current_period_end === 'number' && s.current_period_end < 2000000000 
-              ? s.current_period_end * 1000 : s.current_period_end;
+            const parsed =
+              typeof s.current_period_end === 'number' && s.current_period_end < 2000000000
+                ? s.current_period_end * 1000
+                : s.current_period_end;
             safeDate = new Date(parsed);
           } else if (s.created_at) {
             const created = new Date(s.created_at);
-            safeDate = new Date(new Date().getFullYear(), new Date().getMonth(), created.getDate());
-            if (safeDate < new Date()) safeDate.setMonth(safeDate.getMonth() + 1);
+            safeDate = new Date(now.getFullYear(), now.getMonth(), created.getDate());
+            if (safeDate < now) safeDate.setMonth(safeDate.getMonth() + 1);
           }
-          if (isNaN(safeDate.getTime())) safeDate = new Date(); // Absolute fallback
+          if (isNaN(safeDate.getTime())) safeDate = new Date(now);
         } catch {
-          safeDate = new Date();
+          safeDate = new Date(now);
         }
         return { ...s, nextDateObj: safeDate };
       })
       .sort((a: any, b: any) => a.nextDateObj.getTime() - b.nextDateObj.getTime())
       .slice(0, 3)
       .map((s: any) => {
-        const diff = s.nextDateObj.getTime() - new Date().getTime();
+        const diff = s.nextDateObj.getTime() - now.getTime();
         const days = Math.max(0, Math.ceil(diff / (1000 * 3600 * 24)));
         let dateStr = s.nextDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
         if (days === 0) dateStr = 'Today';
         else if (days === 1) dateStr = 'Tomorrow';
         else if (days <= 7) dateStr = `In ${days} days`;
 
-        return { name: s.business_name, amount: formatCurrency(s.actualPaid), dateStr };
+        return {
+          id: s.id,
+          name: s.business_name,
+          amount: formatCurrency(s.actualPaid),
+          dateStr,
+        };
       });
   }, [enrichedStorefronts]);
 
+  const collectedPct =
+    metrics.net > 0 ? Math.min(100, Math.round(((metrics.collectedThisMonth || 0) / metrics.net) * 100)) : 0;
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      {/* ACTIVE PORTALS */}
-      <div className="bg-black/40 border border-cyan-500/20 rounded-2xl p-6 relative overflow-hidden shadow-lg flex justify-between items-center">
-        <div className="absolute -right-6 -top-6 w-24 h-24 bg-cyan-500/10 rounded-full blur-2xl" />
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-cyan-500/10 rounded-lg text-cyan-400"><Zap size={16} /></div>
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Active Portals</span>
-          </div>
-          <h2 className="text-3xl font-black text-white">{activeCount} <span className="text-sm text-zinc-500 font-medium">Deployed</span></h2>
-          <div className="mt-4 flex items-center gap-4 text-[10px] font-mono">
-            <div className="text-cyan-400">STD: <span className="text-white">{metrics.foundation}</span></div>
-            <div className="text-fuchsia-400">PRO: <span className="text-white">{metrics.pro}</span></div>
+    <div className={`${DASHBOARD_UI.HAIRLINE_GRID} grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3`}>
+      {/* 1. BILLED PORTALS */}
+      <div className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center justify-between gap-4`}>
+        <div className="min-w-0">
+          <p className={`${DASHBOARD_UI.TEXT.EYEBROW} flex items-center gap-1.5`}>
+            <Zap size={13} className="text-cyan-400 shrink-0" /> Billed Portals
+          </p>
+          <p className="text-3xl font-black text-white mt-2 leading-none">
+            {activeCount}{' '}
+            <span className="text-xs font-mono font-normal text-zinc-500 uppercase">Accounts</span>
+          </p>
+          <div className="mt-3 flex items-center gap-4 text-[11px] font-mono">
+            <span className="text-cyan-400">
+              STD: <span className="text-white font-bold">{metrics.foundation}</span>
+            </span>
+            <span className="text-fuchsia-400">
+              PRO: <span className="text-white font-bold">{metrics.pro}</span>
+            </span>
           </div>
         </div>
-        <div className="relative w-16 h-16 mr-4 shrink-0">
-          <svg viewBox="0 0 32 32" className="w-full h-full -rotate-90 rounded-full overflow-visible drop-shadow-[0_0_10px_rgba(6,182,212,0.3)]">
-            <circle r="15.91549431" cx="16" cy="16" fill="transparent" stroke="#06b6d4" strokeWidth="4" strokeDasharray={`${fndStroke} 100`} />
-            <circle r="15.91549431" cx="16" cy="16" fill="transparent" stroke="#d946ef" strokeWidth="4" strokeDasharray={`${proStroke} 100`} strokeDashoffset={-fndStroke} />
+
+        <div className="relative w-16 h-16 shrink-0">
+          <svg viewBox="0 0 32 32" className="w-full h-full -rotate-90 overflow-visible">
+            <circle r="15.91549431" cx="16" cy="16" fill="transparent" stroke="#27272a" strokeWidth="4" />
+            <circle
+              r="15.91549431"
+              cx="16"
+              cy="16"
+              fill="transparent"
+              stroke="#06b6d4"
+              strokeWidth="4"
+              strokeDasharray={`${fndStroke} 100`}
+            />
+            <circle
+              r="15.91549431"
+              cx="16"
+              cy="16"
+              fill="transparent"
+              stroke="#d946ef"
+              strokeWidth="4"
+              strokeDasharray={`${proStroke} 100`}
+              strokeDashoffset={-fndStroke}
+            />
           </svg>
         </div>
       </div>
 
-      {/* NET MRR */}
-      <div className="bg-black/40 border border-emerald-500/20 rounded-2xl p-6 relative overflow-hidden shadow-lg flex justify-between items-end">
-        <div className="absolute -right-6 -top-6 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl" />
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-emerald-500/10 rounded-lg text-emerald-400"><BarChart3 size={16} /></div>
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Net MRR</span>
-          </div>
-          <h2 className="text-3xl font-black text-white">${formatCurrency(metrics.net)}<span className="text-sm text-zinc-500 font-medium">/mo</span></h2>
-          <div className="mt-4 flex flex-col text-[10px] font-mono">
-            <div className="text-zinc-400">Gross: <span className="text-white">${formatCurrency(metrics.gross)}</span></div>
-            {metrics.discount > 0 && <div className="text-rose-400">Discounts: -${formatCurrency(metrics.discount)}</div>}
+      {/* 2. NET MRR & THIS MONTH PROGRESS */}
+      <div className={`${DASHBOARD_UI.HAIRLINE_CELL} flex flex-col justify-between gap-3`}>
+        <div>
+          <p className={`${DASHBOARD_UI.TEXT.EYEBROW} flex items-center gap-1.5`}>
+            <BarChart3 size={13} className="text-emerald-400 shrink-0" /> Net MRR
+          </p>
+          <p className="text-3xl font-black text-white mt-2 leading-none">
+            ${formatCurrency(metrics.net)}
+            <span className="text-xs font-mono font-normal text-zinc-500">/mo</span>
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono">
+            <span className="text-zinc-400">
+              Gross: <span className="text-white">${formatCurrency(metrics.gross)}</span>
+            </span>
+            {metrics.discount > 0 && (
+              <span className="text-rose-400">
+                Discounts: -${formatCurrency(metrics.discount)}
+              </span>
+            )}
           </div>
         </div>
-        <div className="flex items-end gap-1.5 h-16 opacity-80 pb-2">
-          {trendBars.map((height, i) => (
-            <div key={i} className={`w-3 rounded-t-sm ${i === trendBars.length - 1 ? 'bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-zinc-800'}`} style={{ height: `${height}%` }} />
-          ))}
+
+        {/* REAL MONTH-TO-DATE PROGRESS BAR */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider">
+            <span className="text-emerald-400">
+              ${formatCurrency(metrics.collectedThisMonth || 0)} cleared
+            </span>
+            <span className="text-zinc-500">{collectedPct}% of month</span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+            <div
+              className="h-full bg-emerald-400 rounded-full transition-all duration-500"
+              style={{ width: `${collectedPct}%` }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* PREDICTIVE CASHFLOW */}
-      <div className="bg-black/40 border border-violet-500/20 rounded-2xl p-6 relative overflow-hidden shadow-lg flex flex-col justify-between">
-        <div className="absolute -right-6 -top-6 w-24 h-24 bg-violet-500/10 rounded-full blur-2xl" />
-        <div className="relative z-10 mb-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-violet-500/10 rounded-lg text-violet-400"><CalendarDays size={16} /></div>
-            <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Upcoming Auto-Pays</span>
-          </div>
-        </div>
-        <div className="relative z-10 flex-1 flex flex-col justify-center space-y-2.5">
+      {/* 3. UPCOMING AUTO-PAYS */}
+      <div className={`${DASHBOARD_UI.HAIRLINE_CELL} flex flex-col justify-between gap-3 md:col-span-2 xl:col-span-1`}>
+        <p className={`${DASHBOARD_UI.TEXT.EYEBROW} flex items-center gap-1.5`}>
+          <CalendarDays size={13} className="text-violet-400 shrink-0" /> Upcoming Auto-Pays
+        </p>
+
+        <div className={`flex-1 flex flex-col justify-center ${DASHBOARD_UI.LIST}`}>
           {isLoading ? (
-            <p className="text-xs text-zinc-500 font-mono flex items-center gap-2"><Loader2 size={12} className="animate-spin"/> Calculating...</p>
+            <p className="text-xs text-zinc-500 font-mono flex items-center gap-2 py-2">
+              <Loader2 size={12} className="animate-spin" /> Calculating...
+            </p>
           ) : upcomingPayments.length === 0 ? (
-            <p className="text-xs text-zinc-500 font-mono italic">No upcoming payments scheduled.</p>
+            <p className="text-xs text-zinc-500 font-mono py-2">
+              No upcoming auto-pays scheduled.
+            </p>
           ) : (
-            upcomingPayments.map((pay: any, i: number) => (
-              <div key={i} className="flex items-center justify-between border-b border-zinc-800/50 pb-2 last:border-0 last:pb-0">
-                <div className="flex flex-col">
-                  <span className="text-sm font-bold text-white truncate max-w-30 md:max-w-45">{pay.name}</span>
-                  <span className="text-[9px] font-mono text-zinc-500 uppercase">{pay.dateStr}</span>
+            upcomingPayments.map((pay: any) => (
+              <Link
+                key={pay.id}
+                href={ROUTES.DASHBOARD.STOREFRONT(pay.id)}
+                className="flex items-center justify-between py-2 first:pt-0 last:pb-0 group"
+              >
+                <div className="min-w-0 pr-3">
+                  <span className="text-sm font-semibold text-zinc-200 group-hover:text-white truncate block transition-colors">
+                    {pay.name}
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-500 uppercase">
+                    {pay.dateStr}
+                  </span>
                 </div>
-                <span className="text-sm font-black text-emerald-400">+${pay.amount}</span>
-              </div>
+                <span className="text-sm font-mono font-bold text-emerald-400 shrink-0">
+                  +${pay.amount}
+                </span>
+              </Link>
             ))
           )}
         </div>

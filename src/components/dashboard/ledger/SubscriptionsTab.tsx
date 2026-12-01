@@ -5,37 +5,48 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { CreditCard, RefreshCw, Loader2, AlertTriangle, ArrowRight } from 'lucide-react';
 import { getLedgerSnapshot } from '@/app/actions/billing';
+import type { MonthlyRevenuePoint } from '@/app/actions/billing/ledger';
 import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
-import GlobalPaymentHistory from './feed/GlobalPaymentHistory';
+import MonthlyRevenueChart from './MonthlyRevenueChart';
 import MetricsOverview from './MetricsOverview';
 import ActiveSubscriptionsTable from './ActiveSubscriptionsTable';
+import GlobalPaymentHistory from './feed/GlobalPaymentHistory';
 import ReceiptModal from './ReceiptModal';
 
 export default function SubscriptionsTab() {
   const [enrichedStorefronts, setEnrichedStorefronts] = useState<any[]>([]);
   const [globalInvoices, setGlobalInvoices] = useState<any[]>([]);
-  const [metrics, setMetrics] = useState({ gross: 0, net: 0, discount: 0, foundation: 0, pro: 0 });
+  const [monthlySeries, setMonthlySeries] = useState<MonthlyRevenuePoint[]>([]);
+  const [metrics, setMetrics] = useState({
+    gross: 0,
+    net: 0,
+    discount: 0,
+    foundation: 0,
+    pro: 0,
+    collectedThisMonth: 0,
+    upcomingThisMonth: 0,
+  });
   const [health, setHealth] = useState({ live: 0, pipeline: 0, paused: 0, pastDue: 0, atRiskAmount: 0 });
   const [diagnostics, setDiagnostics] = useState({ env: 'UNKNOWN', count: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [previewReceiptUrl, setPreviewReceiptUrl] = useState<string | null>(null);
+  const [selectedMonth, setSelectedMonth] = useState<string | null | undefined>(undefined);
 
-  const loadSnapshot = useCallback(async (showSpinner = false) => {
-    if (showSpinner) setIsLoading(true);
-    setSyncError(null);
-
-    const res = await getLedgerSnapshot();
+  const applySnapshot = useCallback((res: Awaited<ReturnType<typeof getLedgerSnapshot>>) => {
     if (res.success) {
       setEnrichedStorefronts(res.enrichedStorefronts);
       setGlobalInvoices(res.globalInvoices);
+      setMonthlySeries(res.monthlySeries);
       setMetrics({
         gross: res.metrics.gross,
         net: res.metrics.net,
         discount: res.metrics.discount,
         foundation: res.metrics.foundation,
         pro: res.metrics.pro,
+        collectedThisMonth: res.metrics.collectedThisMonth,
+        upcomingThisMonth: res.metrics.upcomingThisMonth,
       });
       setHealth(res.health);
       setDiagnostics(res.diagnostics);
@@ -43,36 +54,26 @@ export default function SubscriptionsTab() {
     } else {
       setSyncError(res.error);
     }
-
     setIsLoading(false);
   }, []);
+
+  const loadSnapshot = useCallback(async () => {
+    setIsLoading(true);
+    setSyncError(null);
+    const res = await getLedgerSnapshot();
+    applySnapshot(res);
+  }, [applySnapshot]);
 
   useEffect(() => {
     let active = true;
     getLedgerSnapshot().then((res) => {
       if (!active) return;
-      if (res.success) {
-        setEnrichedStorefronts(res.enrichedStorefronts);
-        setGlobalInvoices(res.globalInvoices);
-        setMetrics({
-          gross: res.metrics.gross,
-          net: res.metrics.net,
-          discount: res.metrics.discount,
-          foundation: res.metrics.foundation,
-          pro: res.metrics.pro,
-        });
-        setHealth(res.health);
-        setDiagnostics(res.diagnostics);
-        if (res.warning) setSyncError(res.warning);
-      } else {
-        setSyncError(res.error);
-      }
-      setIsLoading(false);
+      applySnapshot(res);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [applySnapshot]);
 
   const pastDueStores = enrichedStorefronts.filter((s) => s.isPastDue);
 
@@ -81,11 +82,11 @@ export default function SubscriptionsTab() {
       {/* HEADER */}
       <div className={`${DASHBOARD_UI.PANEL} flex flex-col sm:flex-row sm:items-center justify-between gap-4`}>
         <div>
-          <h2 className={`${DASHBOARD_UI.TEXT.PAGE_TITLE} flex items-center gap-2.5`}>
-            <CreditCard size={22} className="text-emerald-400 shrink-0" /> Storefront Revenue
+          <h2 className={`${DASHBOARD_UI.TEXT.SECTION_TITLE} flex items-center gap-2 text-base`}>
+            <CreditCard size={18} className="text-emerald-400 shrink-0" /> Storefront Subscriptions
           </h2>
-          <p className={DASHBOARD_UI.TEXT.PAGE_SUBTITLE}>
-            Live client subscriptions, pipeline billing, and past-due alerts.
+          <p className={`${DASHBOARD_UI.TEXT.META} text-zinc-400 mt-0.5`}>
+            Live client subscriptions, monthly Stripe cashflow, and past-due alerts.
           </p>
         </div>
 
@@ -107,7 +108,7 @@ export default function SubscriptionsTab() {
             </>
           )}
 
-          <button type="button" onClick={() => loadSnapshot(true)} className={DASHBOARD_UI.CONTROL.BTN_SECONDARY}>
+          <button type="button" onClick={loadSnapshot} className={DASHBOARD_UI.CONTROL.BTN_SECONDARY}>
             {isLoading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
             Sync Stripe
           </button>
@@ -177,6 +178,7 @@ export default function SubscriptionsTab() {
         </div>
       )}
 
+      {/* KPI STRIP */}
       <MetricsOverview
         metrics={metrics}
         activeCount={enrichedStorefronts.length}
@@ -184,6 +186,15 @@ export default function SubscriptionsTab() {
         isLoading={isLoading}
       />
 
+      {/* REAL 6-MONTH CLEARED VS EXPECTED CHART */}
+      <MonthlyRevenueChart
+        series={monthlySeries}
+        isLoading={isLoading}
+        selectedMonth={selectedMonth ?? null}
+        onSelectMonth={(monthLabel) => setSelectedMonth(monthLabel)}
+      />
+
+      {/* TABLE + MONTHLY FEED */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div className="xl:col-span-7">
           <ActiveSubscriptionsTable
@@ -197,6 +208,8 @@ export default function SubscriptionsTab() {
             globalInvoices={globalInvoices}
             isInvoicesLoading={isLoading}
             onViewReceipt={setPreviewReceiptUrl}
+            selectedMonth={selectedMonth}
+            onToggleMonth={setSelectedMonth}
           />
         </div>
       </div>
