@@ -6,6 +6,7 @@ import { QrCode, Download, Loader2, ChevronDown, Filter, ExternalLink, Copy, Che
 import { QRCodeCanvas } from 'qrcode.react';
 import { supabase } from '@/utils/supabase';
 import { OVERVIEW_COPY, classifyStorefront } from '@/config/dashboard/overview';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 const HQ_BASE_URL = 'https://alternativesolutions.io';
 const STOREFRONT_BASE_URL = 'https://storefronts.alternativesolutions.io';
@@ -158,28 +159,26 @@ export default function QuickQrCard() {
   };
 
   return (
-    <div className="bg-zinc-950/60 border border-zinc-800/70 rounded-2xl p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-5">
+    <div className={`${DASHBOARD_UI.PANEL} flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-5`}>
 
       {/* LEFT: HEADER + CONTROLS + ACTIONS */}
       <div className="flex-1 min-w-0 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <QrCode size={14} className="text-cyan-400 shrink-0" />
-            <h3 className="text-[11px] font-black text-white uppercase tracking-widest">
-              {copy.TITLE}
-            </h3>
+            <QrCode size={15} className="text-cyan-400 shrink-0" />
+            <h3 className={DASHBOARD_UI.TEXT.SECTION_TITLE}>{copy.TITLE}</h3>
           </div>
 
           <button
             type="button"
             onClick={() => setIncludeBuilds(!includeBuilds)}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest border transition-colors cursor-pointer shrink-0 ${
+            className={`${DASHBOARD_UI.CONTROL.BADGE} flex items-center gap-1 font-bold transition-colors cursor-pointer shrink-0 ${
               includeBuilds
                 ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
                 : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
             }`}
           >
-            <Filter size={9} />
+            <Filter size={10} />
             <span>{includeBuilds ? copy.TOGGLE_BUILDS_ON : copy.TOGGLE_BUILDS_OFF}</span>
           </button>
         </div>
@@ -190,7 +189,7 @@ export default function QuickQrCard() {
               value={storeUrl}
               onChange={handleUrlSelect}
               disabled={isLoadingUrls}
-              className="w-full bg-zinc-900/80 border border-zinc-800 rounded-lg pl-3 pr-8 py-2 text-xs font-mono text-cyan-400 focus:border-cyan-500 outline-none transition-colors appearance-none cursor-pointer disabled:opacity-50"
+              className={DASHBOARD_UI.CONTROL.SELECT}
             >
               {isLoadingUrls ? (
                 <option value={storeUrl}>{copy.LOADING_TARGETS}</option>
@@ -224,14 +223,14 @@ export default function QuickQrCard() {
                 </>
               )}
             </select>
-            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
+            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
           </div>
 
           <input
             type="text"
             value={storeUrl}
             onChange={(e) => setStoreUrl(e.target.value)}
-            className="w-full bg-zinc-900/50 border border-zinc-800 rounded-lg px-3 py-2 text-xs font-mono text-zinc-400 focus:text-cyan-400 focus:border-cyan-500 outline-none transition-colors"
+            className={DASHBOARD_UI.CONTROL.INPUT}
             placeholder="https://"
           />
         </div>
@@ -241,9 +240,9 @@ export default function QuickQrCard() {
             type="button"
             onClick={handleDownloadQR}
             disabled={isDownloading || !clickableUrl}
-            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50 bg-cyan-500/10 hover:bg-cyan-500 hover:text-zinc-950 border border-cyan-500/30 text-cyan-400"
+            className={DASHBOARD_UI.CONTROL.BTN_PRIMARY}
           >
-            {isDownloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+            {isDownloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
             {isDownloading ? copy.BTN_GENERATING : copy.BTN_EXPORT}
           </button>
 
@@ -251,9 +250,9 @@ export default function QuickQrCard() {
             type="button"
             onClick={handleCopyLink}
             disabled={!clickableUrl}
-            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white"
+            className={DASHBOARD_UI.CONTROL.BTN_SECONDARY}
           >
-            {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+            {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
             <span>{copied ? 'Copied' : 'Copy URL'}</span>
           </button>
         </div>
@@ -279,12 +278,12 @@ export default function QuickQrCard() {
               includeMargin={false}
               className="transition-transform duration-200 group-hover/qr:scale-105"
             />
-            <span className="flex items-center gap-1 text-[9px] font-mono uppercase tracking-widest text-zinc-500 group-hover/qr:text-cyan-400 transition-colors">
-              Open <ExternalLink size={9} />
+            <span className={`${DASHBOARD_UI.TEXT.META} flex items-center gap-1 uppercase tracking-widest text-zinc-500 group-hover/qr:text-cyan-400 transition-colors`}>
+              Open <ExternalLink size={10} />
             </span>
           </a>
         ) : (
-          <div className="w-24 h-24 flex items-center justify-center text-[10px] font-mono text-zinc-500 uppercase text-center">
+          <div className={`w-24 h-24 flex items-center justify-center ${DASHBOARD_UI.TEXT.META} uppercase text-center`}>
             {copy.AWAITING_URL}
           </div>
         )}

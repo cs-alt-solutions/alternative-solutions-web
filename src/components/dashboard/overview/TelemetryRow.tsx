@@ -7,6 +7,7 @@ import { supabase } from '@/utils/supabase';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { getGlobalInvoices } from '@/app/actions/billing';
 import { OVERVIEW_COPY, classifyStorefront } from '@/config/dashboard/overview';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 function RadialRing({
   percentage,
@@ -27,16 +28,9 @@ function RadialRing({
   const offset = circumference - (clamped / 100) * circumference;
 
   return (
-    <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
-      <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
-        <circle
-          cx="32"
-          cy="32"
-          r={radius}
-          fill="none"
-          strokeWidth="5"
-          className={trackColor}
-        />
+    <div className="relative w-[68px] h-[68px] shrink-0 flex items-center justify-center">
+      <svg className="w-[68px] h-[68px] -rotate-90" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r={radius} fill="none" strokeWidth="5" className={trackColor} />
         <circle
           cx="32"
           cy="32"
@@ -50,11 +44,9 @@ function RadialRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="text-sm font-black text-white">{label}</span>
+        <span className="text-[15px] font-black text-white">{label}</span>
         {sublabel && (
-          <span className="text-[8px] font-mono text-zinc-500 uppercase mt-0.5">
-            {sublabel}
-          </span>
+          <span className="text-[9px] font-mono text-zinc-500 uppercase mt-0.5">{sublabel}</span>
         )}
       </div>
     </div>
@@ -79,7 +71,6 @@ export default function TelemetryRow() {
   useEffect(() => {
     const fetchTelemetry = async () => {
       setIsLoading(true);
-
       try {
         const { data: storefronts } = await supabase
           .from('storefronts')
@@ -112,12 +103,14 @@ export default function TelemetryRow() {
 
           const activeStores = storefronts.filter((store) => {
             const bucket = classifyStorefront(store);
-            return (bucket === 'LIVE' || bucket === 'HOLDING' || bucket === 'WORKSHOP') && Boolean(store.stripe_subscription_id);
+            return (
+              (bucket === 'LIVE' || bucket === 'HOLDING' || bucket === 'WORKSHOP') &&
+              Boolean(store.stripe_subscription_id)
+            );
           });
 
           const invoiceData = await getGlobalInvoices();
           const validInvoices = invoiceData.success && invoiceData.invoices ? invoiceData.invoices : [];
-
           const activeCustomerIds = activeStores.map((s) => s.stripe_customer_id).filter(Boolean);
           const strictLedger = validInvoices.filter((inv: any) => activeCustomerIds.includes(inv.customerId));
 
@@ -167,7 +160,6 @@ export default function TelemetryRow() {
       } catch (err) {
         console.error('Telemetry Sync Error:', err);
       }
-
       setIsLoading(false);
     };
 
@@ -176,7 +168,7 @@ export default function TelemetryRow() {
 
   if (isLoading) {
     return (
-      <div className="w-full flex items-center justify-center p-6 bg-zinc-950/60 border border-zinc-800/70 rounded-2xl h-28">
+      <div className={`${DASHBOARD_UI.PANEL} flex items-center justify-center h-28`}>
         <Loader2 className="w-5 h-5 text-cyan-500 animate-spin" />
       </div>
     );
@@ -189,13 +181,10 @@ export default function TelemetryRow() {
   const leadsPct = metrics.awaitingReview > 0 ? Math.min(100, metrics.awaitingReview * 25) : 100;
 
   return (
-    <div className="border border-zinc-800/70 rounded-2xl overflow-hidden bg-zinc-800/60 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-px">
+    <div className={`${DASHBOARD_UI.HAIRLINE_GRID} grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4`}>
 
       {/* 1. APPLICATIONS */}
-      <Link
-        href="/dashboard/storefronts"
-        className="bg-zinc-950/90 hover:bg-zinc-900/70 transition-colors px-6 py-5 flex items-center md:justify-center gap-4 group"
-      >
+      <Link href="/dashboard/storefronts" className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
         <RadialRing
           percentage={leadsPct}
           strokeColor={metrics.awaitingReview > 0 ? 'stroke-fuchsia-400' : 'stroke-zinc-700'}
@@ -203,26 +192,21 @@ export default function TelemetryRow() {
           sublabel="leads"
         />
         <div className="min-w-0">
-          <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest group-hover:text-fuchsia-400 transition-colors">
+          <p className={`${DASHBOARD_UI.TEXT.EYEBROW} group-hover:text-fuchsia-400 transition-colors`}>
             Applications
           </p>
-          <p className="text-xs text-zinc-200 font-semibold mt-0.5 truncate">
-            {metrics.awaitingReview > 0
-              ? `${metrics.awaitingReview} Pending Review`
-              : 'All caught up'}
+          <p className={`${DASHBOARD_UI.TEXT.BODY} mt-0.5 truncate`}>
+            {metrics.awaitingReview > 0 ? `${metrics.awaitingReview} Pending Review` : 'All caught up'}
           </p>
-          <p className="text-[10px] text-zinc-500 flex items-center gap-1 mt-1">
-            {metrics.awaitingReview === 0 && <CheckCircle2 size={10} className="text-emerald-400 shrink-0" />}
+          <p className={`${DASHBOARD_UI.TEXT.META} flex items-center gap-1 mt-1`}>
+            {metrics.awaitingReview === 0 && <CheckCircle2 size={11} className="text-emerald-400 shrink-0" />}
             {metrics.awaitingReview > 0 ? 'Awaiting approval' : '0 awaiting review'}
           </p>
         </div>
       </Link>
 
       {/* 2. ACTIVE BUILDS */}
-      <Link
-        href="/dashboard/storefronts"
-        className="bg-zinc-950/90 hover:bg-zinc-900/70 transition-colors px-6 py-5 flex items-center md:justify-center gap-4 group"
-      >
+      <Link href="/dashboard/storefronts" className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
         <RadialRing
           percentage={workshopPct}
           strokeColor="stroke-cyan-400"
@@ -230,23 +214,20 @@ export default function TelemetryRow() {
           sublabel="slots"
         />
         <div className="min-w-0">
-          <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest group-hover:text-cyan-400 transition-colors">
+          <p className={`${DASHBOARD_UI.TEXT.EYEBROW} group-hover:text-cyan-400 transition-colors`}>
             Active Builds
           </p>
-          <p className="text-xs text-zinc-200 font-semibold mt-0.5 truncate">
+          <p className={`${DASHBOARD_UI.TEXT.BODY} mt-0.5 truncate`}>
             {metrics.activeBuilds} {metrics.activeBuilds === 1 ? 'Site' : 'Sites'} in Progress
           </p>
-          <p className="text-[10px] font-mono text-cyan-400 mt-1">
+          <p className="text-[11px] font-mono text-cyan-400 mt-1">
             {Math.max(0, 5 - metrics.activeBuilds)} {copy.SLOTS_OPEN}
           </p>
         </div>
       </Link>
 
       {/* 3. WAITING ON CLIENT */}
-      <Link
-        href="/dashboard/storefronts"
-        className="bg-zinc-950/90 hover:bg-zinc-900/70 transition-colors px-6 py-5 flex items-center md:justify-center gap-4 group"
-      >
+      <Link href="/dashboard/storefronts" className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
         <RadialRing
           percentage={holdingPct}
           strokeColor="stroke-amber-400"
@@ -254,13 +235,13 @@ export default function TelemetryRow() {
           sublabel="pending"
         />
         <div className="min-w-0">
-          <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest group-hover:text-amber-400 transition-colors">
+          <p className={`${DASHBOARD_UI.TEXT.EYEBROW} group-hover:text-amber-400 transition-colors`}>
             Waiting on Client
           </p>
-          <p className="text-xs text-zinc-200 font-semibold mt-0.5 truncate">
+          <p className={`${DASHBOARD_UI.TEXT.BODY} mt-0.5 truncate`}>
             {metrics.holdingCount > 0 ? 'Review & Setup' : 'None waiting'}
           </p>
-          <p className="text-[10px] font-mono text-zinc-400 mt-1 truncate">
+          <p className={`${DASHBOARD_UI.TEXT.META} mt-1 truncate`}>
             {metrics.onboardingCount > 0 ? `${metrics.onboardingCount} ${copy.ONBOARDING_SUFFIX}` : ''}
             {metrics.onboardingCount > 0 && metrics.assetsOrReviewCount > 0 ? ' · ' : ''}
             {metrics.assetsOrReviewCount > 0 ? `${metrics.assetsOrReviewCount} ${copy.ASSETS_SUFFIX}` : ''}
@@ -270,10 +251,7 @@ export default function TelemetryRow() {
       </Link>
 
       {/* 4. MONTHLY REVENUE */}
-      <Link
-        href="/dashboard/ledger"
-        className="bg-zinc-950/90 hover:bg-zinc-900/70 transition-colors px-6 py-5 flex items-center md:justify-center gap-4 group"
-      >
+      <Link href="/dashboard/ledger" className={`${DASHBOARD_UI.HAIRLINE_CELL} flex items-center md:justify-center gap-4 group`}>
         <RadialRing
           percentage={collectedPct}
           strokeColor="stroke-emerald-400"
@@ -281,13 +259,16 @@ export default function TelemetryRow() {
           sublabel={`${Math.round(collectedPct)}%`}
         />
         <div className="min-w-0">
-          <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest group-hover:text-emerald-400 transition-colors">
+          <p className={`${DASHBOARD_UI.TEXT.EYEBROW} group-hover:text-emerald-400 transition-colors`}>
             {copy.MRR_TITLE}
           </p>
-          <p className="text-xs text-zinc-200 font-semibold mt-0.5 truncate">
-            {copy.EXPECTED_PREFIX} ${metrics.expectedMrr} · <span className="text-emerald-400">{metrics.totalDeployed} {copy.LIVE_SUFFIX}</span>
+          <p className={`${DASHBOARD_UI.TEXT.BODY} mt-0.5 truncate`}>
+            {copy.EXPECTED_PREFIX} ${metrics.expectedMrr} ·{' '}
+            <span className="text-emerald-400">
+              {metrics.totalDeployed} {copy.LIVE_SUFFIX}
+            </span>
           </p>
-          <p className="text-[10px] font-mono text-amber-400/90 mt-1">
+          <p className="text-[11px] font-mono text-amber-400/90 mt-1">
             {copy.UPCOMING_PREFIX} ${metrics.upcomingThisMonth}
           </p>
         </div>

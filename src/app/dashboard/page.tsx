@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { createClient } from '@/utils/supabase/server';
 import { WEBSITE_COPY } from '@/utils/glossary';
 import { STOREFRONT_LIFECYCLE, StorefrontStatus } from '@/config/lifecycle';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 import StorefrontIntakePanel, { ApplicationItem } from '@/components/dashboard/overview/StorefrontIntakePanel';
 import PlatformTrackerPanel from '@/components/dashboard/overview/PlatformTrackerPanel';
@@ -100,19 +101,17 @@ export default async function DashboardOverview() {
   }
 
   return (
-    <div className="p-4 md:p-6 w-full space-y-5 animate-in fade-in duration-500">
+    <div className={DASHBOARD_UI.PAGE}>
 
-      {/* CLEAN HEADER */}
-      <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-3 pb-4 border-b border-zinc-800/70">
+      {/* HEADER */}
+      <div className={DASHBOARD_UI.PAGE_HEADER}>
         <div>
-          <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight uppercase">
-            {copy.TITLE}
-          </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">Welcome back. Here is your operational pulse.</p>
+          <h1 className={DASHBOARD_UI.TEXT.PAGE_TITLE}>{copy.TITLE}</h1>
+          <p className={DASHBOARD_UI.TEXT.PAGE_SUBTITLE}>Welcome back. Here is your operational pulse.</p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[11px] font-bold text-emerald-500 tracking-widest uppercase">System Online</span>
+          <div className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="text-xs font-bold text-emerald-500 tracking-widest uppercase">System Online</span>
         </div>
       </div>
 
@@ -127,11 +126,11 @@ export default async function DashboardOverview() {
         >
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <AlertTriangle
-              size={15}
+              size={16}
               className={hasBillingIssue ? 'text-red-400 animate-pulse shrink-0' : 'text-yellow-400 shrink-0'}
             />
             <span
-              className={`text-[11px] font-black uppercase tracking-widest ${
+              className={`text-xs font-black uppercase tracking-widest ${
                 hasBillingIssue ? 'text-red-400' : 'text-yellow-400'
               }`}
             >
@@ -145,10 +144,10 @@ export default async function DashboardOverview() {
                   <Link
                     key={store.id}
                     href={`/dashboard/storefronts/${store.id}`}
-                    className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/70 text-xs font-semibold text-white transition-colors"
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/70 text-xs font-semibold text-white transition-colors"
                   >
                     <span>{store.business_name}</span>
-                    <span className="text-[9px] font-mono uppercase text-zinc-400">
+                    <span className="text-[10px] font-mono uppercase text-zinc-400">
                       · {statusCfg?.label || store.status}
                     </span>
                   </Link>
@@ -159,19 +158,19 @@ export default async function DashboardOverview() {
 
           <Link
             href="/dashboard/storefronts"
-            className={`text-[10px] font-black uppercase tracking-widest flex items-center gap-1 shrink-0 ${
+            className={`${DASHBOARD_UI.TEXT.ACTION_LINK} ${
               hasBillingIssue ? 'text-red-400 hover:text-red-300' : 'text-yellow-400 hover:text-yellow-300'
             }`}
           >
-            Manage <ArrowRight size={12} />
+            Manage <ArrowRight size={13} />
           </Link>
         </div>
       )}
 
-      {/* 2. PENDING APPLICATIONS (Right below Billing Alert on Mobile & Desktop) */}
+      {/* 2. PENDING APPLICATIONS */}
       <StorefrontIntakePanel items={recentLeads} copy={copy.DIRECTIVE} />
 
-      {/* 3. UNIFIED CIRCULAR TELEMETRY STRIP */}
+      {/* 3. CIRCULAR TELEMETRY STRIP */}
       <TelemetryRow />
 
       {/* 4. MAIN OPERATIONS GRID */}

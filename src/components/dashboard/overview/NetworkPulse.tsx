@@ -7,6 +7,7 @@ import { Layers, ArrowRight, Loader2, CreditCard, CheckCircle2 } from 'lucide-re
 import Link from 'next/link';
 import { getGlobalInvoices } from '@/app/actions/billing';
 import { OVERVIEW_COPY, classifyStorefront } from '@/config/dashboard/overview';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 export default function NetworkPulse() {
   const [counts, setCounts] = useState({ workshop: 0, holding: 0, live: 0, prototypes: 0, total: 0 });
@@ -65,22 +66,17 @@ export default function NetworkPulse() {
   let cumulative = 0;
 
   return (
-    <div className="bg-zinc-950/60 border border-zinc-800/70 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2">
+    <div className={`${DASHBOARD_UI.PANEL} grid grid-cols-1 md:grid-cols-2`}>
 
       {/* LEFT: PIPELINE DONUT */}
       <div className="flex flex-col pb-6 md:pb-0 md:pr-7 md:border-r border-zinc-800/60">
-        <div className="flex items-center justify-between mb-4">
+        <div className={DASHBOARD_UI.PANEL_HEADER}>
           <div className="flex items-center gap-2">
-            <Layers size={14} className="text-cyan-400 shrink-0" />
-            <h2 className="text-[11px] font-black text-white uppercase tracking-widest">
-              {copy.PIPELINE_TITLE}
-            </h2>
+            <Layers size={15} className="text-cyan-400 shrink-0" />
+            <h2 className={DASHBOARD_UI.TEXT.SECTION_TITLE}>{copy.PIPELINE_TITLE}</h2>
           </div>
-          <Link
-            href="/dashboard/storefronts"
-            className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-cyan-400 transition-colors shrink-0"
-          >
-            {copy.OPEN_ENGINE_LINK} <ArrowRight size={11} />
+          <Link href="/dashboard/storefronts" className={DASHBOARD_UI.TEXT.ACTION_LINK}>
+            {copy.OPEN_ENGINE_LINK} <ArrowRight size={12} />
           </Link>
         </div>
 
@@ -90,7 +86,6 @@ export default function NetworkPulse() {
           </div>
         ) : (
           <div className="flex-1 flex items-center gap-6 xl:gap-8 py-2">
-            {/* Donut */}
             <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
               <svg className="w-28 h-28 -rotate-90" viewBox="0 0 112 112">
                 <circle cx="56" cy="56" r={radius} fill="none" stroke="#27272a" strokeWidth="9" />
@@ -115,20 +110,19 @@ export default function NetworkPulse() {
                 })}
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-                <span className="text-xl font-black text-white">{counts.total}</span>
-                <span className="text-[8px] font-mono text-zinc-500 uppercase mt-1">Total</span>
+                <span className={DASHBOARD_UI.TEXT.STAT}>{counts.total}</span>
+                <span className="text-[9px] font-mono text-zinc-500 uppercase mt-1">Total</span>
               </div>
             </div>
 
-            {/* Balanced Legend */}
-            <div className="flex-1 min-w-0 divide-y divide-zinc-800/40">
+            <div className={`flex-1 min-w-0 ${DASHBOARD_UI.LIST}`}>
               {tiers.map((t) => (
                 <Link
                   key={t.label}
                   href="/dashboard/storefronts"
-                  className="flex items-center justify-between py-2 first:pt-0 last:pb-0 text-xs group"
+                  className={`${DASHBOARD_UI.LIST_ROW} py-2.5 text-sm`}
                 >
-                  <span className="flex items-center gap-2.5 text-zinc-400 group-hover:text-white transition-colors truncate">
+                  <span className="flex items-center gap-2.5 text-zinc-300 group-hover:text-white transition-colors truncate">
                     <span className={`w-2 h-2 rounded-full shrink-0 ${t.dot}`} />
                     <span className="truncate">{t.label}</span>
                   </span>
@@ -142,48 +136,42 @@ export default function NetworkPulse() {
 
       {/* RIGHT: RECENT LEDGER */}
       <div className="flex flex-col pt-6 md:pt-0 md:pl-7 border-t md:border-t-0 border-zinc-800/60">
-        <div className="flex items-center justify-between mb-4">
+        <div className={DASHBOARD_UI.PANEL_HEADER}>
           <div className="flex items-center gap-2">
-            <CreditCard size={14} className="text-emerald-400 shrink-0" />
-            <h3 className="text-[11px] font-black text-white uppercase tracking-widest">
-              {copy.LEDGER_TITLE}
-            </h3>
+            <CreditCard size={15} className="text-emerald-400 shrink-0" />
+            <h3 className={DASHBOARD_UI.TEXT.SECTION_TITLE}>{copy.LEDGER_TITLE}</h3>
           </div>
           <Link
             href="/dashboard/ledger"
-            className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-emerald-400 transition-colors shrink-0"
+            className={`${DASHBOARD_UI.TEXT.ACTION_LINK} hover:text-emerald-400`}
           >
-            {copy.OPEN_LEDGER_LINK} <ArrowRight size={11} />
+            {copy.OPEN_LEDGER_LINK} <ArrowRight size={12} />
           </Link>
         </div>
 
         {!isLoading && recentInvoices.length === 0 ? (
           <div className="flex-1 flex items-center justify-center py-6">
-            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-widest">
+            <span className={`${DASHBOARD_UI.TEXT.META} uppercase tracking-widest`}>
               {copy.EMPTY_LEDGER}
             </span>
           </div>
         ) : (
-          <div className="divide-y divide-zinc-800/60">
+          <div className={DASHBOARD_UI.LIST}>
             {recentInvoices.map((inv: any, idx: number) => (
-              <Link
-                key={inv.id || idx}
-                href="/dashboard/ledger"
-                className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0 group"
-              >
+              <Link key={inv.id || idx} href="/dashboard/ledger" className={DASHBOARD_UI.LIST_ROW}>
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <CheckCircle2 size={13} className="text-emerald-400/80 shrink-0" />
+                  <CheckCircle2 size={14} className="text-emerald-400/80 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-zinc-200 group-hover:text-white truncate transition-colors">
+                    <p className={`${DASHBOARD_UI.TEXT.BODY} group-hover:text-white truncate transition-colors`}>
                       {inv.customerName || inv.customerEmail || 'Storefront Client'}
                     </p>
-                    <p className="text-[9px] font-mono text-zinc-500 uppercase">
+                    <p className={`${DASHBOARD_UI.TEXT.META} uppercase text-zinc-500`}>
                       {inv.date ? new Date(inv.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}
                       {inv.hasPromo ? ` · ${copy.PROMO_TAG}` : ''}
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-mono font-bold text-emerald-400 shrink-0 ml-3">
+                <span className="text-sm font-mono font-bold text-emerald-400 shrink-0 ml-3">
                   +${Number(inv.amount || 0).toFixed(2)}
                 </span>
               </Link>
