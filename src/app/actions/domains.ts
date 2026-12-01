@@ -41,7 +41,6 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
 
     const data = await response.json();
 
-    // Allow "already exists on this project" so re-binding stays idempotent
     if (!response.ok && data?.error?.code !== 'domain_already_in_use') {
       throw new Error(data.error?.message || 'Failed to attach domain to Vercel network.');
     }
@@ -68,23 +67,46 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
     const { projectId, authToken } = getVercelConfig();
     const cleanDomain = normalizeDomain(domain);
 
-    const [domainRes, configRes] = await Promise.all([
-      fetch(`https://api.vercel.com/v9/projects/${projectId}/domains/${cleanDomain}`, {
-        headers: { Authorization: `Bearer ${authToken}` },
-        cache: 'no-store',
-      }),
-      fetch(`https://api.vercel.com/v6/domains/${cleanDomain}/config`, {
-        headers: { Authorization: `Bearer ${authToken}` },
-        cache: 'no-store',
-      }),
-    ]);
+    // Check exact domain first, then fallback to www/apex counterpart if needed
+    const altDomain = cleanDomain.startsWith('www.')
+      ? cleanDomain.replace(/^www\./, '')
+      : `www.${cleanDomain}`;
+
+    let matchedDomain = cleanDomain;
+    let domainRes = await fetch(
+      `https://api.vercel.com/v9/projects/${projectId}/domains/${cleanDomain}`,
+      { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
+    );
+
+    if (domainRes.status === 404) {
+      const altRes = await fetch(
+        `https://api.vercel.com/v9/projects/${projectId}/domains/${altDomain}`,
+        { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
+      );
+      if (altRes.ok) {
+        domainRes = altRes;
+        matchedDomain = altDomain;
+      }
+    }
 
     if (domainRes.status === 404) {
       return { success: true, attached: false, verified: false, misconfigured: false };
     }
 
+    const configRes = await fetch(
+      `https://api.vercel.com/v6/domains/${matchedDomain}/config?projectIdOrName=${encodeURIComponent(projectId)}`,
+      { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
+    );
+
     const domainData = await domainRes.json();
     const configData = configRes.ok ? await configRes.json() : {};
+
+    // Pull Vercel's live project-specific recommended IPv4 & CNAME
+    const recommendedIPv4 =
+      configData?.recommendedIPv4?.[0]?.value?.[0] || '76.76.21.21';
+    const rawCname =
+      configData?.recommendedCNAME?.[0]?.value || 'cname.vercel-dns.com';
+    const recommendedCNAME = String(rawCname).replace(/\.$/, '');
 
     return {
       success: true,
@@ -92,6 +114,8 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
       verified: Boolean(domainData?.verified) && !configData?.misconfigured,
       misconfigured: Boolean(configData?.misconfigured),
       verification: domainData?.verification || [],
+      recommendedIPv4,
+      recommendedCNAME,
     };
   } catch (error: any) {
     console.error('Vercel Domain Verify Error:', error);
@@ -113,7 +137,6 @@ export async function removeCustomDomainFromVercel(clientId: string, domain: str
       }
     );
 
-    // If Vercel says 404 (already removed), still wipe it cleanly from Supabase
     if (!response.ok && response.status !== 404) {
       const data = await response.json();
       throw new Error(data.error?.message || 'Failed to remove domain from Vercel.');

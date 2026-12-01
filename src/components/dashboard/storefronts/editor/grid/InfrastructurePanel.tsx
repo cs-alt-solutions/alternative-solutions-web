@@ -40,6 +40,8 @@ export default function InfrastructurePanel({
     verified: boolean;
     misconfigured: boolean;
     verification?: any[];
+    recommendedIPv4?: string;
+    recommendedCNAME?: string;
   } | null>(null);
   const [isBinding, setIsBinding] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -48,7 +50,6 @@ export default function InfrastructurePanel({
   const [copiedRecord, setCopiedRecord] = useState<string | null>(null);
   const [domainError, setDomainError] = useState<string | null>(null);
 
-  // Track which initial domain we already auto-checked so typing doesn't spam Vercel
   const lastAutoCheckedRef = useRef<string>('');
 
   const cleanDomain = (formData.custom_domain || '')
@@ -80,6 +81,8 @@ export default function InfrastructurePanel({
             verified: Boolean(res.verified),
             misconfigured: Boolean(res.misconfigured),
             verification: res.verification || [],
+            recommendedIPv4: res.recommendedIPv4,
+            recommendedCNAME: res.recommendedCNAME,
           });
         } else if (res.error) {
           setDomainError(res.error);
@@ -91,7 +94,6 @@ export default function InfrastructurePanel({
     [formData?.id]
   );
 
-  // Auto-check Vercel when opening a storefront (including when formData hydrates async)
   useEffect(() => {
     const key = `${formData?.id || ''}:${cleanDomain}`;
     if (!formData?.id || !cleanDomain) {
@@ -155,8 +157,8 @@ export default function InfrastructurePanel({
   };
 
   const dnsRecords = [
-    { key: 'a-record', type: 'A', host: '@', value: '76.76.21.21' },
-    { key: 'cname-record', type: 'CNAME', host: 'www', value: 'cname.vercel-dns.com' },
+    { key: 'a-record', type: 'A', host: '@', value: domainStatus?.recommendedIPv4 || '76.76.21.21' },
+    { key: 'cname-record', type: 'CNAME', host: 'www', value: domainStatus?.recommendedCNAME || 'cname.vercel-dns.com' },
     ...(domainStatus?.verification || []).map((v: any, idx: number) => ({
       key: `verify-${idx}`,
       type: v.type || 'TXT',
@@ -228,7 +230,6 @@ export default function InfrastructurePanel({
             </div>
           </div>
 
-          {/* BOUND VIEW vs. EDIT/BIND VIEW */}
           {isBound ? (
             <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800">
               <div className="flex items-center gap-2 min-w-0">
@@ -278,7 +279,7 @@ export default function InfrastructurePanel({
 
           {domainError && <p className="text-xs text-rose-400 font-mono">{domainError}</p>}
 
-          {/* COLLAPSIBLE NAMECHEAP DNS RECORDS */}
+          {/* COLLAPSIBLE NAMECHEAP DNS RECORDS (Live from Vercel) */}
           {cleanDomain && !isVerified && (
             <div>
               <button

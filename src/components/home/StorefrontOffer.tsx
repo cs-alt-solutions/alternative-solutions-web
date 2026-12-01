@@ -20,7 +20,7 @@ export default function StorefrontOffer() {
       </div>
 
       <div className="max-w-4xl mx-auto">
-        <div className="bg-[#09090b] border border-cyan-500/35 hover:border-cyan-400/60 rounded-3xl p-8 md:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_50px_rgba(34,211,238,0.1)] transition-all duration-500 relative flex flex-col h-full group overflow-hidden">
+        <div className="bg-bg-app border border-cyan-500/35 hover:border-cyan-400/60 rounded-3xl p-8 md:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_50px_rgba(34,211,238,0.1)] transition-all duration-500 relative flex flex-col h-full group overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-60" />
 
           {/* TAG & HEADLINE */}

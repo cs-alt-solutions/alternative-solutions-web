@@ -158,7 +158,7 @@ export default function ShowcaseCard({ site, engineUrl }: ShowcaseCardProps) {
           href={targetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={`absolute inset-0 w-full h-full rounded-2xl overflow-hidden bg-[#0a0a0c] backface-hidden cursor-pointer shadow-lg border ${
+          className={`absolute inset-0 w-full h-full rounded-2xl overflow-hidden bg-stardust backface-hidden cursor-pointer shadow-lg border ${
             isConcept
               ? 'border-dashed border-fuchsia-500/35'
               : 'border-emerald-500/30 shadow-emerald-500/5'
