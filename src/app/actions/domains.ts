@@ -83,7 +83,6 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
     let matchedDomain = cleanDomain;
     let domainRes = await fetchProjectDomain(cleanDomain);
 
-    // Surface auth/token errors immediately instead of mislabeling as "Not Bound"
     if (domainRes.status === 401 || domainRes.status === 403) {
       const errData = await domainRes.json().catch(() => ({}));
       return {
@@ -93,24 +92,35 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
     }
 
     if (domainRes.status === 404) {
-      const errData = await domainRes.json().catch(() => ({}));
-      const errMsg = String(errData?.error?.message || '');
-
-      // If Vercel says the PROJECT itself wasn't found, surface that exact message
-      if (errMsg.toLowerCase().includes('project')) {
-        return {
-          success: false,
-          error: `Vercel Project Error: ${errMsg}`,
-        };
-      }
-
-      // Otherwise check the www. counterpart before calling it unbound
+      // Try www. counterpart before assuming unbound
       const altDomain = `www.${cleanDomain}`;
       const altRes = await fetchProjectDomain(altDomain);
+
       if (altRes.ok) {
         domainRes = altRes;
         matchedDomain = altDomain;
       } else if (altRes.status === 404) {
+        // Confirm we are actually querying portfolio-template-engine and not Project A
+        const projRes = await fetch(
+          `https://api.vercel.com/v9/projects/${projectId}${teamQuery}`,
+          { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
+        );
+
+        if (!projRes.ok) {
+          return {
+            success: false,
+            error: `Vercel Project Not Found for ID "${projectId}". Verify VERCEL_PROJECT_ID.`,
+          };
+        }
+
+        const projData = await projRes.json().catch(() => ({}));
+        if (projData?.name && projData.name !== 'portfolio-template-engine') {
+          return {
+            success: false,
+            error: `Wrong Vercel Project: VERCEL_PROJECT_ID is pointing to "${projData.name}" instead of "portfolio-template-engine".`,
+          };
+        }
+
         return { success: true, attached: false, verified: false, misconfigured: false };
       } else {
         const altErr = await altRes.json().catch(() => ({}));
