@@ -1,98 +1,136 @@
-// src/app/actions/domains.ts
+/* src/app/actions/domains.ts */
 'use server';
 
-import { createClient } from '@/utils/supabase/server';
+import { verifyBillingAccess } from './billing/security';
+
+function getVercelConfig() {
+  const projectId = process.env.VERCEL_PROJECT_ID;
+  const authToken = process.env.VERCEL_AUTH_TOKEN;
+  if (!projectId || !authToken) {
+    throw new Error('Missing VERCEL_PROJECT_ID or VERCEL_AUTH_TOKEN environment variables.');
+  }
+  return { projectId, authToken };
+}
+
+function normalizeDomain(domain: string) {
+  return domain
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .toLowerCase();
+}
 
 export async function addCustomDomainToVercel(clientId: string, domain: string) {
   try {
-    // 1. Validate environment variables
-    const projectId = process.env.VERCEL_PROJECT_ID;
-    const authToken = process.env.VERCEL_AUTH_TOKEN;
+    const { supabase } = await verifyBillingAccess({ storefrontId: clientId });
+    const { projectId, authToken } = getVercelConfig();
+    const cleanDomain = normalizeDomain(domain);
 
-    if (!projectId || !authToken) {
-      throw new Error("Missing Vercel API credentials in environment variables.");
+    if (!cleanDomain || !cleanDomain.includes('.')) {
+      throw new Error('Please enter a valid domain name (e.g., mybrand.com).');
     }
 
-    // 2. Format the domain to strip any https:// or trailing slashes
-    const cleanDomain = domain.replace(/^https?:\/\//, '').replace(/\/$/, '').toLowerCase();
-
-    // 3. Command Vercel to attach the domain
-    const response = await fetch(
-      `https://api.vercel.com/v10/projects/${projectId}/domains`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${authToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ name: cleanDomain }),
-      }
-    );
+    const response = await fetch(`https://api.vercel.com/v10/projects/${projectId}/domains`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name: cleanDomain }),
+    });
 
     const data = await response.json();
 
-    if (!response.ok) {
-      throw new Error(data.error?.message || "Failed to attach domain to Vercel network.");
+    // Allow "already exists on this project" so re-binding stays idempotent
+    if (!response.ok && data?.error?.code !== 'domain_already_in_use') {
+      throw new Error(data.error?.message || 'Failed to attach domain to Vercel network.');
     }
 
-    // 4. If Vercel succeeds, lock it into the client's Supabase record
-    const supabase = await createClient();
     const { error: dbError } = await supabase
       .from('storefronts')
       .update({ custom_domain: cleanDomain })
       .eq('id', clientId);
 
     if (dbError) {
-      throw new Error("Domain attached to network, but failed to save to database.");
+      throw new Error('Domain attached to Vercel, but failed to save to database.');
     }
 
-    return { success: true, data: cleanDomain };
+    return { success: true, data: cleanDomain, verified: Boolean(data?.verified) };
   } catch (error: any) {
-    console.error("Vercel Domain Pipeline Error:", error);
+    console.error('Vercel Domain Pipeline Error:', error);
     return { success: false, error: error.message };
   }
 }
-// Append this to the bottom of src/app/actions/domains.ts
+
+export async function verifyCustomDomainOnVercel(clientId: string, domain: string) {
+  try {
+    await verifyBillingAccess({ storefrontId: clientId });
+    const { projectId, authToken } = getVercelConfig();
+    const cleanDomain = normalizeDomain(domain);
+
+    const [domainRes, configRes] = await Promise.all([
+      fetch(`https://api.vercel.com/v9/projects/${projectId}/domains/${cleanDomain}`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+        cache: 'no-store',
+      }),
+      fetch(`https://api.vercel.com/v6/domains/${cleanDomain}/config`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+        cache: 'no-store',
+      }),
+    ]);
+
+    if (domainRes.status === 404) {
+      return { success: true, attached: false, verified: false, misconfigured: false };
+    }
+
+    const domainData = await domainRes.json();
+    const configData = configRes.ok ? await configRes.json() : {};
+
+    return {
+      success: true,
+      attached: true,
+      verified: Boolean(domainData?.verified) && !configData?.misconfigured,
+      misconfigured: Boolean(configData?.misconfigured),
+      verification: domainData?.verification || [],
+    };
+  } catch (error: any) {
+    console.error('Vercel Domain Verify Error:', error);
+    return { success: false, error: error.message };
+  }
+}
 
 export async function removeCustomDomainFromVercel(clientId: string, domain: string) {
   try {
-    const projectId = process.env.VERCEL_PROJECT_ID;
-    const authToken = process.env.VERCEL_AUTH_TOKEN;
+    const { supabase } = await verifyBillingAccess({ storefrontId: clientId });
+    const { projectId, authToken } = getVercelConfig();
+    const cleanDomain = normalizeDomain(domain);
 
-    if (!projectId || !authToken) {
-      throw new Error("Missing Vercel API credentials.");
-    }
-
-    // 1. Command Vercel to release the domain
     const response = await fetch(
-      `https://api.vercel.com/v9/projects/${projectId}/domains/${domain}`,
+      `https://api.vercel.com/v9/projects/${projectId}/domains/${cleanDomain}`,
       {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${authToken}`,
-        },
+        headers: { Authorization: `Bearer ${authToken}` },
       }
     );
 
-    if (!response.ok) {
+    // If Vercel says 404 (already removed), still wipe it cleanly from Supabase
+    if (!response.ok && response.status !== 404) {
       const data = await response.json();
-      throw new Error(data.error?.message || "Failed to remove domain from Vercel.");
+      throw new Error(data.error?.message || 'Failed to remove domain from Vercel.');
     }
 
-    // 2. If Vercel succeeds, wipe it from the client's Supabase record
-    const supabase = await createClient();
     const { error: dbError } = await supabase
       .from('storefronts')
       .update({ custom_domain: null })
       .eq('id', clientId);
 
     if (dbError) {
-      throw new Error("Domain removed from network, but failed to update database.");
+      throw new Error('Domain removed from Vercel, but failed to update database.');
     }
 
     return { success: true };
   } catch (error: any) {
-    console.error("Vercel Domain Removal Error:", error);
+    console.error('Vercel Domain Removal Error:', error);
     return { success: false, error: error.message };
   }
 }
