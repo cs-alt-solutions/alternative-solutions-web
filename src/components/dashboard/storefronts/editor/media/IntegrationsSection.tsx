@@ -4,11 +4,14 @@
 import React from 'react';
 import { Unplug, MapPin, Utensils } from 'lucide-react';
 import { EDITOR_WORKSPACE_COPY } from '@/config/dashboard/editor';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 import EditorAccordion from '../shared/EditorAccordion';
 import MediaTooltipLabel from './MediaTooltipLabel';
+import SocialLinksEditor from './SocialLinksEditor';
 
 interface IntegrationsSectionProps {
   formData: any;
+  setFormData: any;
   showOrderingUrl: boolean;
   isOpen: boolean;
   onToggle: () => void;
@@ -17,6 +20,7 @@ interface IntegrationsSectionProps {
 
 export default function IntegrationsSection({
   formData,
+  setFormData,
   showOrderingUrl,
   isOpen,
   onToggle,
@@ -46,7 +50,7 @@ export default function IntegrationsSection({
             name="map_embed_url"
             value={formData.map_embed_url || ''}
             onChange={onChange}
-            className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white text-xs outline-none focus:border-emerald-500 transition-colors placeholder:text-zinc-700"
+            className={`${DASHBOARD_UI.EDITOR.INPUT} focus:border-emerald-500`}
             placeholder={copy.MAPS_PLACEHOLDER}
           />
         </div>
@@ -64,11 +68,13 @@ export default function IntegrationsSection({
               name="ordering_url"
               value={formData.ordering_url || ''}
               onChange={onChange}
-              className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white text-xs outline-none focus:border-emerald-500 transition-colors placeholder:text-zinc-700"
+              className={`${DASHBOARD_UI.EDITOR.INPUT} focus:border-emerald-500`}
               placeholder={copy.ORDERING_PLACEHOLDER}
             />
           </div>
         )}
+
+        <SocialLinksEditor formData={formData} setFormData={setFormData} />
       </div>
     </EditorAccordion>
   );

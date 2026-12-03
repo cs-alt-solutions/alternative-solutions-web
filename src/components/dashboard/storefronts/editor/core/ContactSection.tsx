@@ -1,31 +1,12 @@
 /* src/components/dashboard/storefronts/editor/core/ContactSection.tsx */
+'use client';
+
 import React, { useState } from 'react';
-import { MousePointerClick, HelpCircle } from 'lucide-react';
+import { MousePointerClick } from 'lucide-react';
 import EditorAccordion from '../shared/EditorAccordion';
+import EditorFieldLabel from '../shared/EditorFieldLabel';
 import { EDITOR_WORKSPACE_COPY } from '@/config/dashboard/editor';
-
-const TooltipLabel = ({
-  label,
-  tooltip,
-  alignRight = false,
-}: {
-  label: string;
-  tooltip: string;
-  alignRight?: boolean;
-}) => (
-  <div className="flex items-center gap-1.5 relative group w-full mb-1">
-    <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest truncate">{label}</label>
-    <HelpCircle size={11} className="text-zinc-600 hover:text-white cursor-help transition-colors shrink-0" />
-
-    <div
-      className={`absolute top-full mt-1.5 ${alignRight ? 'right-0' : 'left-0'} w-48 p-2 bg-zinc-900 border border-zinc-700 rounded-lg shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 pointer-events-none`}
-    >
-      <p className="text-[10px] text-indigo-400 normal-case tracking-normal font-medium leading-relaxed">
-        {tooltip}
-      </p>
-    </div>
-  </div>
-);
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 export default function ContactSection({
   formData,
@@ -38,71 +19,47 @@ export default function ContactSection({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const copy = EDITOR_WORKSPACE_COPY.CONTENT_TAB;
+  const isHubMode = formData.engine_mode === 'hub' || formData.content_layout === 'hub';
 
-  const fields = [
-    formData.capabilities_heading,
-    formData.gallery_heading,
-    formData.primary_cta,
-    formData.secondary_cta,
-  ];
-  const progress = Math.round((fields.filter((f) => f && f.trim() !== '').length / 4) * 100);
+  // Department Hub uses per-department titles instead of global Services/Gallery headings
+  if (isHubMode) return null;
+
+  const fields = [formData.capabilities_heading, formData.gallery_heading];
+  const progress = Math.round(
+    (fields.filter((f) => f && f.trim() !== '').length / fields.length) * 100
+  );
 
   const content = (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
-        <div>
-          <TooltipLabel label={copy.CONTACT_HEADING_LABEL} tooltip={copy.CONTACT_HEADING_TOOLTIP} />
-          <input
-            name="primary_cta"
-            value={formData.primary_cta || ''}
-            onChange={handleChange}
-            className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-indigo-500 outline-none transition-all text-xs placeholder:text-zinc-700"
-            placeholder={copy.CONTACT_HEADING_PLACEHOLDER}
-          />
-        </div>
-
-        <div>
-          <TooltipLabel
-            label={copy.CONTACT_BTN_LABEL}
-            tooltip={copy.CONTACT_BTN_TOOLTIP}
-            alignRight={true}
-          />
-          <input
-            name="secondary_cta"
-            value={formData.secondary_cta || ''}
-            onChange={handleChange}
-            className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-indigo-500 outline-none transition-all text-xs placeholder:text-zinc-700"
-            placeholder={copy.CONTACT_BTN_PLACEHOLDER}
-          />
-        </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+      <div>
+        <EditorFieldLabel
+          label={copy.SERVICES_HEADING_LABEL}
+          tooltip={copy.SERVICES_HEADING_TOOLTIP}
+          accentText="text-indigo-400"
+        />
+        <input
+          name="capabilities_heading"
+          value={formData.capabilities_heading || ''}
+          onChange={handleChange}
+          className={`${DASHBOARD_UI.EDITOR.INPUT} focus:border-indigo-500`}
+          placeholder={copy.SERVICES_HEADING_PLACEHOLDER}
+        />
       </div>
 
-      <div className="pt-3 border-t border-zinc-800/60 grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
-        <div>
-          <TooltipLabel label={copy.SERVICES_HEADING_LABEL} tooltip={copy.SERVICES_HEADING_TOOLTIP} />
-          <input
-            name="capabilities_heading"
-            value={formData.capabilities_heading || ''}
-            onChange={handleChange}
-            className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-indigo-500 outline-none transition-all text-xs placeholder:text-zinc-700"
-            placeholder={copy.SERVICES_HEADING_PLACEHOLDER}
-          />
-        </div>
-
-        <div>
-          <TooltipLabel
-            label={copy.GALLERY_HEADING_LABEL}
-            tooltip={copy.GALLERY_HEADING_TOOLTIP}
-            alignRight={true}
-          />
-          <input
-            name="gallery_heading"
-            value={formData.gallery_heading || ''}
-            onChange={handleChange}
-            className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-indigo-500 outline-none transition-all text-xs placeholder:text-zinc-700"
-            placeholder={copy.GALLERY_HEADING_PLACEHOLDER}
-          />
-        </div>
+      <div>
+        <EditorFieldLabel
+          label={copy.GALLERY_HEADING_LABEL}
+          tooltip={copy.GALLERY_HEADING_TOOLTIP}
+          accentText="text-indigo-400"
+          alignRight={true}
+        />
+        <input
+          name="gallery_heading"
+          value={formData.gallery_heading || ''}
+          onChange={handleChange}
+          className={`${DASHBOARD_UI.EDITOR.INPUT} focus:border-indigo-500`}
+          placeholder={copy.GALLERY_HEADING_PLACEHOLDER}
+        />
       </div>
     </div>
   );

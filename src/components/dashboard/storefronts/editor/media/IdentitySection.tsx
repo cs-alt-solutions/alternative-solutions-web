@@ -2,14 +2,16 @@
 'use client';
 
 import React from 'react';
-import { Store, Link as LinkIcon, Mail, Tag, ChevronDown } from 'lucide-react';
+import { Store, Link as LinkIcon, Mail, Phone, Tag, ChevronDown } from 'lucide-react';
 import { STOREFRONT_EDITOR_COPY } from '@/config/dashboard';
 import { EDITOR_WORKSPACE_COPY } from '@/config/dashboard/editor';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 import EditorAccordion from '../shared/EditorAccordion';
 import MediaTooltipLabel from './MediaTooltipLabel';
 
 interface IdentitySectionProps {
   formData: any;
+  setFormData?: any;
   isClientPortal: boolean;
   isOpen: boolean;
   onToggle: () => void;
@@ -18,6 +20,7 @@ interface IdentitySectionProps {
 
 export default function IdentitySection({
   formData,
+  setFormData,
   isClientPortal,
   isOpen,
   onToggle,
@@ -28,6 +31,19 @@ export default function IdentitySection({
   const progress = Math.round(
     (fields.filter((f) => f && String(f).trim() !== '').length / 3) * 100
   );
+
+  const publicPhone = formData.social_links?.public_phone || '';
+
+  const handlePhoneChange = (value: string) => {
+    if (!setFormData) return;
+    setFormData((prev: any) => ({
+      ...prev,
+      social_links: {
+        ...(prev.social_links || {}),
+        public_phone: value,
+      },
+    }));
+  };
 
   return (
     <EditorAccordion
@@ -46,7 +62,7 @@ export default function IdentitySection({
               name="business_name"
               value={formData.business_name || ''}
               onChange={onChange}
-              className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white text-xs outline-none focus:border-cyan-500 transition-colors placeholder:text-zinc-700"
+              className={`${DASHBOARD_UI.EDITOR.INPUT} focus:border-cyan-500`}
               placeholder={copy.BUSINESS_NAME_PLACEHOLDER}
             />
           </div>
@@ -58,7 +74,7 @@ export default function IdentitySection({
               value={formData.slug || ''}
               onChange={onChange}
               disabled={isClientPortal}
-              className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-cyan-400 font-mono text-xs outline-none focus:border-cyan-500 transition-colors disabled:opacity-50"
+              className={`${DASHBOARD_UI.EDITOR.INPUT} text-cyan-400 font-mono focus:border-cyan-500 disabled:opacity-50`}
             />
           </div>
         </div>
@@ -70,35 +86,52 @@ export default function IdentitySection({
               name="contact_email"
               value={formData.contact_email || ''}
               onChange={onChange}
-              className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white text-xs outline-none focus:border-cyan-500 transition-colors placeholder:text-zinc-700"
+              className={`${DASHBOARD_UI.EDITOR.INPUT} focus:border-cyan-500`}
               placeholder={copy.EMAIL_PLACEHOLDER}
             />
           </div>
 
-          {!isClientPortal && (
-            <div>
-              <MediaTooltipLabel label={copy.INDUSTRY_LABEL} icon={Tag} iconColor="text-cyan-500/70" />
-              <div className="relative">
-                <select
-                  name="industry_tag"
-                  value={formData.industry_tag || 'General'}
-                  onChange={onChange}
-                  className="w-full bg-zinc-950 pl-2.5 pr-7 py-2 rounded-md border border-zinc-800 text-white text-xs outline-none focus:border-cyan-500 transition-colors appearance-none cursor-pointer"
-                >
-                  {STOREFRONT_EDITOR_COPY.INDUSTRIES?.map((category: any) => (
-                    <option key={category.id} value={category.id} className="bg-zinc-900 text-white">
-                      {category.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={12}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none"
-                />
-              </div>
-            </div>
-          )}
+          <div>
+            <MediaTooltipLabel
+              label={copy.PHONE_LABEL}
+              icon={Phone}
+              iconColor="text-cyan-500/70"
+              tooltip={copy.PHONE_TOOLTIP}
+              tooltipColor="text-cyan-400"
+            />
+            <input
+              type="tel"
+              value={publicPhone}
+              onChange={(e) => handlePhoneChange(e.target.value)}
+              className={`${DASHBOARD_UI.EDITOR.INPUT} focus:border-cyan-500`}
+              placeholder={copy.PHONE_PLACEHOLDER}
+            />
+          </div>
         </div>
+
+        {!isClientPortal && (
+          <div>
+            <MediaTooltipLabel label={copy.INDUSTRY_LABEL} icon={Tag} iconColor="text-cyan-500/70" />
+            <div className="relative">
+              <select
+                name="industry_tag"
+                value={formData.industry_tag || 'General'}
+                onChange={onChange}
+                className={`${DASHBOARD_UI.EDITOR.INPUT} pr-7 focus:border-cyan-500 appearance-none cursor-pointer`}
+              >
+                {STOREFRONT_EDITOR_COPY.INDUSTRIES?.map((category: any) => (
+                  <option key={category.id} value={category.id} className="bg-zinc-900 text-white">
+                    {category.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={12}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none"
+              />
+            </div>
+          </div>
+        )}
       </div>
     </EditorAccordion>
   );

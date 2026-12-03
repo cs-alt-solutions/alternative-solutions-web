@@ -29,8 +29,8 @@ function RadialRing({
   const offset = circumference - (clamped / 100) * circumference;
 
   return (
-    <div className="relative w-[68px] h-[68px] shrink-0 flex items-center justify-center">
-      <svg className="w-[68px] h-[68px] -rotate-90" viewBox="0 0 64 64">
+    <div className="relative w-17 h-17 shrink-0 flex items-center justify-center">
+      <svg className="w-17 h-17 -rotate-90" viewBox="0 0 64 64">
         <circle cx="32" cy="32" r={radius} fill="none" strokeWidth="5" className={trackColor} />
         <circle
           cx="32"

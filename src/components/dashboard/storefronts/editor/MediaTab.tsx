@@ -54,6 +54,7 @@ export default function MediaTab({
     <div className="space-y-2 pb-12 pt-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <IdentitySection
         formData={formData}
+        setFormData={setFormData}
         isClientPortal={isClientPortal}
         isOpen={openSection === 'identity'}
         onToggle={() => toggleSection('identity')}
@@ -102,6 +103,7 @@ export default function MediaTab({
 
       <IntegrationsSection
         formData={formData}
+        setFormData={setFormData}
         showOrderingUrl={blueprint.showOrderingUrl}
         isOpen={openSection === 'integrations'}
         onToggle={() => toggleSection('integrations')}

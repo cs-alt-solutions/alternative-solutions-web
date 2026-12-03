@@ -2,8 +2,7 @@
 
 /**
  * SINGLE SOURCE OF TRUTH: Admin Dashboard Design System
- * Controls global layout shells, hairline surfaces, typography scale, and controls.
- * Update once here to cascade look-and-feel changes across every dashboard route.
+ * Controls global layout shells, hairline surfaces, typography scale, and editor controls.
  */
 export const DASHBOARD_UI = {
   // 1. Page Shells
@@ -21,7 +20,7 @@ export const DASHBOARD_UI = {
   LIST: 'divide-y divide-zinc-800/60',
   LIST_ROW: 'flex items-center justify-between py-3 first:pt-0 last:pb-0 group',
 
-  // 4. Typography Scale (Bumped for comfortable desktop + tablet scanning)
+  // 4. Typography Scale
   TEXT: {
     PAGE_TITLE: 'text-2xl md:text-3xl font-black text-white tracking-tight uppercase',
     PAGE_SUBTITLE: 'text-sm text-zinc-400 mt-1',
@@ -41,5 +40,13 @@ export const DASHBOARD_UI = {
     BTN_PRIMARY: 'flex items-center justify-center gap-2 bg-cyan-500/10 hover:bg-cyan-500 hover:text-zinc-950 border border-cyan-500/30 text-cyan-400 py-2 px-4 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50',
     BTN_SECONDARY: 'flex items-center justify-center gap-2 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-200 hover:text-white border border-zinc-800 py-2 px-3.5 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all cursor-pointer disabled:opacity-50',
     BADGE: 'px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border',
+  },
+
+  // 6. Storefront Canvas Sidebar Editor Tokens
+  EDITOR: {
+    LABEL: 'text-[9px] font-bold text-zinc-500 uppercase tracking-widest',
+    SUBHEADING: 'text-[9px] font-black uppercase tracking-widest',
+    INPUT: 'w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white outline-none transition-all text-xs placeholder:text-zinc-700',
+    TEXTAREA: 'w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white resize-none outline-none transition-all text-xs leading-relaxed placeholder:text-zinc-700',
   },
 } as const;
