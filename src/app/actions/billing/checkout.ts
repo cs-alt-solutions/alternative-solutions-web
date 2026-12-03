@@ -2,6 +2,7 @@
 'use server';
 
 import Stripe from 'stripe';
+import { revalidatePath } from 'next/cache';
 import { stripe, verifyBillingAccess, resolveAppOrigin } from './security';
 
 export async function createStorefrontCheckout(
@@ -129,7 +130,6 @@ export async function createProUpgradeLink(
       });
       return { url: session.url };
     } catch {
-      // Fallback to standard Billing Portal if subscription_update flow isn't enabled in Stripe settings yet
       const fallback = await stripe.billingPortal.sessions.create({
         customer: customerId,
         return_url: `${origin}/portal/${storefrontId}/billing`,
@@ -143,7 +143,7 @@ export async function createProUpgradeLink(
 
 /**
  * Admin-only 1-Click Switch to Professional ($15/mo).
- * Swaps the active Stripe subscription price in-place with automatic proration.
+ * Swaps the active Stripe subscription in-place, syncs Supabase, logs to Project Timeline, and revalidates HQ caches.
  */
 export async function upgradeSubscriptionToPro(storefrontId: string, subscriptionId: string) {
   try {
@@ -156,20 +156,43 @@ export async function upgradeSubscriptionToPro(storefrontId: string, subscriptio
     const currentItem = sub.items.data[0];
     if (!currentItem) throw new Error('No active subscription item found.');
 
-    if (currentItem.price.id === proPriceId) {
-      return { success: true, alreadyPro: true };
+    if (currentItem.price.id !== proPriceId) {
+      await stripe.subscriptions.update(subscriptionId, {
+        items: [{ id: currentItem.id, price: proPriceId }],
+        // Use 'always_invoice' to bill the prorated difference immediately, or 'create_prorations' to roll into next renewal
+        proration_behavior: 'create_prorations',
+        metadata: { ...sub.metadata, storefront_id: storefrontId, tier: 'PROFESSIONAL' },
+      });
     }
 
-    await stripe.subscriptions.update(subscriptionId, {
-      items: [{ id: currentItem.id, price: proPriceId }],
-      proration_behavior: 'create_prorations',
-      metadata: { ...sub.metadata, storefront_id: storefrontId, tier: 'PROFESSIONAL' },
-    });
+    const { data: currentStore } = await supabase
+      .from('storefronts')
+      .select('audit_notes')
+      .eq('id', storefrontId)
+      .single();
+
+    const existingLogs = Array.isArray(currentStore?.audit_notes) ? currentStore.audit_notes : [];
+    const upgradeLog = {
+      id: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      author: 'SYSTEM',
+      type: 'TIER_UPGRADED',
+      message: 'Subscription upgraded from Standard ($5/mo) to Professional ($15/mo). Prorated difference applied to next invoice.',
+    };
 
     await supabase
       .from('storefronts')
-      .update({ plan_tier: 'Professional', updated_at: new Date().toISOString() })
+      .update({
+        plan_tier: 'Professional',
+        audit_notes: [...existingLogs, upgradeLog],
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', storefrontId);
+
+    // Bust caches across Home, Ledger, and this Storefront's Grid in one shot
+    revalidatePath('/dashboard', 'layout');
+    revalidatePath('/dashboard/ledger', 'page');
+    revalidatePath(`/dashboard/storefronts/${storefrontId}`, 'layout');
 
     return { success: true };
   } catch (error: any) {

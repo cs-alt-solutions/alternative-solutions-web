@@ -15,10 +15,13 @@ import {
   PauseCircle,
   Plus,
   Loader2,
+  Sparkles,
+  MessageSquare,
 } from 'lucide-react';
 import { EDITOR_WORKSPACE_COPY } from '@/config/dashboard/editor';
 import { STOREFRONT_LIFECYCLE, StorefrontStatus } from '@/config/lifecycle';
 import { addStorefrontAuditLog } from '@/app/actions/storefronts';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 function inferStatusFromLog(log: any): StorefrontStatus | null {
   if (log?.toStatus && STOREFRONT_LIFECYCLE[log.toStatus as StorefrontStatus]) {
@@ -131,11 +134,15 @@ export default function AuditLedger({
   };
 
   const getLedgerTheme = (type: string) => {
-    switch (type) {
+    switch (String(type || '').toUpperCase()) {
       case 'APPROVED':
       case 'APPROVED_PENDING_BILLING':
       case 'ACTIVE':
         return { text: 'text-emerald-400', icon: CheckCircle2 };
+      case 'TIER_UPGRADED':
+      case 'TIER_CHANGED':
+      case 'SUBSCRIPTION_UPGRADED':
+        return { text: 'text-fuchsia-400', icon: Sparkles };
       case 'PAYMENT_CLEARED':
         return { text: 'text-fuchsia-400', icon: CreditCard };
       case 'CHANGES_REQUESTED':
@@ -149,7 +156,11 @@ export default function AuditLedger({
       case 'BUILDING_CORE':
       case 'CONTENT_ASSEMBLY':
         return { text: 'text-cyan-400', icon: Activity };
+      case 'BUILD_NOTE':
+        return { text: 'text-zinc-300', icon: MessageSquare };
       case 'PAYMENT_FAILED':
+      case 'PAST_DUE':
+      case 'SUBSCRIPTION_CANCELED':
         return { text: 'text-rose-400', icon: AlertCircle };
       default:
         return { text: 'text-zinc-400', icon: Clock };
@@ -167,16 +178,12 @@ export default function AuditLedger({
   };
 
   return (
-    <div className="bg-zinc-900/70 border border-zinc-700/60 rounded-xl overflow-hidden shadow-2xl flex flex-col max-h-150 relative">
+    <div className={`${DASHBOARD_UI.PANEL_FLUSH} flex flex-col max-h-150 relative shadow-2xl`}>
       {/* HEADER */}
-      <div className="border-b border-zinc-800 bg-black/40 p-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="p-1.5 bg-zinc-800 rounded-md border border-zinc-700">
-            <ClipboardCheck size={14} className="text-zinc-300" />
-          </div>
-          <h3 className="text-[11px] font-black text-white uppercase tracking-[0.2em]">
-            {copy.TITLE}
-          </h3>
+      <div className="border-b border-zinc-800/70 bg-black/40 px-5 py-4 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2.5">
+          <ClipboardCheck size={15} className="text-cyan-400" />
+          <h3 className={DASHBOARD_UI.TEXT.SECTION_TITLE}>{copy.TITLE}</h3>
         </div>
 
         <button
@@ -190,46 +197,41 @@ export default function AuditLedger({
       </div>
 
       {/* TIME TRACKING BREAKDOWN BAR */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-zinc-800/80 border-b border-zinc-800 shrink-0">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-zinc-800/70 border-b border-zinc-800/70 shrink-0">
         <div className="bg-zinc-950/90 px-4 py-2.5">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 block">
-            Total Age
-          </span>
-          <span className="text-sm font-black text-white">{timing.totalAge}</span>
+          <span className={`${DASHBOARD_UI.EDITOR.LABEL} block`}>Total Age</span>
+          <span className="text-sm font-black text-white font-mono">{timing.totalAge}</span>
         </div>
         <div className="bg-zinc-950/90 px-4 py-2.5">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 block">
-            Current Stage
-          </span>
-          <span className="text-sm font-black text-cyan-400">{timing.inCurrentStage}</span>
+          <span className={`${DASHBOARD_UI.EDITOR.LABEL} block`}>Current Stage</span>
+          <span className="text-sm font-black text-cyan-400 font-mono">{timing.inCurrentStage}</span>
         </div>
         <div className="bg-zinc-950/90 px-4 py-2.5">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 block">
-            Your Court (Build)
-          </span>
-          <span className="text-sm font-black text-emerald-400">{timing.yourCourt}</span>
+          <span className={`${DASHBOARD_UI.EDITOR.LABEL} block`}>Your Court (Build)</span>
+          <span className="text-sm font-black text-emerald-400 font-mono">{timing.yourCourt}</span>
         </div>
         <div className="bg-zinc-950/90 px-4 py-2.5">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-500 block">
-            Their Court (Waiting)
-          </span>
-          <span className="text-sm font-black text-amber-400">{timing.theirCourt}</span>
+          <span className={`${DASHBOARD_UI.EDITOR.LABEL} block`}>Their Court (Waiting)</span>
+          <span className="text-sm font-black text-amber-400 font-mono">{timing.theirCourt}</span>
         </div>
       </div>
 
       {/* QUICK MANUAL LOG NOTE */}
-      <form onSubmit={handleAddNote} className="p-3 bg-black/30 border-b border-zinc-800 flex gap-2 shrink-0">
+      <form
+        onSubmit={handleAddNote}
+        className="p-3 bg-black/30 border-b border-zinc-800/70 flex gap-2 shrink-0"
+      >
         <input
           type="text"
           value={noteInput}
           onChange={(e) => setNoteInput(e.target.value)}
-          placeholder="Log a quick progress or pause note (e.g., Waiting on menu pricing)..."
-          className="flex-1 bg-zinc-950 border border-zinc-800 focus:border-cyan-500/50 rounded-lg px-3 py-2 text-xs text-white outline-none"
+          placeholder="Log a quick progress or pause note (e.g., Waiting on domain purchase)..."
+          className={`${DASHBOARD_UI.EDITOR.INPUT} flex-1 focus:border-cyan-500/50`}
         />
         <button
           type="submit"
           disabled={isAddingNote || !noteInput.trim()}
-          className="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-cyan-500/20 border border-zinc-700 hover:border-cyan-500/40 text-xs font-bold text-white flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
+          className={DASHBOARD_UI.CONTROL.BTN_SECONDARY}
         >
           {isAddingNote ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
           Log
@@ -239,7 +241,7 @@ export default function AuditLedger({
       {/* BODY */}
       <div className="p-5 flex-1 overflow-y-auto space-y-3 custom-scrollbar">
         {auditLogs.length === 0 ? (
-          <div className="text-center p-8 bg-black/30 border border-zinc-800/80 rounded-lg text-zinc-500 text-sm">
+          <div className="text-center p-8 bg-black/30 border border-zinc-800/80 rounded-xl text-zinc-500 text-xs font-mono uppercase tracking-widest">
             {copy.EMPTY_STATE}
           </div>
         ) : (
@@ -248,21 +250,23 @@ export default function AuditLedger({
             return (
               <div
                 key={log.id || idx}
-                className="bg-black/50 border border-zinc-800/80 rounded-lg p-4 transition-all"
+                className="bg-black/40 border border-zinc-800/70 rounded-xl p-4 transition-all"
               >
-                <div className="flex justify-between items-start mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <theme.icon size={15} className={theme.text} />
-                    <span className={`text-[11px] uppercase tracking-wider font-bold ${theme.text}`}>
+                <div className="flex justify-between items-start gap-2 mb-1.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <theme.icon size={15} className={`${theme.text} shrink-0`} />
+                    <span className={`text-[11px] uppercase tracking-wider font-bold truncate ${theme.text}`}>
                       {String(log.type || 'EVENT').replace(/_/g, ' ')}
                     </span>
                   </div>
-                  <span className="text-[11px] text-zinc-500 font-medium">
+                  <span className="text-[11px] font-mono text-zinc-500 shrink-0">
                     {formatDate(log.timestamp)}
                   </span>
                 </div>
                 {log.message && (
-                  <p className="text-sm text-zinc-300 ml-6 leading-relaxed">{log.message}</p>
+                  <p className="text-xs sm:text-sm text-zinc-300 ml-6 leading-relaxed">
+                    {log.message}
+                  </p>
                 )}
               </div>
             );
@@ -282,9 +286,7 @@ export default function AuditLedger({
               <X size={16} />
             </button>
 
-            <h4 className="text-[10px] font-mono text-zinc-400 uppercase tracking-widest mb-6">
-              {copy.STATUS_LEGEND_HEADING}
-            </h4>
+            <h4 className={`${DASHBOARD_UI.TEXT.EYEBROW} mb-6`}>{copy.STATUS_LEGEND_HEADING}</h4>
 
             <div className="space-y-4">
               <div className="flex items-start gap-3">
