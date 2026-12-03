@@ -1,7 +1,7 @@
 /* src/app/actions/billing/ledger.ts */
 'use server';
 
-import { verifyBillingAccess } from './security';
+import { stripe, verifyBillingAccess } from './security';
 import { getGlobalInvoices } from './invoices';
 import { classifyStorefront } from '@/config/dashboard/overview';
 
@@ -38,6 +38,15 @@ export interface MonthlyRevenuePoint {
   isCurrent: boolean;
 }
 
+interface LiveSubSnapshot {
+  id: string;
+  customerId: string;
+  status: string;
+  priceId: string | null;
+  amount: number | null;
+  isPro: boolean;
+}
+
 export async function getLedgerSnapshot() {
   try {
     const { supabase } = await verifyBillingAccess({ adminOnly: true });
@@ -59,7 +68,50 @@ export async function getLedgerSnapshot() {
       return bucket !== 'PROTOTYPE' && bucket !== 'IGNORED';
     });
 
-    const invoiceData = await getGlobalInvoices();
+    // Fetch live Stripe subscriptions & invoices in parallel so tier changes reflect immediately
+    const [invoiceData, subsList] = await Promise.all([
+      getGlobalInvoices(),
+      stripe.subscriptions.list({ status: 'all', limit: 100 }).catch((err) => {
+        console.error('STRIPE SUBSCRIPTIONS LIST ERROR:', err);
+        return null;
+      }),
+    ]);
+
+    const subById = new Map<string, LiveSubSnapshot>();
+    const subByCustomer = new Map<string, LiveSubSnapshot>();
+
+    if (subsList?.data) {
+      const proPriceId = process.env.STRIPE_PRICE_ID_PROFESSIONAL;
+      for (const s of subsList.data) {
+        const customerId = typeof s.customer === 'string' ? s.customer : s.customer?.id || '';
+        const item = s.items?.data?.[0];
+        const priceId = item?.price?.id || null;
+        const unitAmount = item?.price?.unit_amount;
+        const amount = typeof unitAmount === 'number' ? unitAmount / 100 : null;
+        const isPro = Boolean(
+          (proPriceId && priceId === proPriceId) || (amount !== null && amount >= 15)
+        );
+
+        const snap: LiveSubSnapshot = {
+          id: s.id,
+          customerId,
+          status: s.status,
+          priceId,
+          amount,
+          isPro,
+        };
+
+        subById.set(s.id, snap);
+
+        // Prefer active/past_due subscriptions over canceled ones per customer
+        const existing = subByCustomer.get(customerId);
+        const isPriority = ['active', 'trialing', 'past_due'].includes(s.status);
+        if (customerId && (!existing || isPriority)) {
+          subByCustomer.set(customerId, snap);
+        }
+      }
+    }
+
     const validInvoices = invoiceData.success && invoiceData.invoices ? invoiceData.invoices : [];
     const diagnostics =
       invoiceData.success && invoiceData.diagnostics
@@ -142,16 +194,36 @@ export async function getLedgerSnapshot() {
     let pastDue = 0;
     let atRiskAmount = 0;
 
+    const dbTierSyncs: Array<{ id: string; plan_tier: string }> = [];
+
     const enrichedStorefronts = activeStores.map((store: any) => {
       const rawStatus = (store.status || '').toUpperCase().trim();
       const bucket = classifyStorefront(store);
       const isPastDue = ['PAST_DUE', 'PAYMENT_FAILED'].includes(rawStatus);
 
-      const displayTier = store.plan_tier || 'Standard';
-      const isPro =
-        displayTier.toLowerCase().includes('pro') ||
-        displayTier.toLowerCase().includes('professional');
-      const expectedPrice = isPro ? 15 : 5;
+      const liveSub =
+        (store.stripe_subscription_id && subById.get(store.stripe_subscription_id)) ||
+        (store.stripe_customer_id && subByCustomer.get(store.stripe_customer_id)) ||
+        null;
+
+      const dbTier = store.plan_tier || 'Standard';
+      const dbIsPro =
+        dbTier.toLowerCase().includes('pro') || dbTier.toLowerCase().includes('professional');
+
+      // Prefer live Stripe subscription tier over stale DB tier
+      const isPro = liveSub && liveSub.status !== 'canceled' ? liveSub.isPro : dbIsPro;
+      const displayTier = isPro ? 'Professional' : 'Standard';
+      const expectedPrice =
+        liveSub && liveSub.status !== 'canceled' && liveSub.amount !== null
+          ? liveSub.amount
+          : isPro
+            ? 15
+            : 5;
+
+      // Queue automatic Supabase self-heal if Stripe tier changed out-of-band
+      if (liveSub && liveSub.status !== 'canceled' && isPro !== dbIsPro) {
+        dbTierSyncs.push({ id: store.id, plan_tier: displayTier });
+      }
 
       if (isPro) pro++;
       else foundation++;
@@ -178,18 +250,28 @@ export async function getLedgerSnapshot() {
 
       if (storeInvoices.length > 0) {
         const latestInv = storeInvoices[0];
-        actualPaid =
+        const invAmount =
           latestInv.amount !== undefined && latestInv.amount !== null
             ? Number(latestInv.amount)
-            : expectedPrice;
-        originalPrice =
+            : null;
+        const invSubtotal =
           latestInv.subtotal !== undefined && latestInv.subtotal !== null
             ? Number(latestInv.subtotal)
-            : expectedPrice;
+            : null;
 
-        if (originalPrice > actualPaid) {
-          isPromo = true;
-          promoDetails = actualPaid === 0 ? '100% OFF' : 'DISCOUNT APPLIED';
+        // Only apply invoice-level promo discounts if that invoice was billed at the CURRENT plan rate.
+        // Prevents an older $5 invoice from masking a brand-new $15 Pro upgrade before the next renewal.
+        const invoiceMatchesCurrentPlan =
+          invSubtotal !== null && Math.abs(invSubtotal - expectedPrice) < 0.01;
+
+        if (invoiceMatchesCurrentPlan && invAmount !== null) {
+          actualPaid = invAmount;
+          originalPrice = invSubtotal;
+
+          if (originalPrice > actualPaid) {
+            isPromo = true;
+            promoDetails = actualPaid === 0 ? '100% OFF' : 'DISCOUNT APPLIED';
+          }
         }
       }
 
@@ -198,6 +280,7 @@ export async function getLedgerSnapshot() {
 
       return {
         ...store,
+        plan_tier: displayTier,
         displayTier,
         bucket,
         expectedPrice: originalPrice,
@@ -209,6 +292,18 @@ export async function getLedgerSnapshot() {
         invoices: storeInvoices,
       };
     });
+
+    // Self-heal drifted plan_tier rows in Supabase so Details / Grid / Portal match immediately
+    if (dbTierSyncs.length > 0) {
+      await Promise.all(
+        dbTierSyncs.map((sync) =>
+          supabase
+            .from('storefronts')
+            .update({ plan_tier: sync.plan_tier, updated_at: new Date().toISOString() })
+            .eq('id', sync.id)
+        )
+      ).catch((err) => console.error('PLAN TIER SELF-HEAL ERROR:', err));
+    }
 
     monthlySeries.forEach((m) => {
       if (m.isCurrent) {

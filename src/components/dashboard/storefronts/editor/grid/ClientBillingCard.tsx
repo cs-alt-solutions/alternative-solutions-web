@@ -3,6 +3,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   CreditCard,
   AlertTriangle,
@@ -25,6 +26,7 @@ import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 
 export default function ClientBillingCard({ formData }: { formData: any }) {
+  const router = useRouter();
   const [billing, setBilling] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -106,6 +108,7 @@ export default function ClientBillingCard({ formData }: { formData: any }) {
       const res = await upgradeSubscriptionToPro(formData.id, sub.id);
       if (res.success) {
         await loadBilling();
+        router.refresh();
       } else {
         alert(res.error || 'Failed to upgrade subscription.');
       }
