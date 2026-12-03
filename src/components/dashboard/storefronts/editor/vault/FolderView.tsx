@@ -13,11 +13,16 @@ interface FolderViewProps {
   setActiveFolder: (f: string | null) => void;
   galleryItems: any[];
   availableCategories: string[];
+  definedGroups?: string[];
   heroOverlay?: HeroOverlayGuide;
   legacyCoverUrl?: string;
   onImportLegacyCover?: () => void;
   isUploading: boolean;
-  handleVaultUpload: (e: React.ChangeEvent<HTMLInputElement>, targetFolder?: string) => void;
+  handleVaultUpload: (
+    e: React.ChangeEvent<HTMLInputElement>,
+    targetFolder?: string,
+    targetCollection?: string
+  ) => void;
   handleRenameFolder: (oldName: string) => void;
   handleDeleteFolder: (folderName: string) => void;
   removeImageFromFolder: (id: string) => void;
@@ -32,6 +37,7 @@ export default function FolderView({
   setActiveFolder,
   galleryItems,
   availableCategories,
+  definedGroups = [],
   heroOverlay,
   legacyCoverUrl,
   onImportLegacyCover,
@@ -60,10 +66,19 @@ export default function FolderView({
     [galleryItems, activeFolder]
   );
 
-  // Deduplicated collection names (preserving first-seen casing) + counts
+  // Merge groups defined in Departments → Highlights first, then any custom photo tags
   const collectionStats = useMemo(() => {
-    const map = new Map<string, { name: string; count: number }>();
+    const map = new Map<string, { name: string; count: number; isDefined: boolean }>();
     let untaggedCount = 0;
+
+    for (const rawName of definedGroups) {
+      const clean = rawName?.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, { name: clean, count: 0, isDefined: true });
+      }
+    }
 
     for (const item of folderImages) {
       const raw = item.collection?.trim();
@@ -74,23 +89,29 @@ export default function FolderView({
       const key = raw.toLowerCase();
       const existing = map.get(key);
       if (existing) existing.count += 1;
-      else map.set(key, { name: raw, count: 1 });
+      else map.set(key, { name: raw, count: 1, isDefined: false });
     }
 
+    const groups = Array.from(map.values());
     return {
-      groups: Array.from(map.values()),
-      names: Array.from(map.values()).map((g) => g.name),
+      groups,
+      names: groups.map((g) => g.name),
       untaggedCount,
     };
-  }, [folderImages]);
+  }, [folderImages, definedGroups]);
 
-  // Fall back to ALL automatically if a filtered collection gets cleared/renamed
   const effectiveFilter =
     collectionFilter === 'ALL' ||
     (collectionFilter === '__UNTAGGED__' && collectionStats.untaggedCount > 0) ||
     collectionStats.names.some((n) => n.toLowerCase() === collectionFilter.toLowerCase())
       ? collectionFilter
       : 'ALL';
+
+  const activeGroupTarget =
+    effectiveFilter !== 'ALL' && effectiveFilter !== '__UNTAGGED__'
+      ? collectionStats.groups.find((g) => g.name.toLowerCase() === effectiveFilter.toLowerCase())?.name ||
+        effectiveFilter
+      : undefined;
 
   const visibleEntries = useMemo(() => {
     return folderImages
@@ -137,18 +158,20 @@ export default function FolderView({
             </button>
           </div>
           <p className="text-xs text-zinc-500 font-mono uppercase tracking-widest mt-1">
-            {folderImages.length} {copy.IMAGES_IN_PORTFOLIO} · Star sets Hero Cover · Group tags build Artist / Project cards
+            {folderImages.length} {copy.IMAGES_IN_PORTFOLIO} · Star sets Hero Cover · Select a group bin below to upload directly into it
           </p>
         </div>
 
         <label className="bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-black border border-emerald-500/30 transition-all px-4 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-widest flex items-center gap-2 cursor-pointer shrink-0">
-          {isUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}{' '}
-          {copy.BTN_UPLOAD_DIRECT}
+          {isUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+          <span className="max-w-52 truncate">
+            {activeGroupTarget ? `Upload to ${activeGroupTarget}` : copy.BTN_UPLOAD_DIRECT}
+          </span>
           <input
             type="file"
             multiple
             className="hidden"
-            onChange={(e) => handleVaultUpload(e, activeFolder)}
+            onChange={(e) => handleVaultUpload(e, activeFolder, activeGroupTarget)}
             disabled={isUploading}
           />
         </label>
@@ -174,11 +197,11 @@ export default function FolderView({
         </div>
       )}
 
-      {/* Sub-Collection Filter Bar (auto-appears once any photo in this folder has a group tag) */}
+      {/* Auto-Synced Group Sub-Bins (mirrors Departments → Highlights automatically) */}
       {collectionStats.groups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-zinc-900/50 border border-zinc-800/80">
           <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-500 mr-1">
-            <Layers size={12} className="text-cyan-400" /> Collections:
+            <Layers size={12} className="text-cyan-400" /> Group Bins:
           </span>
 
           <button
@@ -203,7 +226,9 @@ export default function FolderView({
                 className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
                   isSelected
                     ? 'bg-cyan-500 text-zinc-950 border-cyan-400'
-                    : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-cyan-500/40 hover:text-white'
+                    : grp.count === 0
+                      ? 'bg-zinc-950/60 text-zinc-400 border-dashed border-zinc-700 hover:border-cyan-500/50 hover:text-white'
+                      : 'bg-zinc-950 text-zinc-200 border-zinc-800 hover:border-cyan-500/40 hover:text-white'
                 }`}
               >
                 {grp.name} ({grp.count})
@@ -221,15 +246,32 @@ export default function FolderView({
                   : 'bg-zinc-950 text-zinc-500 border-zinc-800 hover:text-zinc-300'
               }`}
             >
-              Untagged ({collectionStats.untaggedCount})
+              General / Untagged ({collectionStats.untaggedCount})
             </button>
           )}
         </div>
       )}
 
-      {folderImages.length === 0 ? (
-        <div className="py-12 border-2 border-dashed border-zinc-800/80 rounded-2xl bg-black/20 text-center">
-          <p className="text-xs text-zinc-500 font-mono uppercase tracking-widest">{copy.EMPTY_STATE}</p>
+      {visibleEntries.length === 0 ? (
+        <div className="py-12 px-6 border-2 border-dashed border-zinc-800/80 rounded-2xl bg-black/20 text-center space-y-4">
+          <p className="text-xs text-zinc-400 font-mono uppercase tracking-widest">
+            {activeGroupTarget
+              ? `No photos assigned to "${activeGroupTarget}" yet.`
+              : copy.EMPTY_STATE}
+          </p>
+          {activeGroupTarget && (
+            <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500 text-cyan-300 hover:text-zinc-950 border border-cyan-500/30 text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer">
+              {isUploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+              Upload Directly to {activeGroupTarget}
+              <input
+                type="file"
+                multiple
+                className="hidden"
+                onChange={(e) => handleVaultUpload(e, activeFolder, activeGroupTarget)}
+                disabled={isUploading}
+              />
+            </label>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

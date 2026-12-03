@@ -1,6 +1,6 @@
 /* src/components/dashboard/storefronts/editor/core/LeadCapture.tsx */
 import React, { useState } from 'react';
-import { MessageSquareText, HelpCircle } from 'lucide-react';
+import { MessageSquareText, HelpCircle, Star } from 'lucide-react';
 import EditorAccordion from '../shared/EditorAccordion';
 import { EDITOR_WORKSPACE_COPY } from '@/config/dashboard/editor';
 
@@ -40,13 +40,25 @@ export default function LeadCapture({
   const [isOpen, setIsOpen] = useState(false);
   const copy = EDITOR_WORKSPACE_COPY.CONTENT_TAB;
   const selectedInquiries = formData.lead_inquiry_types || copy.STANDARD_INQUIRY_TYPES.slice(0, 2);
+  const socialLinks = formData.social_links || {};
+  const isHubMode = formData.engine_mode === 'hub' || formData.content_layout === 'hub';
 
   const onInputChange =
     handleChange ||
-    ((e: React.ChangeEvent<HTMLInputElement>) => {
+    ((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const { name, value } = e.target;
       setFormData((prev: any) => ({ ...prev, [name]: value }));
     });
+
+  const updateSocialMeta = (key: string, value: string | boolean) => {
+    setFormData((prev: any) => ({
+      ...prev,
+      social_links: {
+        ...(prev.social_links || {}),
+        [key]: value,
+      },
+    }));
+  };
 
   const toggleInquiryType = (type: string) => {
     const updated = selectedInquiries.includes(type)
@@ -59,32 +71,95 @@ export default function LeadCapture({
 
   const content = (
     <div className="space-y-4">
-      {/* BOTTOM CONTACT BLOCK COPY */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end pb-4 border-b border-zinc-800/70">
-        <div>
-          <TooltipLabel label={copy.CONTACT_HEADING_LABEL} tooltip={copy.CONTACT_HEADING_TOOLTIP} />
-          <input
-            name="primary_cta"
-            value={formData.primary_cta || ''}
-            onChange={onInputChange}
-            className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-fuchsia-500 outline-none transition-all text-xs placeholder:text-zinc-700"
-            placeholder={copy.CONTACT_HEADING_PLACEHOLDER}
-          />
+      {/* BOTTOM CONTACT / REVIEW BANNER COPY */}
+      <div className="space-y-3 pb-4 border-b border-zinc-800/70">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+          <div>
+            <TooltipLabel label={copy.CONTACT_HEADING_LABEL} tooltip={copy.CONTACT_HEADING_TOOLTIP} />
+            <input
+              name="primary_cta"
+              value={formData.primary_cta || ''}
+              onChange={onInputChange}
+              className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-fuchsia-500 outline-none transition-all text-xs placeholder:text-zinc-700"
+              placeholder={isHubMode ? 'Have a Question or Worked With Us?' : copy.CONTACT_HEADING_PLACEHOLDER}
+            />
+          </div>
+
+          <div>
+            <TooltipLabel
+              label={copy.CONTACT_BTN_LABEL}
+              tooltip={copy.CONTACT_BTN_TOOLTIP}
+              alignRight={true}
+            />
+            <input
+              name="secondary_cta"
+              value={formData.secondary_cta || ''}
+              onChange={onInputChange}
+              className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-fuchsia-500 outline-none transition-all text-xs placeholder:text-zinc-700"
+              placeholder={isHubMode ? 'Send a Message' : copy.CONTACT_BTN_PLACEHOLDER}
+            />
+          </div>
         </div>
 
         <div>
           <TooltipLabel
-            label={copy.CONTACT_BTN_LABEL}
-            tooltip={copy.CONTACT_BTN_TOOLTIP}
-            alignRight={true}
+            label="Bottom Banner Subtext"
+            tooltip="Short sentence shown beneath the bottom heading. Leave blank to use the default message."
           />
-          <input
-            name="secondary_cta"
-            value={formData.secondary_cta || ''}
-            onChange={onInputChange}
-            className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-fuchsia-500 outline-none transition-all text-xs placeholder:text-zinc-700"
-            placeholder={copy.CONTACT_BTN_PLACEHOLDER}
+          <textarea
+            rows={2}
+            value={socialLinks.contact_subtext || ''}
+            onChange={(e) => updateSocialMeta('contact_subtext', e.target.value)}
+            className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-fuchsia-500 outline-none transition-all text-xs placeholder:text-zinc-700 resize-none"
+            placeholder="Optional custom subtext for the bottom contact & review section..."
           />
+        </div>
+
+        {/* OPTIONAL REVIEW / COMMUNITY CTA (Ideal for Hub & Service Storefronts) */}
+        <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800/80 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-zinc-300 uppercase tracking-widest">
+              <Star size={11} className="text-fuchsia-400" /> Review Button (Bottom Strip)
+            </span>
+            <label className="inline-flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!socialLinks.hide_review_cta}
+                onChange={(e) => updateSocialMeta('hide_review_cta', !e.target.checked)}
+                className="accent-fuchsia-500"
+              />
+              Show Button
+            </label>
+          </div>
+
+          {!socialLinks.hide_review_cta && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest block mb-1">
+                  Button Label
+                </label>
+                <input
+                  type="text"
+                  value={socialLinks.review_label || ''}
+                  onChange={(e) => updateSocialMeta('review_label', e.target.value)}
+                  placeholder="Auto (e.g., Leave a Review on Facebook)"
+                  className="w-full bg-black/50 px-2.5 py-1.5 rounded-md border border-zinc-800 text-white focus:border-fuchsia-500 outline-none text-xs placeholder:text-zinc-700"
+                />
+              </div>
+              <div>
+                <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest block mb-1">
+                  Review URL (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={socialLinks.review_url || ''}
+                  onChange={(e) => updateSocialMeta('review_url', e.target.value)}
+                  placeholder="Auto-uses Google / Facebook if blank"
+                  className="w-full bg-black/50 px-2.5 py-1.5 rounded-md border border-zinc-800 text-white focus:border-fuchsia-500 outline-none text-xs placeholder:text-zinc-700"
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

@@ -2,7 +2,7 @@
 /* src/components/dashboard/storefronts/editor/vault/FolderAssetCard.tsx */
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, Crop, Eye, EyeOff, Trash2, Star, Layers, X } from 'lucide-react';
 
 interface FolderAssetCardProps {
@@ -34,6 +34,8 @@ export default function FolderAssetCard({
   onReorder,
   onRemove,
 }: FolderAssetCardProps) {
+  const [isCustomGroup, setIsCustomGroup] = useState(false);
+
   const isCover = index === 0;
   const isVisible = img.isVisible !== false;
   const isContain = img.imageFit === 'contain';
@@ -43,9 +45,10 @@ export default function FolderAssetCard({
   const hasCustomFrame = isContain || fx !== 50 || fy !== 50 || zoom > 1;
 
   const currentCollection = (img.collection || '').trim();
-  const quickPickCollections = availableCollections.filter(
-    (name) => name.toLowerCase() !== currentCollection.toLowerCase()
-  );
+  const hasGroupList = availableCollections.length > 0;
+  const matchedOption =
+    availableCollections.find((n) => n.toLowerCase() === currentCollection.toLowerCase()) ||
+    currentCollection;
 
   return (
     <div
@@ -121,7 +124,7 @@ export default function FolderAssetCard({
         {currentCollection && (
           <div className="absolute bottom-2 left-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/90 text-zinc-950 text-[9px] font-mono font-bold uppercase tracking-wider shadow-sm">
             <Layers size={9} />
-            <span className="max-w-36 truncate">{currentCollection}</span>
+            <span className="max-w-44 truncate">{currentCollection}</span>
           </div>
         )}
       </div>
@@ -151,9 +154,9 @@ export default function FolderAssetCard({
 
         <select
           value={img.category || ''}
-          onChange={(e) => onPatch({ category: e.target.value })}
+          onChange={(e) => onPatch({ category: e.target.value, collection: '' })}
           className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-[10px] font-semibold text-zinc-300 focus:border-emerald-500 outline-none truncate cursor-pointer"
-          title="Move to another folder"
+          title="Move to another department folder"
         >
           {availableCategories.map((cat) => (
             <option key={cat} value={cat}>
@@ -191,7 +194,7 @@ export default function FolderAssetCard({
         </div>
       </div>
 
-      {/* Story Title, Caption & Collection Group */}
+      {/* Story Title, Caption & Auto-Synced Group Picker */}
       <div className="p-3 space-y-2">
         <input
           type="text"
@@ -208,46 +211,76 @@ export default function FolderAssetCard({
           className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-2.5 py-1.5 text-xs text-zinc-400 focus:outline-none focus:border-emerald-500 transition-colors resize-none"
         />
 
-        {/* Sub-Collection / Artist / Project Tag */}
-        <div className="pt-1.5 border-t border-zinc-800/70 space-y-1.5">
-          <div className="relative flex items-center">
-            <Layers
-              size={11}
-              className={`absolute left-2.5 pointer-events-none ${
-                currentCollection ? 'text-cyan-400' : 'text-zinc-600'
-              }`}
-            />
-            <input
-              type="text"
-              value={img.collection || ''}
-              onChange={(e) => onPatch({ collection: e.target.value })}
-              placeholder="Collection / Artist / Project (optional)"
-              className="w-full bg-zinc-950 border border-zinc-800 rounded-md pl-7 pr-7 py-1.5 text-[11px] font-medium text-cyan-200 placeholder:text-zinc-600 focus:outline-none focus:border-cyan-500 transition-colors"
-            />
-            {currentCollection && (
-              <button
-                type="button"
-                onClick={() => onPatch({ collection: '' })}
-                className="absolute right-2 text-zinc-500 hover:text-white cursor-pointer"
-                title="Clear collection tag"
+        {/* Group Selector (auto-synced to Departments → Highlights) */}
+        <div className="pt-1.5 border-t border-zinc-800/70">
+          {hasGroupList && !isCustomGroup ? (
+            <div className="relative flex items-center">
+              <Layers
+                size={11}
+                className={`absolute left-2.5 pointer-events-none ${
+                  currentCollection ? 'text-cyan-400' : 'text-zinc-500'
+                }`}
+              />
+              <select
+                value={matchedOption}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '__CUSTOM__') {
+                    setIsCustomGroup(true);
+                    return;
+                  }
+                  onPatch({ collection: val });
+                }}
+                className={`w-full bg-zinc-950 border border-zinc-800 rounded-md pl-7 pr-2.5 py-1.5 text-[11px] font-medium focus:outline-none focus:border-cyan-500 transition-colors cursor-pointer ${
+                  currentCollection ? 'text-cyan-200' : 'text-zinc-400'
+                }`}
+                title="Assign photo to a specific Highlight Group"
               >
-                <X size={11} />
-              </button>
-            )}
-          </div>
-
-          {quickPickCollections.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1">
-              {quickPickCollections.map((name) => (
+                <option value="">General / No Group</option>
+                {availableCollections.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+                <option value="__CUSTOM__">+ Type custom group...</option>
+              </select>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex-1 flex items-center">
+                <Layers
+                  size={11}
+                  className={`absolute left-2.5 pointer-events-none ${
+                    currentCollection ? 'text-cyan-400' : 'text-zinc-600'
+                  }`}
+                />
+                <input
+                  type="text"
+                  value={img.collection || ''}
+                  onChange={(e) => onPatch({ collection: e.target.value })}
+                  placeholder="Group / Artist / Project (optional)"
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-md pl-7 pr-7 py-1.5 text-[11px] font-medium text-cyan-200 placeholder:text-zinc-600 focus:outline-none focus:border-cyan-500 transition-colors"
+                />
+                {currentCollection && (
+                  <button
+                    type="button"
+                    onClick={() => onPatch({ collection: '' })}
+                    className="absolute right-2 text-zinc-500 hover:text-white cursor-pointer"
+                    title="Clear group tag"
+                  >
+                    <X size={11} />
+                  </button>
+                )}
+              </div>
+              {hasGroupList && (
                 <button
-                  key={name}
                   type="button"
-                  onClick={() => onPatch({ collection: name })}
-                  className="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 hover:border-cyan-500/50 text-[10px] text-zinc-400 hover:text-cyan-300 transition-colors cursor-pointer"
+                  onClick={() => setIsCustomGroup(false)}
+                  className="px-2 py-1.5 rounded-md bg-zinc-950 border border-zinc-800 text-[10px] font-mono text-zinc-400 hover:text-white cursor-pointer shrink-0"
                 >
-                  + {name}
+                  List
                 </button>
-              ))}
+              )}
             </div>
           )}
         </div>

@@ -40,18 +40,26 @@ export default function VaultTab({
     new Set(galleryItems.map((item: any) => item.category?.trim()).filter(Boolean))
   ) as string[];
 
-  // Auto-synced: every department, service, or category always gets a Drop Vault folder
   const allFolders = Array.from(new Set([...serviceCategories, ...galleryCategories]));
 
   const legacyCoversCount = capabilities.filter(
     (c: any) => c && !c.isAlaCarte && c.title?.trim() && c.coverImage?.trim()
   ).length;
 
-  const activeLegacyCover = activeFolder
+  const activeCapability = activeFolder
     ? capabilities.find(
-        (c: any) => c?.title?.trim().toLowerCase() === activeFolder.trim().toLowerCase() && c.coverImage?.trim()
-      )?.coverImage
-    : '';
+        (c: any) => c?.title?.trim().toLowerCase() === activeFolder.trim().toLowerCase()
+      )
+    : null;
+
+  const activeLegacyCover = activeCapability?.coverImage?.trim() || '';
+
+  // Auto-sync groups created in Departments → Highlights into this Drop Vault folder
+  const activeDefinedGroups: string[] = Array.isArray(activeCapability?.collectionProfiles)
+    ? activeCapability.collectionProfiles
+        .map((p: any) => p?.name?.trim())
+        .filter((name: string | undefined): name is string => Boolean(name))
+    : [];
 
   const assignedUrls = [
     ...galleryItems.map((item: any) => item.imageUrl),
@@ -87,6 +95,7 @@ export default function VaultTab({
           setActiveFolder={setActiveFolder}
           galleryItems={galleryItems}
           availableCategories={allFolders}
+          definedGroups={activeDefinedGroups}
           heroOverlay={{
             logoUrl: formData.brand_logo,
             tagline: formData.tagline,

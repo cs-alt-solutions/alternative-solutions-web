@@ -25,7 +25,6 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
   const isMenuMode = formData?.content_layout === 'menu';
 
   const fetchVaultData = useCallback(async () => {
-    setIsLoading(true);
     try {
       const { data, error } = await supabase.storage
         .from(bucketName)
@@ -41,8 +40,25 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
   }, [storeId]);
 
   useEffect(() => {
-    fetchVaultData();
-  }, [fetchVaultData]);
+    let active = true;
+    supabase.storage
+      .from(bucketName)
+      .list(storeId, { sortBy: { column: 'created_at', order: 'desc' } })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (!error && data) {
+          setVaultFiles(data.filter((f) => f.id && f.name !== '.emptyFolderPlaceholder'));
+        }
+        setIsLoading(false);
+      })
+      .catch((error) => {
+        console.error('Vault fetch failed:', error);
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [storeId]);
 
   const syncStoreFields = async (patch: Record<string, any>) => {
     setFormData((prev: any) => ({ ...prev, ...patch }));
@@ -50,12 +66,18 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     if (onReload) onReload();
   };
 
-  const handleVaultUpload = async (event: React.ChangeEvent<HTMLInputElement>, targetFolder?: string) => {
+  const handleVaultUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+    targetFolder?: string,
+    targetCollection?: string
+  ) => {
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
     setIsUploading(true);
-    setUploadStatus(`${VAULT_COPY.ALERTS.UPLOADING_PREFIX} ${files.length} ${VAULT_COPY.ALERTS.UPLOADING_SUFFIX}`);
+    setUploadStatus(
+      `${VAULT_COPY.ALERTS.UPLOADING_PREFIX} ${files.length} ${VAULT_COPY.ALERTS.UPLOADING_SUFFIX}`
+    );
 
     try {
       const newItems = [];
@@ -74,6 +96,7 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
             title: '',
             description: '',
             category: targetFolder,
+            collection: targetCollection?.trim() || '',
             isVisible: true,
           });
         }
@@ -84,10 +107,11 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
       }
 
       setUploadStatus(VAULT_COPY.ALERTS.UPLOAD_COMPLETE);
-      fetchVaultData();
+      await fetchVaultData();
     } catch {
       setUploadStatus(VAULT_COPY.ALERTS.UPLOAD_ERROR);
     } finally {
+      event.target.value = '';
       setIsUploading(false);
       setTimeout(() => setUploadStatus(null), 3000);
     }
@@ -98,7 +122,9 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     const ext = oldName.includes('.') ? `.${oldName.split('.').pop()}` : '';
     const prefix = oldName.match(/^[0-9]+[-_]/)?.[0] || '';
     const cleanNew = nextName.includes('.') ? nextName : `${nextName}${ext}`;
-    await supabase.storage.from(bucketName).move(`${storeId}/${oldName}`, `${storeId}/${prefix}${cleanNew}`);
+    await supabase.storage
+      .from(bucketName)
+      .move(`${storeId}/${oldName}`, `${storeId}/${prefix}${cleanNew}`);
     fetchVaultData();
   };
 
@@ -108,7 +134,11 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     fetchVaultData();
   };
 
-  const handleAssignToService = async (fileName: string, publicUrl: string, actionValue: string) => {
+  const handleAssignToService = async (
+    fileName: string,
+    publicUrl: string,
+    actionValue: string
+  ) => {
     if (!actionValue) return;
     setIsPushing(fileName);
     const [actionType, payload] = actionValue.split('|');
@@ -116,10 +146,19 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     try {
       let updated = [...galleryItems];
       if (actionType === 'CREATE') {
-        const base: any = { id: `assigned-${Date.now()}`, imageUrl: publicUrl, title: '', description: '', category: payload, isVisible: true };
+        const base: any = {
+          id: `assigned-${Date.now()}`,
+          imageUrl: publicUrl,
+          title: '',
+          description: '',
+          category: payload,
+          isVisible: true,
+        };
         updated.push(isMenuMode ? { ...base, price: '', isRaw: false, addons: [] } : base);
       } else if (actionType === 'ATTACH') {
-        updated = updated.map((item) => (item.id === payload ? { ...item, imageUrl: publicUrl } : item));
+        updated = updated.map((item) =>
+          item.id === payload ? { ...item, imageUrl: publicUrl } : item
+        );
       }
       await syncStoreFields({ gallery_items: updated });
     } catch {
@@ -138,7 +177,8 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
       if (targetCategory && title.toLowerCase() !== targetCategory.toLowerCase()) return cap;
 
       const alreadyInFolder = galleryItems.some(
-        (g) => g.imageUrl === legacyUrl && g.category?.trim().toLowerCase() === title.toLowerCase()
+        (g) =>
+          g.imageUrl === legacyUrl && g.category?.trim().toLowerCase() === title.toLowerCase()
       );
       if (!alreadyInFolder) {
         importedItems.push({
@@ -165,7 +205,14 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     await syncStoreFields({
       gallery_items: [
         ...galleryItems,
-        { id: `folder-init-${Date.now()}`, imageUrl: '', title: '', description: '', category: folderName.trim(), isVisible: false },
+        {
+          id: `folder-init-${Date.now()}`,
+          imageUrl: '',
+          title: '',
+          description: '',
+          category: folderName.trim(),
+          isVisible: false,
+        },
       ],
     });
   };
@@ -174,19 +221,31 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     const next = window.prompt(VAULT_COPY.ALERTS.PROMPT_RENAME_FOLDER, oldName);
     if (!next?.trim() || next === oldName) return null;
     const trimmed = next.trim();
-    const updatedGallery = galleryItems.map((i) => (i.category === oldName ? { ...i, category: trimmed } : i));
-    const updatedCaps = capabilities.map((c) => (c.title === oldName ? { ...c, title: trimmed } : c));
+    const updatedGallery = galleryItems.map((i) =>
+      i.category === oldName ? { ...i, category: trimmed } : i
+    );
+    const updatedCaps = capabilities.map((c) =>
+      c.title === oldName ? { ...c, title: trimmed } : c
+    );
     const updatedTerms = Array.isArray(formData.operational_terms)
-      ? formData.operational_terms.map((t: any) => (t.appliesTo === oldName ? { ...t, appliesTo: trimmed } : t))
+      ? formData.operational_terms.map((t: any) =>
+          t.appliesTo === oldName ? { ...t, appliesTo: trimmed } : t
+        )
       : formData.operational_terms;
-    await syncStoreFields({ gallery_items: updatedGallery, capabilities: updatedCaps, operational_terms: updatedTerms });
+    await syncStoreFields({
+      gallery_items: updatedGallery,
+      capabilities: updatedCaps,
+      operational_terms: updatedTerms,
+    });
     return trimmed;
   };
 
   const handleDeleteFolder = async (folderName: string) => {
     const msg = `${VAULT_COPY.ALERTS.CONFIRM_DELETE_FOLDER_PREFIX} "${folderName}" ${VAULT_COPY.ALERTS.CONFIRM_DELETE_FOLDER_SUFFIX}`;
     if (!window.confirm(msg)) return false;
-    await syncStoreFields({ gallery_items: galleryItems.filter((item) => item.category !== folderName) });
+    await syncStoreFields({
+      gallery_items: galleryItems.filter((item) => item.category !== folderName),
+    });
     return true;
   };
 
@@ -209,14 +268,20 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     const target = galleryItems.find((item) => item.id === id);
     if (!target) return;
     const withoutTarget = galleryItems.filter((item) => item.id !== id);
-    const firstIdx = withoutTarget.findIndex((item) => item.category === folderName && item.imageUrl?.trim());
+    const firstIdx = withoutTarget.findIndex(
+      (item) => item.category === folderName && item.imageUrl?.trim()
+    );
     const insertAt = firstIdx === -1 ? 0 : firstIdx;
     await syncStoreFields({
       gallery_items: [...withoutTarget.slice(0, insertAt), target, ...withoutTarget.slice(insertAt)],
     });
   };
 
-  const reorderFolderItem = async (id: string, folderName: string, direction: 'left' | 'right') => {
+  const reorderFolderItem = async (
+    id: string,
+    folderName: string,
+    direction: 'left' | 'right'
+  ) => {
     const folderIndices = galleryItems
       .map((item, idx) => (item.category === folderName && item.imageUrl?.trim() ? idx : -1))
       .filter((idx) => idx !== -1);
@@ -226,12 +291,17 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     if (pos === -1 || swapPos < 0 || swapPos >= folderIndices.length) return;
 
     const updated = [...galleryItems];
-    [updated[globalIdx], updated[folderIndices[swapPos]]] = [updated[folderIndices[swapPos]], updated[globalIdx]];
+    [updated[globalIdx], updated[folderIndices[swapPos]]] = [
+      updated[folderIndices[swapPos]],
+      updated[globalIdx],
+    ];
     await syncStoreFields({ gallery_items: updated });
   };
 
   const removeImageFromFolder = async (id: string) => {
-    await syncStoreFields({ gallery_items: galleryItems.filter((item) => item.id !== id) });
+    await syncStoreFields({
+      gallery_items: galleryItems.filter((item) => item.id !== id),
+    });
   };
 
   return {
