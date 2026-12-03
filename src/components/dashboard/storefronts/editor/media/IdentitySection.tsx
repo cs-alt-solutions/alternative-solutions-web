@@ -9,6 +9,14 @@ import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 import EditorAccordion from '../shared/EditorAccordion';
 import MediaTooltipLabel from './MediaTooltipLabel';
 
+function formatPhoneInput(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 10);
+  if (digits.length === 0) return '';
+  if (digits.length <= 3) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
 interface IdentitySectionProps {
   formData: any;
   setFormData?: any;
@@ -36,11 +44,21 @@ export default function IdentitySection({
 
   const handlePhoneChange = (value: string) => {
     if (!setFormData) return;
+    // Allow smooth backspacing past auto-inserted punctuation
+    const isDeletingPunctuation =
+      value.length < publicPhone.length &&
+      value.replace(/\D/g, '') === publicPhone.replace(/\D/g, '');
+
+    const rawDigits = value.replace(/\D/g, '');
+    const formatted = isDeletingPunctuation
+      ? formatPhoneInput(rawDigits.slice(0, -1))
+      : formatPhoneInput(value);
+
     setFormData((prev: any) => ({
       ...prev,
       social_links: {
         ...(prev.social_links || {}),
-        public_phone: value,
+        public_phone: formatted,
       },
     }));
   };
@@ -101,9 +119,10 @@ export default function IdentitySection({
             />
             <input
               type="tel"
+              inputMode="numeric"
               value={publicPhone}
               onChange={(e) => handlePhoneChange(e.target.value)}
-              className={`${DASHBOARD_UI.EDITOR.INPUT} focus:border-cyan-500`}
+              className={`${DASHBOARD_UI.EDITOR.INPUT} font-mono focus:border-cyan-500`}
               placeholder={copy.PHONE_PLACEHOLDER}
             />
           </div>
