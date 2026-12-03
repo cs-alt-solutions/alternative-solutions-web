@@ -260,7 +260,14 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
 
   const patchFolderItem = async (id: string, patch: Record<string, any>) => {
     await syncStoreFields({
-      gallery_items: galleryItems.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+      gallery_items: galleryItems.map((item) => {
+        if (item.id !== id) return item;
+        const nextItem = { ...item, ...patch };
+        if (patch.collection !== undefined && !String(patch.collection).trim()) {
+          nextItem.isCollectionCover = false;
+        }
+        return nextItem;
+      }),
     });
   };
 
@@ -274,6 +281,21 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     const insertAt = firstIdx === -1 ? 0 : firstIdx;
     await syncStoreFields({
       gallery_items: [...withoutTarget.slice(0, insertAt), target, ...withoutTarget.slice(insertAt)],
+    });
+  };
+
+  const setCollectionCover = async (id: string, folderName: string, collectionName: string) => {
+    const folderKey = folderName.trim().toLowerCase();
+    const colKey = collectionName.trim().toLowerCase();
+    if (!colKey) return;
+
+    await syncStoreFields({
+      gallery_items: galleryItems.map((item) => {
+        const sameFolder = item.category?.trim().toLowerCase() === folderKey;
+        const sameCol = item.collection?.trim().toLowerCase() === colKey;
+        if (!sameFolder || !sameCol) return item;
+        return { ...item, isCollectionCover: item.id === id };
+      }),
     });
   };
 
@@ -322,6 +344,7 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     updateFolderItem,
     patchFolderItem,
     setCoverPhoto,
+    setCollectionCover,
     reorderFolderItem,
     removeImageFromFolder,
   };

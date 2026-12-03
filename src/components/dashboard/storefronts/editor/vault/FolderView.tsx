@@ -29,6 +29,7 @@ interface FolderViewProps {
   updateFolderItem: (id: string, field: string, value: string) => void;
   patchFolderItem: (id: string, patch: Record<string, any>) => void;
   setCoverPhoto: (id: string, folderName: string) => void;
+  setCollectionCover: (id: string, folderName: string, collectionName: string) => void;
   reorderFolderItem: (id: string, folderName: string, direction: 'left' | 'right') => void;
 }
 
@@ -49,6 +50,7 @@ export default function FolderView({
   updateFolderItem,
   patchFolderItem,
   setCoverPhoto,
+  setCollectionCover,
   reorderFolderItem,
 }: FolderViewProps) {
   const [framingItemId, setFramingItemId] = useState<string | null>(null);
@@ -66,7 +68,21 @@ export default function FolderView({
     [galleryItems, activeFolder]
   );
 
-  // Merge groups defined in Departments → Highlights first, then any custom photo tags
+  // Track which photo is the active cover for each individual group
+  const activeCollectionCoverIds = useMemo(() => {
+    const coverByGroup = new Map<string, string>();
+    for (const item of folderImages) {
+      const colKey = item.collection?.trim().toLowerCase();
+      if (!colKey) continue;
+      if (item.isCollectionCover) {
+        coverByGroup.set(colKey, item.id);
+      } else if (!coverByGroup.has(colKey)) {
+        coverByGroup.set(colKey, item.id);
+      }
+    }
+    return new Set(coverByGroup.values());
+  }, [folderImages]);
+
   const collectionStats = useMemo(() => {
     const map = new Map<string, { name: string; count: number; isDefined: boolean }>();
     let untaggedCount = 0;
@@ -158,7 +174,7 @@ export default function FolderView({
             </button>
           </div>
           <p className="text-xs text-zinc-500 font-mono uppercase tracking-widest mt-1">
-            {folderImages.length} {copy.IMAGES_IN_PORTFOLIO} · Star sets Hero Cover · Select a group bin below to upload directly into it
+            {folderImages.length} {copy.IMAGES_IN_PORTFOLIO} · Dept Cover sets main department image · Group Cover sets individual card thumbnail
           </p>
         </div>
 
@@ -197,7 +213,7 @@ export default function FolderView({
         </div>
       )}
 
-      {/* Auto-Synced Group Sub-Bins (mirrors Departments → Highlights automatically) */}
+      {/* Auto-Synced Group Sub-Bins */}
       {collectionStats.groups.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-zinc-900/50 border border-zinc-800/80">
           <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-zinc-500 mr-1">
@@ -281,11 +297,16 @@ export default function FolderView({
               img={img}
               index={trueIndex}
               totalCount={folderImages.length}
+              isGroupCover={activeCollectionCoverIds.has(img.id)}
               availableCategories={availableCategories}
               availableCollections={collectionStats.names}
               copy={copy}
               onOpenFraming={() => setFramingItemId(img.id)}
               onSetCover={() => setCoverPhoto(img.id, activeFolder)}
+              onSetGroupCover={() =>
+                img.collection?.trim() &&
+                setCollectionCover(img.id, activeFolder, img.collection.trim())
+              }
               onUpdateField={(field, val) => updateFolderItem(img.id, field, val)}
               onPatch={(patch) => patchFolderItem(img.id, patch)}
               onReorder={(dir) => reorderFolderItem(img.id, activeFolder, dir)}

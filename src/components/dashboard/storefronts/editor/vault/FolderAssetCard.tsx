@@ -9,11 +9,13 @@ interface FolderAssetCardProps {
   img: any;
   index: number;
   totalCount: number;
+  isGroupCover?: boolean;
   availableCategories: string[];
   availableCollections?: string[];
   copy: any;
   onOpenFraming: () => void;
   onSetCover: () => void;
+  onSetGroupCover: () => void;
   onUpdateField: (field: string, value: string) => void;
   onPatch: (patch: Record<string, any>) => void;
   onReorder: (direction: 'left' | 'right') => void;
@@ -24,11 +26,13 @@ export default function FolderAssetCard({
   img,
   index,
   totalCount,
+  isGroupCover = false,
   availableCategories,
   availableCollections = [],
   copy,
   onOpenFraming,
   onSetCover,
+  onSetGroupCover,
   onUpdateField,
   onPatch,
   onReorder,
@@ -89,21 +93,48 @@ export default function FolderAssetCard({
           />
         )}
 
-        {/* Top Left Cover Star / Promote Button */}
-        <button
-          type="button"
-          onClick={onSetCover}
-          disabled={isCover}
-          className={`absolute top-2 left-2 z-20 flex items-center gap-1 px-2 py-1 rounded-lg border text-[9px] font-mono font-bold uppercase tracking-wider backdrop-blur-md transition-all ${
-            isCover
-              ? 'bg-amber-500 text-black border-amber-400 cursor-default shadow-sm'
-              : 'bg-black/70 text-zinc-200 border-white/15 hover:bg-amber-500 hover:text-black hover:border-amber-400 cursor-pointer'
-          }`}
-          title={isCover ? 'Primary cover photo (powers Hero backdrop)' : 'Set as primary cover photo'}
-        >
-          <Star size={10} className={isCover ? 'fill-black' : ''} />
-          <span>{isCover ? 'Cover' : `#${index + 1}`}</span>
-        </button>
+        {/* Top Left: Department Primary Cover + Individual Group Card Cover */}
+        <div className="absolute top-2 left-2 z-20 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onSetCover}
+            disabled={isCover}
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[9px] font-mono font-bold uppercase tracking-wider backdrop-blur-md transition-all ${
+              isCover
+                ? 'bg-amber-500 text-black border-amber-400 cursor-default shadow-sm'
+                : 'bg-black/70 text-zinc-200 border-white/15 hover:bg-amber-500 hover:text-black hover:border-amber-400 cursor-pointer'
+            }`}
+            title={
+              isCover
+                ? 'Primary Department Cover (powers Hero or Department Card)'
+                : 'Set as Primary Department Cover'
+            }
+          >
+            <Star size={10} className={isCover ? 'fill-black' : ''} />
+            <span>{isCover ? 'Dept Cover' : `#${index + 1}`}</span>
+          </button>
+
+          {currentCollection && (
+            <button
+              type="button"
+              onClick={onSetGroupCover}
+              disabled={isGroupCover}
+              className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-[9px] font-mono font-bold uppercase tracking-wider backdrop-blur-md transition-all ${
+                isGroupCover
+                  ? 'bg-cyan-400 text-zinc-950 border-cyan-300 cursor-default shadow-sm'
+                  : 'bg-black/70 text-cyan-200 border-cyan-400/30 hover:bg-cyan-400 hover:text-zinc-950 hover:border-cyan-300 cursor-pointer'
+              }`}
+              title={
+                isGroupCover
+                  ? `Active cover thumbnail for "${currentCollection}"`
+                  : `Set as cover thumbnail for "${currentCollection}"`
+              }
+            >
+              <Layers size={9} />
+              <span>{isGroupCover ? 'Group Cover' : 'Set Group Cover'}</span>
+            </button>
+          )}
+        </div>
 
         {/* Top Right Frame Button */}
         <button
@@ -122,7 +153,7 @@ export default function FolderAssetCard({
 
         {/* Bottom Left Collection Pill Badge */}
         {currentCollection && (
-          <div className="absolute bottom-2 left-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/90 text-zinc-950 text-[9px] font-mono font-bold uppercase tracking-wider shadow-sm">
+          <div className="absolute bottom-2 left-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-950/85 text-cyan-300 border border-cyan-400/30 text-[9px] font-mono font-bold uppercase tracking-wider shadow-sm">
             <Layers size={9} />
             <span className="max-w-44 truncate">{currentCollection}</span>
           </div>
@@ -154,7 +185,7 @@ export default function FolderAssetCard({
 
         <select
           value={img.category || ''}
-          onChange={(e) => onPatch({ category: e.target.value, collection: '' })}
+          onChange={(e) => onPatch({ category: e.target.value, collection: '', isCollectionCover: false })}
           className="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-[10px] font-semibold text-zinc-300 focus:border-emerald-500 outline-none truncate cursor-pointer"
           title="Move to another department folder"
         >
@@ -211,7 +242,7 @@ export default function FolderAssetCard({
           className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-2.5 py-1.5 text-xs text-zinc-400 focus:outline-none focus:border-emerald-500 transition-colors resize-none"
         />
 
-        {/* Group Selector (auto-synced to Departments → Highlights) */}
+        {/* Group Selector */}
         <div className="pt-1.5 border-t border-zinc-800/70">
           {hasGroupList && !isCustomGroup ? (
             <div className="relative flex items-center">
@@ -264,7 +295,7 @@ export default function FolderAssetCard({
                 {currentCollection && (
                   <button
                     type="button"
-                    onClick={() => onPatch({ collection: '' })}
+                    onClick={() => onPatch({ collection: '', isCollectionCover: false })}
                     className="absolute right-2 text-zinc-500 hover:text-white cursor-pointer"
                     title="Clear group tag"
                   >

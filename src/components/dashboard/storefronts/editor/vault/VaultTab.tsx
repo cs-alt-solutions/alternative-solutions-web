@@ -54,7 +54,6 @@ export default function VaultTab({
 
   const activeLegacyCover = activeCapability?.coverImage?.trim() || '';
 
-  // Auto-sync groups created in Departments → Highlights into this Drop Vault folder
   const activeDefinedGroups: string[] = Array.isArray(activeCapability?.collectionProfiles)
     ? activeCapability.collectionProfiles
         .map((p: any) => p?.name?.trim())
@@ -117,6 +116,7 @@ export default function VaultTab({
           updateFolderItem={actions.updateFolderItem}
           patchFolderItem={actions.patchFolderItem}
           setCoverPhoto={actions.setCoverPhoto}
+          setCollectionCover={actions.setCollectionCover}
           reorderFolderItem={actions.reorderFolderItem}
         />
       ) : (
