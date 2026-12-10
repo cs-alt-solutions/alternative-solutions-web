@@ -15,3 +15,7 @@ export {
 } from './billing/invoices';
 
 export { getLedgerSnapshot } from './billing/ledger';
+
+export { sendCashPassOffer, acceptCashPassOffer } from './billing/offline/offers';
+export { logCashPassPayment, saveOfflineBillingMode } from './billing/offline/payments';
+export { extendCashPassWindow, sendCashPassReminder } from './billing/offline/reminders';

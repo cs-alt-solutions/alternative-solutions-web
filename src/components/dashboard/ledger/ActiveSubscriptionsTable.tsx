@@ -3,9 +3,19 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { CalendarClock, ChevronDown, ChevronUp, Receipt, Eye, ArrowUpRight } from 'lucide-react';
+import {
+  CalendarClock,
+  ChevronDown,
+  ChevronUp,
+  Receipt,
+  Eye,
+  ArrowUpRight,
+  Banknote,
+  Clock,
+} from 'lucide-react';
 import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
+import { formatDateCountdown } from '@/utils/portal';
 
 const formatCurrency = (val: any) => {
   if (val === null || val === undefined) return '0.00';
@@ -14,11 +24,32 @@ const formatCurrency = (val: any) => {
 };
 
 function getStoreStatusVisual(store: any) {
+  if (store.handoffOverdue) {
+    return {
+      dot: 'bg-red-500 animate-pulse',
+      pill: 'bg-red-500/10 text-red-400 border-red-500/30',
+      label: 'Handoff Overdue',
+    };
+  }
+  if (store.passExpired) {
+    return {
+      dot: 'bg-red-500 animate-pulse',
+      pill: 'bg-red-500/10 text-red-400 border-red-500/30',
+      label: 'Pass Expired',
+    };
+  }
   if (store.isPastDue) {
     return {
       dot: 'bg-red-500 animate-pulse',
       pill: 'bg-red-500/10 text-red-400 border-red-500/30',
       label: 'Past Due',
+    };
+  }
+  if (store.isPledgedUnpaid) {
+    return {
+      dot: 'bg-amber-400 animate-pulse',
+      pill: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+      label: '7d Window',
     };
   }
   if (store.bucket === 'LIVE') {
@@ -49,7 +80,7 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
     <div className={`${DASHBOARD_UI.PANEL} p-0 overflow-hidden flex flex-col`}>
       <div className="px-5 py-4 border-b border-zinc-800/80 flex items-center justify-between gap-2">
         <h3 className={`${DASHBOARD_UI.TEXT.SECTION_TITLE} flex items-center gap-2`}>
-          <CalendarClock size={15} className="text-emerald-400" /> Billed Subscriptions
+          <CalendarClock size={15} className="text-emerald-400" /> Billed Storefronts
         </h3>
         <span className={`${DASHBOARD_UI.TEXT.META} text-zinc-500`}>
           {storefronts.length} {storefronts.length === 1 ? 'account' : 'accounts'}
@@ -64,7 +95,7 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
                 Client / Storefront
               </th>
               <th className="px-4 py-3 text-[10px] font-mono text-zinc-500 uppercase tracking-widest">
-                Tier
+                Tier / Mode
               </th>
               <th className="px-4 py-3 text-[10px] font-mono text-zinc-500 uppercase tracking-widest">
                 LTV
@@ -77,13 +108,19 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
           <tbody className="divide-y divide-zinc-800/60">
             {isLoading ? (
               <tr>
-                <td colSpan={4} className="p-8 text-center text-zinc-500 font-mono text-xs uppercase tracking-widest">
-                  Loading Subscriptions...
+                <td
+                  colSpan={4}
+                  className="p-8 text-center text-zinc-500 font-mono text-xs uppercase tracking-widest"
+                >
+                  Loading Accounts...
                 </td>
               </tr>
             ) : storefronts.length === 0 ? (
               <tr>
-                <td colSpan={4} className="p-8 text-center text-zinc-500 font-mono text-xs uppercase tracking-widest">
+                <td
+                  colSpan={4}
+                  className="p-8 text-center text-zinc-500 font-mono text-xs uppercase tracking-widest"
+                >
                   No billed storefronts found.
                 </td>
               </tr>
@@ -91,6 +128,9 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
               storefronts.map((store: any) => {
                 const isExpanded = expandedStoreId === store.id;
                 const statusVisual = getStoreStatusVisual(store);
+                const isCash = String(store.billing_method || 'STRIPE').toUpperCase() === 'CASH';
+                const paidThrough = formatDateCountdown(store.paid_through_date);
+                const handoffDue = formatDateCountdown(store.cash_payment_due_date);
 
                 return (
                   <React.Fragment key={store.id}>
@@ -114,7 +154,10 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
                               className="text-sm font-bold text-white hover:text-cyan-400 transition-colors inline-flex items-center gap-1"
                             >
                               {store.business_name}
-                              <ArrowUpRight size={12} className="opacity-0 group-hover:opacity-100 text-cyan-400 transition-opacity" />
+                              <ArrowUpRight
+                                size={12}
+                                className="opacity-0 group-hover:opacity-100 text-cyan-400 transition-opacity"
+                              />
                             </Link>
                             <span
                               className={`text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${statusVisual.pill}`}
@@ -130,8 +173,25 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
                         </div>
                       </td>
 
-                      <td className="px-4 py-3.5 text-xs font-mono text-zinc-400 capitalize">
-                        {store.displayTier}
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-col gap-1">
+                          <span className="text-xs font-mono text-zinc-300 capitalize">
+                            {store.displayTier}
+                          </span>
+                          {isCash && store.isPledgedUnpaid && (
+                            <span className="inline-flex items-center gap-1 w-max text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-amber-500/10 text-amber-300 border-amber-500/25">
+                              <Clock size={10} />
+                              Due {handoffDue.formatted || 'Soon'}
+                            </span>
+                          )}
+                          {isCash && !store.isPledgedUnpaid && (
+                            <span className="inline-flex items-center gap-1 w-max text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+                              <Banknote size={10} />
+                              Cash Pass
+                              {paidThrough.formatted ? ` • Thru ${paidThrough.formatted}` : ''}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3.5">
@@ -145,7 +205,11 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
                           <div className="flex flex-col items-end gap-0.5">
                             <span
                               className={`text-sm font-mono font-bold ${
-                                store.isPastDue ? 'text-red-400' : 'text-emerald-400'
+                                store.isPastDue
+                                  ? 'text-red-400'
+                                  : store.isPledgedUnpaid
+                                    ? 'text-amber-300'
+                                    : 'text-emerald-400'
                               }`}
                             >
                               ${formatCurrency(store.actualPaid)}
@@ -160,7 +224,10 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
                           {isExpanded ? (
                             <ChevronUp size={15} className="text-zinc-400 shrink-0" />
                           ) : (
-                            <ChevronDown size={15} className="text-zinc-500 group-hover:text-cyan-400 shrink-0" />
+                            <ChevronDown
+                              size={15}
+                              className="text-zinc-500 group-hover:text-cyan-400 shrink-0"
+                            />
                           )}
                         </div>
                       </td>
@@ -172,7 +239,7 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
                           <div className="px-5 py-4 space-y-2.5">
                             <div className="flex items-center justify-between">
                               <h4 className={`${DASHBOARD_UI.TEXT.EYEBROW} flex items-center gap-1.5`}>
-                                <Receipt size={12} className="text-cyan-400" /> Client Invoice History
+                                <Receipt size={12} className="text-cyan-400" /> Payment &amp; Pass History
                               </h4>
                               <Link
                                 href={ROUTES.DASHBOARD.STOREFRONT(store.id)}
@@ -184,31 +251,43 @@ export default function ActiveSubscriptionsTable({ storefronts, isLoading, onVie
 
                             {store.invoices.length === 0 ? (
                               <p className="text-xs text-zinc-500 font-mono uppercase tracking-widest p-4 border border-dashed border-zinc-800 rounded-xl text-center">
-                                No invoices generated yet.
+                                {store.isPledgedUnpaid
+                                  ? 'Cash Pass pledged — awaiting handoff payment log.'
+                                  : 'No payments logged yet.'}
                               </p>
                             ) : (
                               <div className={DASHBOARD_UI.LIST}>
                                 {store.invoices.map((inv: any) => {
                                   const isPaid = inv.status === 'paid';
+                                  const isCashEntry = inv.paymentSource === 'CASH_PASS';
                                   return (
                                     <div
                                       key={inv.id}
-                                      className="flex items-center justify-between py-2.5 text-xs"
+                                      className="flex items-center justify-between py-2.5 text-xs gap-3"
                                     >
-                                      <div className="flex items-center gap-3">
-                                        <span className="font-mono text-zinc-400">{inv.date}</span>
+                                      <div className="flex items-center gap-2.5 min-w-0">
+                                        <span className="font-mono text-zinc-400 shrink-0">
+                                          {inv.date}
+                                        </span>
                                         <span
-                                          className={`text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 rounded border ${
-                                            isPaid
-                                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                                              : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                                          className={`text-[9px] font-mono font-bold uppercase tracking-widest px-2 py-0.5 rounded border shrink-0 ${
+                                            isCashEntry
+                                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                                              : isPaid
+                                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                                : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
                                           }`}
                                         >
-                                          {inv.status}
+                                          {isCashEntry ? inv.paymentMethod || 'CASH' : inv.status}
                                         </span>
+                                        {isCashEntry && inv.lineItem && (
+                                          <span className="text-[10px] text-zinc-400 truncate">
+                                            {inv.lineItem}
+                                          </span>
+                                        )}
                                       </div>
 
-                                      <div className="flex items-center gap-4">
+                                      <div className="flex items-center gap-4 shrink-0">
                                         <span className="text-sm font-mono font-bold text-emerald-400">
                                           ${formatCurrency(inv.amount)}
                                         </span>

@@ -3,8 +3,9 @@ import React from 'react';
 import { createClient } from '@/utils/supabase/server';
 import { STOREFRONT_LIFECYCLE, StorefrontStatus } from '@/config/lifecycle';
 import {
-  formatPaidThrough,
+  formatDateCountdown,
   getBillingMethod,
+  getCashPassStatus,
   getPlanPricing,
   getStatusDotClass,
   resolveStoreLogo,
@@ -38,17 +39,21 @@ export default async function DashboardModule({ clientId }: { clientId: string }
 
   const plan = getPlanPricing(store?.plan_tier);
   const billingMethod = getBillingMethod(store);
-  const paidThrough = formatPaidThrough(store?.paid_through_date);
+  const cashPassStatus = getCashPassStatus(store);
+  const paidThrough = formatDateCountdown(store?.paid_through_date);
+  const handoffDue = formatDateCountdown(store?.cash_payment_due_date);
   const urls = resolveStoreUrls(store);
 
   const billingSummary =
     billingMethod === 'CASH'
-      ? paidThrough.formatted
-        ? `Cash Pass • Thru ${paidThrough.formatted}`
-        : 'Cash Pass'
-      : billingMethod === 'BARTER'
-        ? 'Trade Partner'
-        : `$${plan.monthlyPrice}/mo`;
+      ? cashPassStatus === 'PLEDGED_UNPAID'
+        ? handoffDue.formatted
+          ? `Cash Pass • Due ${handoffDue.formatted}`
+          : 'Cash Pass • 7d Window'
+        : paidThrough.formatted
+          ? `Cash Pass • Thru ${paidThrough.formatted}`
+          : 'Cash Pass'
+      : `$${plan.monthlyPrice}/mo`;
 
   return (
     <div className="max-w-7xl mx-auto w-full animate-in fade-in duration-500 pb-10 flex flex-col gap-6">

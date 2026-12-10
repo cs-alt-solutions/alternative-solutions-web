@@ -12,7 +12,12 @@ import {
 } from '@/app/actions/billing';
 import { PORTAL_COPY } from '@/config/clients/portal';
 import { ROUTES } from '@/config/routes';
-import { formatPaidThrough, getBillingMethod, getPlanPricing } from '@/utils/portal';
+import {
+  formatDateCountdown,
+  getBillingMethod,
+  getCashPassStatus,
+  getPlanPricing,
+} from '@/utils/portal';
 import PortalPageHeader from '../core/PortalPageHeader';
 import PortalLoader from '../core/PortalLoader';
 import ActivePlanCard from './ActivePlanCard';
@@ -89,8 +94,10 @@ export default function BillingModule({ clientId }: { clientId: string }) {
 
   const plan = getPlanPricing(store?.plan_tier);
   const billingMethod = getBillingMethod(store);
-  const isOffline = billingMethod === 'CASH' || billingMethod === 'BARTER';
-  const paidThrough = formatPaidThrough(store?.paid_through_date);
+  const cashPassStatus = getCashPassStatus(store);
+  const isCash = billingMethod === 'CASH';
+  const paidThrough = formatDateCountdown(store?.paid_through_date);
+  const handoffDue = formatDateCountdown(store?.cash_payment_due_date);
   const supportBillingUrl = `${ROUTES.PORTAL.SUPPORT(clientId)}?topic=${encodeURIComponent(
     'Billing & Subscription'
   )}`;
@@ -106,10 +113,12 @@ export default function BillingModule({ clientId }: { clientId: string }) {
             monthlyPrice={plan.monthlyPrice}
             isPro={plan.isPro}
             billingMethod={billingMethod}
+            cashPassStatus={cashPassStatus}
             stripeCustomerId={store?.stripe_customer_id}
             cashPassTerm={store?.cash_pass_term}
             upcoming={upcoming}
             paidThrough={paidThrough}
+            handoffDue={handoffDue}
           />
           <BillingControlsCard
             billingMethod={billingMethod}
@@ -128,7 +137,7 @@ export default function BillingModule({ clientId }: { clientId: string }) {
             <DomainConcierge clientId={clientId} store={store} onUpdate={setStore} />
           ) : (
             <DomainUpsellCard
-              isOffline={isOffline}
+              isOffline={isCash}
               isRedirecting={isRedirecting}
               supportBillingUrl={supportBillingUrl}
               onPortalRedirect={handlePortalRedirect}
@@ -139,16 +148,4 @@ export default function BillingModule({ clientId }: { clientId: string }) {
       </div>
     </div>
   );
-}/* src/components/portal/billing-plans/domain-concierge/types.ts */
-
-export type ConciergeStep = 'initial' | 'diagnostic' | 'buy' | 'bind' | 'config';
-
-export type DiagnosticState = 'builder' | 'parked' | 'social' | 'unknown' | null;
-
-export interface BuilderGuide {
-  id: string;
-  label: string;
-  loginLabel?: string;
-  loginUrl?: string;
-  steps: string[];
 }

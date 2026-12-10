@@ -24,13 +24,18 @@ export default function NetworkModule({ clientId }: { clientId: string }) {
 
   useEffect(() => {
     const fetchStore = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('storefronts')
         .select(
-          'business_name, slug, custom_domain, domain_verified, logo_url, brand_logo, brand_color, secondary_brand_color'
+          'business_name, slug, custom_domain, logo_url, brand_logo, brand_color, secondary_brand_color'
         )
         .eq('id', clientId)
         .single();
+
+      if (error) {
+        console.error('NetworkModule fetch error:', error);
+        return;
+      }
 
       if (data) {
         const readableName = data.business_name?.trim() || 'My Storefront';

@@ -20,24 +20,21 @@ interface BillingHistoryCardProps {
 }
 
 export default function BillingHistoryCard({ billingMethod, invoices }: BillingHistoryCardProps) {
-  const isOffline = billingMethod === 'CASH' || billingMethod === 'BARTER';
+  const isCash = billingMethod === 'CASH';
 
   return (
     <div className="bg-black/40 border border-white/5 rounded-3xl p-6 flex flex-col max-h-96 shadow-xl">
       <div className="flex items-center gap-3 mb-4 pb-4 border-b border-white/5 shrink-0">
         <Receipt size={16} className="text-emerald-500" />
         <h3 className="text-sm font-bold text-white uppercase tracking-widest">
-          {isOffline ? 'Pass & Receipt Notes' : 'Recent Invoices'}
+          {isCash ? 'Pass & Receipt Notes' : 'Recent Invoices'}
         </h3>
       </div>
 
-      {isOffline ? (
+      {isCash ? (
         <div className="space-y-3 text-xs text-zinc-400 leading-relaxed py-2">
           <p>
-            Your workspace is billed via{' '}
-            <strong className="text-white">
-              {billingMethod === 'CASH' ? 'Prepaid Cash Pass' : 'Partner Trade Agreement'}
-            </strong>{' '}
+            Your workspace is covered via a <strong className="text-white">Prepaid Cash Pass</strong>{' '}
             — no cards are stored on file and nothing auto-drafts.
           </p>
           <p className="text-[11px] text-zinc-500">

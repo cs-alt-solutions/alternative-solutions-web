@@ -1,8 +1,9 @@
 /* src/utils/portal.ts */
 import { STOREFRONT_LIFECYCLE, StorefrontStatus } from '@/config/lifecycle';
 
-export type BillingMethod = 'STRIPE' | 'CASH' | 'BARTER';
+export type BillingMethod = 'STRIPE' | 'CASH';
 export type CashPassTerm = 3 | 6 | 12;
+export type CashPassStatus = 'OFFER_SENT' | 'PLEDGED_UNPAID' | 'PAID';
 
 export interface ParsedAdminReply {
   id: string;
@@ -37,8 +38,7 @@ export function resolveStoreLogo(store?: {
 
 export function isProTier(planTier?: string | null): boolean {
   if (!planTier) return false;
-  const normalized = planTier.trim().toLowerCase();
-  return normalized.includes('pro');
+  return planTier.trim().toLowerCase().includes('pro');
 }
 
 export function getPlanPricing(planTier?: string | null) {
@@ -60,23 +60,31 @@ export function getBillingMethod(store?: {
   billing_method?: string | null;
 } | null): BillingMethod {
   const raw = store?.billing_method?.trim().toUpperCase();
-  if (raw === 'CASH') return 'CASH';
-  if (raw === 'BARTER') return 'BARTER';
-  return 'STRIPE';
+  return raw === 'CASH' ? 'CASH' : 'STRIPE';
 }
 
-export function formatPaidThrough(dateStr?: string | null): {
+export function getCashPassStatus(store?: {
+  billing_method?: string | null;
+  cash_pass_status?: string | null;
+  paid_through_date?: string | null;
+} | null): CashPassStatus | null {
+  if (getBillingMethod(store) !== 'CASH') return null;
+  const raw = store?.cash_pass_status?.trim().toUpperCase();
+  if (raw === 'OFFER_SENT' || raw === 'PLEDGED_UNPAID' || raw === 'PAID') {
+    return raw;
+  }
+  return store?.paid_through_date ? 'PAID' : 'PLEDGED_UNPAID';
+}
+
+export function formatDateCountdown(dateStr?: string | null): {
   formatted: string | null;
   isExpired: boolean;
   daysRemaining: number | null;
 } {
   if (!dateStr) return { formatted: null, isExpired: false, daysRemaining: null };
-  // Parse YYYY-MM-DD as local midnight to avoid timezone off-by-one shifts
   const parts = dateStr.split('T')[0].split('-').map(Number);
   const target =
-    parts.length === 3
-      ? new Date(parts[0], parts[1] - 1, parts[2])
-      : new Date(dateStr);
+    parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(dateStr);
 
   if (Number.isNaN(target.getTime())) {
     return { formatted: null, isExpired: false, daysRemaining: null };
@@ -98,6 +106,9 @@ export function formatPaidThrough(dateStr?: string | null): {
   };
 }
 
+// Backwards-compatible alias
+export const formatPaidThrough = formatDateCountdown;
+
 export function resolveStoreUrls(
   store?: {
     slug?: string | null;
@@ -115,7 +126,6 @@ export function resolveStoreUrls(
 
   const slugPath = store?.slug ? `${base}/${store.slug}` : base;
   const hasCustomDomain = Boolean(store?.custom_domain);
-  // Only route preview/live clicks through custom_domain if it isn't explicitly flagged unverified
   const isDomainReady = hasCustomDomain && store?.domain_verified !== false;
   const publicUrl = isDomainReady && !isDev ? `https://${store!.custom_domain}` : slugPath;
   const displayHost =

@@ -46,6 +46,7 @@ export default function BillingControlsCard({
           </div>
         </div>
         <button
+          type="button"
           onClick={onPortalRedirect}
           disabled={isRedirecting || !hasStripeCustomer}
           className="shrink-0 px-6 py-4 bg-zinc-900 border border-zinc-700 hover:border-emerald-500/50 hover:text-emerald-400 hover:bg-zinc-800 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all disabled:opacity-50 flex items-center justify-center gap-2 w-full md:w-auto cursor-pointer shadow-lg"
@@ -61,47 +62,43 @@ export default function BillingControlsCard({
     <div className="bg-zinc-950 border border-zinc-800/80 rounded-3xl p-6 md:p-8 space-y-6 shadow-xl">
       <div>
         <h3 className="text-sm font-bold text-white tracking-widest uppercase mb-2">
-          {billingMethod === 'CASH' ? copy.cashPassOptionsTitle : copy.barterTitle}
+          {copy.cashPassOptionsTitle}
         </h3>
-        <p className="text-xs text-zinc-400 leading-relaxed">
-          {billingMethod === 'CASH' ? copy.cashPassBody : copy.barterBody}
-        </p>
+        <p className="text-xs text-zinc-400 leading-relaxed">{copy.cashPassBody}</p>
       </div>
 
-      {billingMethod === 'CASH' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {copy.passOptions.map((option) => {
-            const price = isPro ? option.proPrice : option.standardPrice;
-            const isCurrentTerm = Number(cashPassTerm) === option.months;
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {copy.passOptions.map((option) => {
+          const price = isPro ? option.proPrice : option.standardPrice;
+          const isCurrentTerm = Number(cashPassTerm) === option.months;
 
-            return (
-              <div
-                key={option.months}
-                className={`rounded-2xl p-4 border flex flex-col justify-between ${
-                  isCurrentTerm
-                    ? 'bg-emerald-500/10 border-emerald-500/40'
-                    : 'bg-black/40 border-white/5'
-                }`}
-              >
-                <div>
-                  <span className="block text-[10px] font-black text-white uppercase tracking-widest mb-2">
-                    {option.label}
-                  </span>
-                  <span className="inline-block text-[9px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-zinc-900 text-emerald-400 border border-emerald-500/20 mb-3">
-                    {isCurrentTerm ? 'Current Pass' : option.tag}
-                  </span>
-                </div>
-                <div>
-                  <p className="text-2xl font-black text-white">${price}</p>
-                  <p className="text-[10px] text-zinc-500 font-mono uppercase tracking-wider mt-0.5">
-                    {planLabel} • Upfront
-                  </p>
-                </div>
+          return (
+            <div
+              key={option.months}
+              className={`rounded-2xl p-4 border flex flex-col justify-between ${
+                isCurrentTerm
+                  ? 'bg-emerald-500/10 border-emerald-500/40'
+                  : 'bg-black/40 border-white/5'
+              }`}
+            >
+              <div>
+                <span className="block text-[10px] font-black text-white uppercase tracking-widest mb-2">
+                  {option.label}
+                </span>
+                <span className="inline-block text-[9px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-zinc-900 text-emerald-400 border border-emerald-500/20 mb-3">
+                  {isCurrentTerm ? 'Current Pass' : option.tag}
+                </span>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <div>
+                <p className="text-2xl font-black text-white">${price}</p>
+                <p className="text-[10px] text-zinc-500 font-mono uppercase tracking-wider mt-0.5">
+                  {planLabel} • Upfront
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       <div className="bg-black/40 border border-white/5 rounded-2xl p-4 space-y-2">
         <p className="text-xs text-zinc-300 leading-relaxed">{copy.cashPassUpgradeNote}</p>

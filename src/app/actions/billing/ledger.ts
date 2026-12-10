@@ -14,6 +14,7 @@ export interface LedgerMetrics {
   activeCount: number;
   collectedThisMonth: number;
   upcomingThisMonth: number;
+  cashPassCount: number;
 }
 
 export interface LedgerHealth {
@@ -47,28 +48,55 @@ interface LiveSubSnapshot {
   isPro: boolean;
 }
 
+function isDateExpired(dateStr?: string | null): boolean {
+  if (!dateStr) return false;
+  const parts = dateStr.split('T')[0].split('-').map(Number);
+  const target =
+    parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(dateStr);
+  if (Number.isNaN(target.getTime())) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return target.getTime() < today.getTime();
+}
+
 export async function getLedgerSnapshot() {
   try {
     const { supabase } = await verifyBillingAccess({ adminOnly: true });
 
-    const { data: rawStores, error } = await supabase
-      .from('storefronts')
-      .select(
-        'id, business_name, contact_email, plan_tier, created_at, status, is_template, stripe_subscription_id, stripe_customer_id, current_period_end'
-      )
-      .not('stripe_subscription_id', 'is', null)
-      .order('created_at', { ascending: false });
+    const [storesRes, offlinePaymentsRes] = await Promise.all([
+      supabase
+        .from('storefronts')
+        .select(
+          'id, business_name, contact_email, plan_tier, created_at, status, is_template, stripe_subscription_id, stripe_customer_id, current_period_end, billing_method, paid_through_date, cash_pass_term, cash_pass_status, cash_payment_due_date'
+        )
+        .or('stripe_subscription_id.not.is.null,billing_method.eq.CASH')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('offline_payments')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200),
+    ]);
 
-    if (error) {
-      return { success: false as const, error: `Database Error: ${error.message}` };
+    if (storesRes.error) {
+      return { success: false as const, error: `Database Error: ${storesRes.error.message}` };
     }
 
-    const activeStores = (rawStores || []).filter((store) => {
+    const activeStores = (storesRes.data || []).filter((store) => {
       const bucket = classifyStorefront(store);
-      return bucket !== 'PROTOTYPE' && bucket !== 'IGNORED';
+      if (bucket === 'PROTOTYPE' || bucket === 'IGNORED') return false;
+      // Don't clutter Ledger with unaccepted Cash Pass offers
+      if (
+        String(store.billing_method || '').toUpperCase() === 'CASH' &&
+        String(store.cash_pass_status || '').toUpperCase() === 'OFFER_SENT'
+      ) {
+        return false;
+      }
+      return true;
     });
 
-    // Fetch live Stripe subscriptions & invoices in parallel so tier changes reflect immediately
+    const rawOfflinePayments = offlinePaymentsRes.error ? [] : offlinePaymentsRes.data || [];
+
     const [invoiceData, subsList] = await Promise.all([
       getGlobalInvoices(),
       stripe.subscriptions.list({ status: 'all', limit: 100 }).catch((err) => {
@@ -103,7 +131,6 @@ export async function getLedgerSnapshot() {
 
         subById.set(s.id, snap);
 
-        // Prefer active/past_due subscriptions over canceled ones per customer
         const existing = subByCustomer.get(customerId);
         const isPriority = ['active', 'trialing', 'past_due'].includes(s.status);
         if (customerId && (!existing || isPriority)) {
@@ -118,26 +145,71 @@ export async function getLedgerSnapshot() {
         ? { env: invoiceData.diagnostics.environment, count: invoiceData.diagnostics.rawCount }
         : { env: 'UNKNOWN', count: 0 };
 
-    const strictLedger = validInvoices
+    const stripeMatchedInvoices = validInvoices
       .map((inv: any) => {
         const matchedStore = activeStores.find(
           (s: any) =>
             (s.stripe_customer_id && inv.customerId && s.stripe_customer_id === inv.customerId) ||
-            (s.stripe_subscription_id && inv.subscriptionId && s.stripe_subscription_id === inv.subscriptionId)
+            (s.stripe_subscription_id &&
+              inv.subscriptionId &&
+              s.stripe_subscription_id === inv.subscriptionId)
         );
         return {
           ...inv,
+          storefrontId: matchedStore?.id || null,
           storefrontName: matchedStore ? matchedStore.business_name : 'Unlinked Stripe Payment',
           isMatched: !!matchedStore,
+          paymentSource: 'STRIPE',
         };
       })
       .filter((inv: any) => inv.isMatched);
+
+    const storeById = new Map(activeStores.map((s: any) => [s.id, s]));
+    const offlineLedgerEntries = rawOfflinePayments
+      .filter((p: any) => storeById.has(p.storefront_id))
+      .map((p: any) => {
+        const store = storeById.get(p.storefront_id);
+        const amt = Number(p.amount) || 0;
+        const created = p.created_at ? new Date(p.created_at) : new Date();
+        return {
+          id: `offline_${p.id}`,
+          date: created.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          }),
+          createdAt: p.created_at,
+          amount: amt,
+          amountPaid: amt,
+          subtotal: amt,
+          status: 'paid',
+          customerId: null,
+          subscriptionId: null,
+          storefrontId: p.storefront_id,
+          customerName: store.business_name,
+          customerEmail: store.contact_email || '',
+          storefrontName: store.business_name,
+          lineItem: `${p.plan_tier || 'Standard'} (${p.term_months || 6}-Mo Cash Pass • ${
+            p.payment_method || 'Cash'
+          })`,
+          hostedUrl: null,
+          pdfUrl: null,
+          isMatched: true,
+          paymentSource: 'CASH_PASS',
+          paymentMethod: p.payment_method || 'Cash',
+        };
+      });
+
+    const strictLedger = [...stripeMatchedInvoices, ...offlineLedgerEntries].sort(
+      (a: any, b: any) =>
+        new Date(b.createdAt || b.date || 0).getTime() -
+        new Date(a.createdAt || a.date || 0).getTime()
+    );
 
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
-    // Build chronological 12-month series ending on the current calendar month
     const monthlySeries: MonthlyRevenuePoint[] = [];
     for (let i = 11; i >= 0; i--) {
       const d = new Date(currentYear, currentMonth - i, 1);
@@ -159,6 +231,7 @@ export async function getLedgerSnapshot() {
 
     const monthMap = new Map(monthlySeries.map((m) => [m.key, m]));
     let collectedThisMonth = 0;
+    let stripeCollectedThisMonth = 0;
 
     strictLedger.forEach((inv: any) => {
       if (inv.status && inv.status !== 'paid') return;
@@ -171,6 +244,9 @@ export async function getLedgerSnapshot() {
 
       if (invDate.getMonth() === currentMonth && invDate.getFullYear() === currentYear) {
         collectedThisMonth += paidAmt;
+        if (inv.paymentSource === 'STRIPE') {
+          stripeCollectedThisMonth += paidAmt;
+        }
       }
 
       const key = `${invDate.getFullYear()}-${String(invDate.getMonth() + 1).padStart(2, '0')}`;
@@ -186,8 +262,10 @@ export async function getLedgerSnapshot() {
 
     let gross = 0;
     let net = 0;
+    let stripeExpectedNet = 0;
     let foundation = 0;
     let pro = 0;
+    let cashPassCount = 0;
     let live = 0;
     let pipeline = 0;
     let paused = 0;
@@ -199,18 +277,27 @@ export async function getLedgerSnapshot() {
     const enrichedStorefronts = activeStores.map((store: any) => {
       const rawStatus = (store.status || '').toUpperCase().trim();
       const bucket = classifyStorefront(store);
-      const isPastDue = ['PAST_DUE', 'PAYMENT_FAILED'].includes(rawStatus);
+      const isCashPass = String(store.billing_method || 'STRIPE').toUpperCase() === 'CASH';
+      const cashPassStatus = isCashPass
+        ? String(store.cash_pass_status || (store.paid_through_date ? 'PAID' : 'PLEDGED_UNPAID')).toUpperCase()
+        : null;
 
-      const liveSub =
-        (store.stripe_subscription_id && subById.get(store.stripe_subscription_id)) ||
-        (store.stripe_customer_id && subByCustomer.get(store.stripe_customer_id)) ||
-        null;
+      const isPledgedUnpaid = isCashPass && cashPassStatus === 'PLEDGED_UNPAID';
+      const handoffOverdue = isPledgedUnpaid && isDateExpired(store.cash_payment_due_date);
+      const passExpired = isCashPass && cashPassStatus === 'PAID' && isDateExpired(store.paid_through_date);
+      const isPastDue =
+        ['PAST_DUE', 'PAYMENT_FAILED'].includes(rawStatus) || passExpired || handoffOverdue;
+
+      const liveSub = !isCashPass
+        ? (store.stripe_subscription_id && subById.get(store.stripe_subscription_id)) ||
+          (store.stripe_customer_id && subByCustomer.get(store.stripe_customer_id)) ||
+          null
+        : null;
 
       const dbTier = store.plan_tier || 'Standard';
       const dbIsPro =
         dbTier.toLowerCase().includes('pro') || dbTier.toLowerCase().includes('professional');
 
-      // Prefer live Stripe subscription tier over stale DB tier
       const isPro = liveSub && liveSub.status !== 'canceled' ? liveSub.isPro : dbIsPro;
       const displayTier = isPro ? 'Professional' : 'Standard';
       const expectedPrice =
@@ -220,66 +307,77 @@ export async function getLedgerSnapshot() {
             ? 15
             : 5;
 
-      // Queue automatic Supabase self-heal if Stripe tier changed out-of-band
-      if (liveSub && liveSub.status !== 'canceled' && isPro !== dbIsPro) {
+      if (!isCashPass && liveSub && liveSub.status !== 'canceled' && isPro !== dbIsPro) {
         dbTierSyncs.push({ id: store.id, plan_tier: displayTier });
       }
 
       if (isPro) pro++;
       else foundation++;
+      if (isCashPass) cashPassCount++;
 
       if (isPastDue) pastDue++;
       else if (bucket === 'LIVE') live++;
       else if (bucket === 'ATTENTION') paused++;
       else pipeline++;
 
-      gross += expectedPrice;
-
       const storeInvoices = strictLedger.filter(
         (inv: any) =>
+          inv.storefrontId === store.id ||
           (store.stripe_customer_id && inv.customerId === store.stripe_customer_id) ||
           (store.stripe_subscription_id && inv.subscriptionId === store.stripe_subscription_id)
       );
 
-      const ltv = storeInvoices.reduce((sum: number, inv: any) => sum + (Number(inv.amount) || 0), 0);
+      const ltv = storeInvoices.reduce(
+        (sum: number, inv: any) => sum + (Number(inv.amount) || 0),
+        0
+      );
 
       let actualPaid = expectedPrice;
       let originalPrice = expectedPrice;
       let isPromo = false;
       let promoDetails = '';
 
-      if (storeInvoices.length > 0) {
-        const latestInv = storeInvoices[0];
-        const invAmount =
-          latestInv.amount !== undefined && latestInv.amount !== null
-            ? Number(latestInv.amount)
-            : null;
-        const invSubtotal =
-          latestInv.subtotal !== undefined && latestInv.subtotal !== null
-            ? Number(latestInv.subtotal)
-            : null;
+      if (isCashPass) {
+        gross += expectedPrice;
+        net += actualPaid;
+        if (isPastDue) atRiskAmount += actualPaid;
+      } else {
+        gross += expectedPrice;
 
-        // Only apply invoice-level promo discounts if that invoice was billed at the CURRENT plan rate.
-        // Prevents an older $5 invoice from masking a brand-new $15 Pro upgrade before the next renewal.
-        const invoiceMatchesCurrentPlan =
-          invSubtotal !== null && Math.abs(invSubtotal - expectedPrice) < 0.01;
+        if (storeInvoices.length > 0) {
+          const latestInv = storeInvoices[0];
+          const invAmount =
+            latestInv.amount !== undefined && latestInv.amount !== null
+              ? Number(latestInv.amount)
+              : null;
+          const invSubtotal =
+            latestInv.subtotal !== undefined && latestInv.subtotal !== null
+              ? Number(latestInv.subtotal)
+              : null;
 
-        if (invoiceMatchesCurrentPlan && invAmount !== null) {
-          actualPaid = invAmount;
-          originalPrice = invSubtotal;
+          const invoiceMatchesCurrentPlan =
+            invSubtotal !== null && Math.abs(invSubtotal - expectedPrice) < 0.01;
 
-          if (originalPrice > actualPaid) {
-            isPromo = true;
-            promoDetails = actualPaid === 0 ? '100% OFF' : 'DISCOUNT APPLIED';
+          if (invoiceMatchesCurrentPlan && invAmount !== null) {
+            actualPaid = invAmount;
+            originalPrice = invSubtotal;
+
+            if (originalPrice > actualPaid) {
+              isPromo = true;
+              promoDetails = actualPaid === 0 ? '100% OFF' : 'DISCOUNT APPLIED';
+            }
           }
         }
-      }
 
-      if (isPastDue) atRiskAmount += actualPaid;
-      net += actualPaid;
+        if (isPastDue) atRiskAmount += actualPaid;
+        net += actualPaid;
+        stripeExpectedNet += actualPaid;
+      }
 
       return {
         ...store,
+        billing_method: isCashPass ? 'CASH' : 'STRIPE',
+        cash_pass_status: cashPassStatus,
         plan_tier: displayTier,
         displayTier,
         bucket,
@@ -289,11 +387,13 @@ export async function getLedgerSnapshot() {
         isPromo,
         promoDetails,
         isPastDue,
+        passExpired,
+        isPledgedUnpaid,
+        handoffOverdue,
         invoices: storeInvoices,
       };
     });
 
-    // Self-heal drifted plan_tier rows in Supabase so Details / Grid / Portal match immediately
     if (dbTierSyncs.length > 0) {
       await Promise.all(
         dbTierSyncs.map((sync) =>
@@ -305,10 +405,12 @@ export async function getLedgerSnapshot() {
       ).catch((err) => console.error('PLAN TIER SELF-HEAL ERROR:', err));
     }
 
+    const upcomingThisMonth = Math.max(0, stripeExpectedNet - stripeCollectedThisMonth);
+
     monthlySeries.forEach((m) => {
       if (m.isCurrent) {
-        m.expected = net;
-        m.remaining = Math.max(0, net - m.cleared);
+        m.expected = Math.max(net, m.cleared + upcomingThisMonth);
+        m.remaining = upcomingThisMonth;
         m.atRisk = atRiskAmount;
       } else {
         m.expected = m.cleared;
@@ -328,7 +430,8 @@ export async function getLedgerSnapshot() {
         pro,
         activeCount: enrichedStorefronts.length,
         collectedThisMonth,
-        upcomingThisMonth: Math.max(0, net - collectedThisMonth),
+        upcomingThisMonth,
+        cashPassCount,
       } satisfies LedgerMetrics,
       health: {
         live,

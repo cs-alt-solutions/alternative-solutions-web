@@ -2,19 +2,27 @@
 'use client';
 
 import React from 'react';
-import { Banknote, Handshake, Calendar, Zap, ShieldCheck, Globe } from 'lucide-react';
+import { Banknote, Calendar, Clock, Zap, ShieldCheck, Globe } from 'lucide-react';
 import { PORTAL_COPY } from '@/config/clients/portal';
-import type { BillingMethod } from '@/utils/portal';
+import type { BillingMethod, CashPassStatus } from '@/utils/portal';
+
+interface CountdownInfo {
+  formatted: string | null;
+  isExpired: boolean;
+  daysRemaining: number | null;
+}
 
 interface ActivePlanCardProps {
   planLabel: string;
   monthlyPrice: number;
   isPro: boolean;
   billingMethod: BillingMethod;
+  cashPassStatus: CashPassStatus | null;
   stripeCustomerId?: string | null;
   cashPassTerm?: number | null;
   upcoming: { amount: string; date: string } | null;
-  paidThrough: { formatted: string | null; isExpired: boolean; daysRemaining: number | null };
+  paidThrough: CountdownInfo;
+  handoffDue: CountdownInfo;
 }
 
 export default function ActivePlanCard({
@@ -22,18 +30,25 @@ export default function ActivePlanCard({
   monthlyPrice,
   isPro,
   billingMethod,
+  cashPassStatus,
   stripeCustomerId,
   cashPassTerm,
   upcoming,
   paidThrough,
+  handoffDue,
 }: ActivePlanCardProps) {
   const copy = PORTAL_COPY.billing;
+  const isPledgedUnpaid = billingMethod === 'CASH' && cashPassStatus === 'PLEDGED_UNPAID';
 
   const paidThroughTone = paidThrough.isExpired
     ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
     : paidThrough.daysRemaining !== null && paidThrough.daysRemaining <= 14
       ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
       : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400';
+
+  const handoffTone = handoffDue.isExpired
+    ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+    : 'bg-amber-500/10 border-amber-500/30 text-amber-300';
 
   return (
     <div className="bg-black/40 border border-emerald-500/20 rounded-3xl p-6 md:p-8 relative overflow-hidden shadow-xl">
@@ -43,17 +58,10 @@ export default function ActivePlanCard({
         <div>
           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
             {billingMethod === 'CASH' && <Banknote size={12} />}
-            {billingMethod === 'BARTER' && <Handshake size={12} />}
-            {billingMethod === 'CASH'
-              ? copy.cashPassBadge
-              : billingMethod === 'BARTER'
-                ? copy.barterBadge
-                : 'Active Subscription'}
+            {billingMethod === 'CASH' ? copy.cashPassBadge : 'Active Subscription'}
           </span>
 
-          <h2 className="text-3xl font-black text-white mt-4 tracking-tight">
-            {planLabel} Tier
-          </h2>
+          <h2 className="text-3xl font-black text-white mt-4 tracking-tight">{planLabel} Tier</h2>
         </div>
 
         <div className="text-left sm:text-right">
@@ -87,22 +95,43 @@ export default function ActivePlanCard({
             </p>
           </div>
         </div>
+      ) : isPledgedUnpaid ? (
+        <div className={`border rounded-2xl p-4 mb-6 flex items-center justify-between gap-4 relative z-10 ${handoffTone}`}>
+          <div className="flex items-center gap-3">
+            <Clock size={16} className="shrink-0" />
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest opacity-85">
+                7-Day Cash Handoff Window
+              </p>
+              <p className="text-sm font-black tracking-wide mt-0.5">
+                {handoffDue.formatted
+                  ? handoffDue.isExpired
+                    ? `Handoff window ended ${handoffDue.formatted}`
+                    : `Settle $${monthlyPrice * (cashPassTerm || 6)} by ${handoffDue.formatted}`
+                  : 'Handoff Pending With Courtney'}
+              </p>
+            </div>
+          </div>
+          {handoffDue.daysRemaining !== null && !handoffDue.isExpired && (
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest px-2.5 py-1 rounded-lg bg-black/30 shrink-0">
+              {handoffDue.daysRemaining}d left
+            </span>
+          )}
+        </div>
       ) : (
         <div className={`border rounded-2xl p-4 mb-6 flex items-center justify-between gap-4 relative z-10 ${paidThroughTone}`}>
           <div className="flex items-center gap-3">
             <Calendar size={16} className="shrink-0" />
             <div>
               <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">
-                {billingMethod === 'CASH' ? 'Paid Through' : 'Trade Agreement Status'}
+                Paid Through
               </p>
               <p className="text-sm font-black tracking-wide mt-0.5">
                 {paidThrough.formatted
                   ? paidThrough.isExpired
                     ? `Expired on ${paidThrough.formatted}`
                     : `Active Through ${paidThrough.formatted}`
-                  : billingMethod === 'BARTER'
-                    ? 'Active Trade Agreement'
-                    : 'Active • Renewal Date Pending'}
+                  : 'Active • Renewal Date Pending'}
               </p>
             </div>
           </div>
@@ -117,11 +146,11 @@ export default function ActivePlanCard({
       <div className="space-y-3 pt-5 border-t border-white/5 relative z-10">
         <div className="flex items-center gap-3 text-sm text-zinc-300">
           <Zap className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>High-Speed Next.js Hosting & Global Edge Delivery</span>
+          <span>High-Speed Next.js Hosting &amp; Global Edge Delivery</span>
         </div>
         <div className="flex items-center gap-3 text-sm text-zinc-300">
           <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span>Direct Content Manager & Media Vault Access</span>
+          <span>Direct Content Manager &amp; Media Vault Access</span>
         </div>
         <div className="flex items-center gap-3 text-sm text-zinc-300">
           <Calendar className="w-4 h-4 text-emerald-500 shrink-0" />
@@ -130,7 +159,7 @@ export default function ActivePlanCard({
         {isPro && (
           <div className="flex items-center gap-3 text-sm text-cyan-300">
             <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Custom Domain Routing & Automatic SSL</span>
+            <span>Custom Domain Routing &amp; Automatic SSL</span>
           </div>
         )}
       </div>
