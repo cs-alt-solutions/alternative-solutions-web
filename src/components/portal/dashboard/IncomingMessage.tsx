@@ -26,7 +26,7 @@ const THEMES = {
     feedDotActive: 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.6)]',
     feedDotInactive: 'bg-zinc-800',
     feedDate: 'text-zinc-500',
-    feedBadge: 'text-cyan-400/80 bg-cyan-500/10 border-cyan-500/20'
+    feedBadge: 'text-cyan-400/80 bg-cyan-500/10 border-cyan-500/20',
   },
   'FEATURE DROP': {
     container: 'bg-zinc-950/80 border-white/5 shadow-xl',
@@ -49,9 +49,9 @@ const THEMES = {
     feedDotActive: 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.6)]',
     feedDotInactive: 'bg-zinc-800',
     feedDate: 'text-zinc-500',
-    feedBadge: 'text-emerald-400/80 bg-emerald-500/10 border-emerald-500/20'
+    feedBadge: 'text-emerald-400/80 bg-emerald-500/10 border-emerald-500/20',
   },
-  'ARCHITECTURE': {
+  ARCHITECTURE: {
     container: 'bg-zinc-950/80 border-white/5 shadow-xl',
     glowTop: 'bg-amber-500/10',
     headerBorder: 'border-white/5',
@@ -72,24 +72,34 @@ const THEMES = {
     feedDotActive: 'bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.6)]',
     feedDotInactive: 'bg-zinc-800',
     feedDate: 'text-zinc-500',
-    feedBadge: 'text-amber-400/80 bg-amber-500/10 border-amber-500/20'
-  }
+    feedBadge: 'text-amber-400/80 bg-amber-500/10 border-amber-500/20',
+  },
 };
 
 type ThemeKey = keyof typeof THEMES;
 
-export default function IncomingMessage({ history }: { history: any[] }) {
+interface PlatformUpdate {
+  id: string;
+  title: string;
+  body: string;
+  category?: string | null;
+  version?: string | null;
+  is_active?: boolean | null;
+  created_at: string;
+}
+
+export default function IncomingMessage({ history }: { history: PlatformUpdate[] }) {
   const [viewMode, setViewMode] = useState<'latest' | 'feed'>('latest');
-  const activeUpdate = history.find(u => u.is_active) || history[0]; 
+  const activeUpdate = history.find((u) => u.is_active) || history[0];
 
   const activeCategory = (activeUpdate?.category?.toUpperCase() || 'QUICK COMMS') as ThemeKey;
   const activeTheme = THEMES[activeCategory] || THEMES['QUICK COMMS'];
 
-  const renderTransmissionBody = (text: string, theme: typeof THEMES['QUICK COMMS']) => {
+  const renderTransmissionBody = (text: string, theme: (typeof THEMES)['QUICK COMMS']) => {
     return text.split('\n').map((line, i) => {
       const trimmed = line.trim();
-      if (!trimmed) return <div key={i} className="h-2" />; 
-      
+      if (!trimmed) return <div key={i} className="h-2" />;
+
       if (trimmed.startsWith('•')) {
         return (
           <div key={i} className={`flex items-start gap-3 mt-3 p-3 rounded-xl border ${theme.bulletWrap}`}>
@@ -102,7 +112,7 @@ export default function IncomingMessage({ history }: { history: any[] }) {
           </div>
         );
       }
-      
+
       return (
         <p key={i} className={`text-[13px] leading-relaxed font-medium ${theme.body}`}>
           {trimmed}
@@ -113,7 +123,7 @@ export default function IncomingMessage({ history }: { history: any[] }) {
 
   if (history.length === 0) {
     return (
-      <div className="bg-zinc-950/80 border border-white/5 rounded-3xl p-6 flex flex-col shadow-xl backdrop-blur-sm w-full h-162.5 relative">
+      <div className="bg-zinc-950/80 border border-white/5 rounded-3xl p-6 flex flex-col shadow-xl backdrop-blur-sm w-full min-h-110 max-h-155 h-full relative">
         <div className="flex items-center gap-3 mb-5 pb-4 border-b border-white/5">
           <Radio size={16} className="text-zinc-500" />
           <h2 className="text-sm font-bold text-white uppercase tracking-widest">Platform Dispatch</h2>
@@ -127,40 +137,42 @@ export default function IncomingMessage({ history }: { history: any[] }) {
   }
 
   return (
-    <div className={`border rounded-3xl p-6 md:p-8 flex flex-col backdrop-blur-md w-full h-162.5 relative overflow-hidden group ${activeTheme.container}`}>
-      
-      {/* Clean, subtle ambient glow - restricted to top right */}
-      <div className={`absolute -top-32 -right-32 w-96 h-96 rounded-full blur-[80px] pointer-events-none opacity-40 ${activeTheme.glowTop}`} />
+    <div
+      className={`border rounded-3xl p-6 md:p-8 flex flex-col backdrop-blur-md w-full min-h-110 max-h-155 h-full relative overflow-hidden group ${activeTheme.container}`}
+    >
+      <div
+        className={`absolute -top-32 -right-32 w-96 h-96 rounded-full blur-[80px] pointer-events-none opacity-40 ${activeTheme.glowTop}`}
+      />
 
-      {/* WIDGET HEADER & TOGGLE */}
       <div className={`flex items-center justify-between mb-6 pb-4 border-b relative z-10 shrink-0 ${activeTheme.headerBorder}`}>
         <div className="flex items-center gap-3">
           <div className={`p-1.5 rounded-md border ${activeTheme.iconWrap}`}>
             <Radio size={14} className={`animate-pulse ${activeTheme.icon}`} />
           </div>
-          <h2 className="text-sm font-black text-white uppercase tracking-widest text-shadow-sm">Platform Dispatch</h2>
+          <h2 className="text-sm font-black text-white uppercase tracking-widest">Platform Dispatch</h2>
         </div>
-        
+
         <div className="flex bg-black/40 p-1 rounded-lg border border-white/5">
-          <button 
+          <button
             onClick={() => setViewMode('latest')}
-            className={`px-3 py-1.5 text-[9px] font-black uppercase tracking-widest rounded transition-all cursor-pointer flex items-center gap-1.5 ${viewMode === 'latest' ? activeTheme.toggleActive : activeTheme.toggleInactive}`}
+            className={`px-3 py-1.5 text-[9px] font-black uppercase tracking-widest rounded transition-all cursor-pointer flex items-center gap-1.5 ${
+              viewMode === 'latest' ? activeTheme.toggleActive : activeTheme.toggleInactive
+            }`}
           >
             <Zap size={10} /> Latest
           </button>
-          <button 
+          <button
             onClick={() => setViewMode('feed')}
-            className={`px-3 py-1.5 text-[9px] font-black uppercase tracking-widest rounded transition-all cursor-pointer flex items-center gap-1.5 ${viewMode === 'feed' ? activeTheme.toggleActive : activeTheme.toggleInactive}`}
+            className={`px-3 py-1.5 text-[9px] font-black uppercase tracking-widest rounded transition-all cursor-pointer flex items-center gap-1.5 ${
+              viewMode === 'feed' ? activeTheme.toggleActive : activeTheme.toggleInactive
+            }`}
           >
             <LayoutList size={10} /> Feed
           </button>
         </div>
       </div>
-      
-      {/* CONTENT AREA */}
+
       <div className="flex-1 flex flex-col relative z-10 overflow-hidden">
-        
-        {/* VIEW 1: SINGLE LATEST UPDATE */}
         {viewMode === 'latest' && activeUpdate && (
           <div className="flex flex-col h-full animate-in fade-in duration-300">
             <div className="flex items-center gap-2 mb-4 shrink-0">
@@ -177,14 +189,13 @@ export default function IncomingMessage({ history }: { history: any[] }) {
             <h3 className={`text-xl font-black mb-4 leading-snug shrink-0 ${activeTheme.title}`}>
               {activeUpdate.title}
             </h3>
-            
-            {/* Added pt-4 here to ensure no top-edge clipping */}
+
             <div className="flex-1 overflow-y-auto custom-scrollbar pr-4 pt-4 pb-2 -mt-4">
               <div className="flex flex-col gap-1">
                 {renderTransmissionBody(activeUpdate.body, activeTheme)}
               </div>
             </div>
-            
+
             <div className={`mt-4 pt-4 border-t flex items-center justify-end shrink-0 ${activeTheme.headerBorder}`}>
               <span className={`text-[9px] font-mono uppercase tracking-widest ${activeTheme.date}`}>
                 {new Date(activeUpdate.created_at).toLocaleDateString()}
@@ -193,7 +204,6 @@ export default function IncomingMessage({ history }: { history: any[] }) {
           </div>
         )}
 
-        {/* VIEW 2: SCROLLABLE FEED */}
         {viewMode === 'feed' && (
           <div className="flex-1 overflow-y-auto custom-scrollbar pr-4 pt-4 pb-4 -mt-4 space-y-8 animate-in fade-in duration-300">
             {history.map((log) => {
@@ -202,9 +212,12 @@ export default function IncomingMessage({ history }: { history: any[] }) {
 
               return (
                 <div key={log.id} className={`relative pl-6 border-l ml-2 pb-2 ${logTheme.feedLine}`}>
-                  {/* The absolute dot will no longer be clipped because of the pt-4 on the parent container */}
-                  <div className={`absolute -left-1.5 top-0 w-3 h-3 rounded-full border-2 border-zinc-950 ${log.is_active ? logTheme.feedDotActive : logTheme.feedDotInactive}`} />
-                  
+                  <div
+                    className={`absolute -left-1.5 top-0 w-3 h-3 rounded-full border-2 border-zinc-950 ${
+                      log.is_active ? logTheme.feedDotActive : logTheme.feedDotInactive
+                    }`}
+                  />
+
                   <div className="flex flex-wrap items-center gap-2 mb-2 -mt-1">
                     <span className={`text-[9px] font-mono uppercase tracking-widest ${logTheme.feedDate}`}>
                       {new Date(log.created_at).toLocaleDateString()}
@@ -213,9 +226,9 @@ export default function IncomingMessage({ history }: { history: any[] }) {
                       {log.category || 'QUICK COMMS'}
                     </span>
                   </div>
-                  
+
                   <h3 className={`text-sm font-bold mb-3 ${logTheme.title}`}>{log.title}</h3>
-                  
+
                   <div className="flex flex-col gap-1 opacity-90">
                     {renderTransmissionBody(log.body, logTheme)}
                   </div>
@@ -224,7 +237,6 @@ export default function IncomingMessage({ history }: { history: any[] }) {
             })}
           </div>
         )}
-
       </div>
     </div>
   );

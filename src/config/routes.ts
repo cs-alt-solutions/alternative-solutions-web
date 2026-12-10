@@ -40,10 +40,16 @@ export const ROUTES = {
 
   // CLIENT-FACING PORTALS
   PORTAL: {
+    ROOT: '/portal',
     OVERVIEW: (clientId: string) => `/portal/${clientId}`,
-    TRANSFER: (clientId: string) => `/portal/${clientId}/transfer`,
-    SETTINGS: (clientId: string) => `/portal/${clientId}/settings`,
+    STOREFRONT: (clientId: string) => `/portal/${clientId}/storefront`,
+    VAULT: (clientId: string) => `/portal/${clientId}/vault`,
+    NETWORK: (clientId: string) => `/portal/${clientId}/network`,
+    TOOLS: (clientId: string) => `/portal/${clientId}/prototypes`,
     PROTOTYPES: (clientId: string) => `/portal/${clientId}/prototypes`,
+    BILLING: (clientId: string) => `/portal/${clientId}/billing`,
+    SUPPORT: (clientId: string) => `/portal/${clientId}/support`,
+    SETTINGS: (clientId: string) => `/portal/${clientId}/settings`,
   },
 
   // LEGACY / SANDBOX ENVIRONMENTS

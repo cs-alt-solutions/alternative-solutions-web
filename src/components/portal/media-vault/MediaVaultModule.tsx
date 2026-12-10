@@ -3,10 +3,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/utils/supabase';
-import { Loader2 } from 'lucide-react';
-
-// 🚀 SINGLE SOURCE OF TRUTH: Import the exact Admin Dashboard component
 import VaultTab from '@/components/dashboard/storefronts/editor/vault/VaultTab';
+import PortalLoader from '../core/PortalLoader';
 
 export default function MediaVaultModule({ clientId }: { clientId: string }) {
   const [formData, setFormData] = useState<any>(null);
@@ -21,12 +19,12 @@ export default function MediaVaultModule({ clientId }: { clientId: string }) {
           .select('*')
           .eq('id', clientId)
           .single();
-          
+
         if (data && !error) {
           setFormData(data);
         }
       } catch (err) {
-        console.error("Failed to load storefront data:", err);
+        console.error('Failed to load storefront data:', err);
       } finally {
         setIsLoading(false);
       }
@@ -36,12 +34,7 @@ export default function MediaVaultModule({ clientId }: { clientId: string }) {
   }, [clientId]);
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-32 text-amber-500 animate-in fade-in duration-500">
-        <Loader2 size={48} className="animate-spin mb-4 opacity-50" />
-        <span className="text-xs font-mono uppercase tracking-widest">Initializing Secure Vault...</span>
-      </div>
-    );
+    return <PortalLoader label="Initializing Secure Vault..." accent="amber" />;
   }
 
   if (!formData) {
@@ -52,15 +45,9 @@ export default function MediaVaultModule({ clientId }: { clientId: string }) {
     );
   }
 
-  // We wrap the Dashboard's VaultTab and feed it the exact props it expects!
   return (
     <div className="h-full w-full animate-in fade-in duration-300">
-      <VaultTab 
-        storeId={clientId} 
-        formData={formData} 
-        setFormData={setFormData} 
-        // No onReload needed here since there is no live canvas on this screen
-      />
+      <VaultTab storeId={clientId} formData={formData} setFormData={setFormData} />
     </div>
   );
 }
