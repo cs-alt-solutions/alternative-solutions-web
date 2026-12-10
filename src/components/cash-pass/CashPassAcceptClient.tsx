@@ -2,7 +2,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Banknote, CheckCircle2, Clock, Loader2, ShieldCheck, ArrowRight, AlertTriangle } from 'lucide-react';
+import {
+  Banknote,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  ShieldCheck,
+  ArrowRight,
+  AlertTriangle,
+  Sparkles,
+} from 'lucide-react';
 import { acceptCashPassOffer } from '@/app/actions/billing';
 import type { CashPassTerm } from '@/utils/portal';
 
@@ -13,6 +22,12 @@ interface CashPassAcceptClientProps {
   initialTerm: CashPassTerm;
   token: string;
 }
+
+const TERM_SUBLABELS: Record<CashPassTerm, string> = {
+  3: 'Starter',
+  6: 'Recommended',
+  12: 'Full Year',
+};
 
 export default function CashPassAcceptClient({
   storefrontId,
@@ -74,29 +89,47 @@ export default function CashPassAcceptClient({
         </p>
 
         {/* PASS LENGTH PICKER */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 items-stretch">
           {([3, 6, 12] as const).map((term) => {
-            const active = selectedTerm === term;
+            const isSelected = selectedTerm === term;
+            const isRecommended = term === 6;
+
+            const cardClasses = isSelected
+              ? 'bg-emerald-500/15 border-emerald-400 ring-1 ring-emerald-400/40 shadow-[0_0_24px_rgba(16,185,129,0.22)]'
+              : isRecommended
+                ? 'bg-emerald-500/5 border-emerald-500/45 hover:border-emerald-400 shadow-[0_0_18px_rgba(16,185,129,0.12)]'
+                : 'bg-black/40 border-white/10 hover:border-white/25';
+
             return (
               <button
                 key={term}
                 type="button"
                 onClick={() => setSelectedTerm(term)}
                 disabled={isSubmitting}
-                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
-                  active
-                    ? 'bg-emerald-500/15 border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
-                    : 'bg-black/40 border-white/10 hover:border-white/25'
-                }`}
+                className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${cardClasses}`}
               >
-                <span className="block text-[10px] font-black text-zinc-400 uppercase tracking-widest">
-                  {term} Months
-                </span>
-                <span className="block text-2xl font-black text-white mt-1">
-                  ${monthlyRate * term}
-                </span>
-                <span className="block text-[10px] font-mono text-emerald-400 mt-0.5">
-                  {term === 6 ? 'Recommended' : term === 12 ? 'Full Year' : 'Starter'}
+                <div>
+                  <div className="flex items-center justify-between gap-1 mb-1.5">
+                    <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest">
+                      {term} Months
+                    </span>
+                    {isRecommended && (
+                      <span className="inline-flex items-center gap-0.5 text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-emerald-400 text-zinc-950 shrink-0">
+                        <Sparkles size={9} /> Rec
+                      </span>
+                    )}
+                  </div>
+                  <span className="block text-2xl font-black text-white mt-0.5">
+                    ${monthlyRate * term}
+                  </span>
+                </div>
+
+                <span
+                  className={`block text-[10px] font-mono mt-2 ${
+                    isRecommended ? 'text-emerald-300 font-bold' : 'text-zinc-400'
+                  }`}
+                >
+                  {TERM_SUBLABELS[term]}
                 </span>
               </button>
             );
@@ -140,8 +173,8 @@ export default function CashPassAcceptClient({
             </>
           ) : (
             <>
-              <CheckCircle2 size={16} /> Confirm {selectedTerm}-Month Pass (${totalAmount}) &amp; Enter Portal{' '}
-              <ArrowRight size={15} />
+              <CheckCircle2 size={16} /> Confirm {selectedTerm}-Month Pass (${totalAmount}) &amp;
+              Enter Portal <ArrowRight size={15} />
             </>
           )}
         </button>

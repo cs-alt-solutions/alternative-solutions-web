@@ -12,7 +12,7 @@ interface PassLinkOption {
 }
 
 export default function CashPassOfferEmail({
-  clientName = 'there',
+  clientName,
   projectName = 'Your Storefront',
   planTier = 'Standard',
   recommendedTerm = 6,
@@ -30,6 +30,13 @@ export default function CashPassOfferEmail({
   const recommended = options.find((o) => o.term === recommendedTerm) || options[1] || options[0];
   const alternates = options.filter((o) => o.term !== recommended.term);
 
+  const hasPersonalName =
+    Boolean(clientName?.trim()) &&
+    clientName!.trim().toLowerCase() !== projectName.trim().toLowerCase() &&
+    clientName!.trim().toLowerCase() !== 'there';
+
+  const greetingLine = hasPersonalName ? `${copy.GREETING} ${clientName!.trim()},` : 'Hey there,';
+
   return (
     <BaseEmailLayout>
       <Section className="bg-zinc-900/60 text-left p-6 md:p-8 border-b-2 border-emerald-500 rounded-t-xl -mt-10 -mx-10 mb-8">
@@ -42,7 +49,7 @@ export default function CashPassOfferEmail({
       </Section>
 
       <Text className="text-zinc-300 text-base leading-relaxed m-0 mb-5 font-light">
-        {copy.GREETING} {clientName},
+        {greetingLine}
         <br />
         <br />
         {copy.INTRO_START}
@@ -58,26 +65,26 @@ export default function CashPassOfferEmail({
         </Section>
       )}
 
-      <Section className="bg-zinc-950 border border-emerald-500/40 rounded-xl p-6 mb-6 border-l-4 border-l-emerald-500">
+      <Section className="bg-zinc-950 border border-emerald-500/40 rounded-xl p-5 sm:p-6 mb-6 border-l-4 border-l-emerald-500 box-border overflow-hidden">
         <Text className="text-emerald-400 font-mono text-[11px] font-bold uppercase tracking-widest m-0 mb-2">
-          Recommended Pass • {planTier} Tier
+          Recommended Pick • {planTier}
         </Text>
         <Heading className="text-white text-2xl font-black m-0 mb-1">
-          {recommended.term}-Month Cash Pass — ${recommended.amount}
+          {recommended.term}-Month Pass — ${recommended.amount}
         </Heading>
         <Text className="text-zinc-400 text-xs m-0 mb-5">
-          Paid upfront • Zero automatic drafts • Instant portal unlock
+          Takes you to your pass card to review &amp; confirm
         </Text>
         <Button
           href={recommended.url}
-          className="bg-emerald-500 text-zinc-950 font-black text-xs uppercase tracking-widest px-6 py-4 rounded-xl no-underline inline-block w-full text-center"
+          className="bg-emerald-500 text-zinc-950 font-black text-xs uppercase tracking-widest px-4 py-4 rounded-xl no-underline block w-full text-center box-border"
         >
-          {copy.CTA_PREFIX} {recommended.term} Months (${recommended.amount})
+          {copy.CTA_BUTTON} &rarr;
         </Button>
       </Section>
 
       {alternates.length > 0 && (
-        <Section className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-5 mb-7">
+        <Section className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-5 mb-7 box-border">
           <Text className="text-zinc-400 font-mono text-[11px] uppercase tracking-widest m-0 mb-3">
             {copy.ALTERNATES_TITLE}
           </Text>
@@ -85,7 +92,7 @@ export default function CashPassOfferEmail({
             <Text key={alt.term} className="text-sm text-zinc-300 m-0 mb-2">
               &rarr;{' '}
               <Link href={alt.url} className="text-cyan-400 font-bold underline">
-                Choose {alt.term}-Month Pass (${alt.amount} upfront)
+                Open {alt.term}-Month Pass (${alt.amount})
               </Link>
             </Text>
           ))}
