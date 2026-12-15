@@ -8,6 +8,7 @@ import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 import EditorAccordion from '../shared/EditorAccordion';
 import MediaTooltipLabel from './MediaTooltipLabel';
 import SocialLinksEditor from './SocialLinksEditor';
+import HubCommerceSettings from './HubCommerceSettings';
 
 interface IntegrationsSectionProps {
   formData: any;
@@ -73,6 +74,8 @@ export default function IntegrationsSection({
             />
           </div>
         )}
+
+        <HubCommerceSettings formData={formData} setFormData={setFormData} />
 
         <SocialLinksEditor formData={formData} setFormData={setFormData} />
       </div>

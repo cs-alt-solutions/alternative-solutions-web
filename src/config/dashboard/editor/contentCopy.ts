@@ -34,6 +34,16 @@ export const CORE_TAB_COPY = {
   ORDERING_LABEL: 'Online Ordering URL',
   ORDERING_TOOLTIP: "If provided, an 'Order Online' button will display on the storefront to funnel customers directly to external checkout.",
   ORDERING_PLACEHOLDER: 'https://order.toasttab.com/...',
+  HUB_COMMERCE_HEADING: 'Catalog & Ordering Options',
+  HUB_REQUEST_BAG_LABEL: 'Enable Multi-Item Request Bag',
+  HUB_REQUEST_BAG_HELPER:
+    'Lets visitors add multiple Hub Catalog items into one inquiry bag with an estimated total—no live payment or inventory risk.',
+  HUB_BAG_DISCLAIMER_LABEL: 'Estimate Disclaimer (Optional)',
+  HUB_BAG_DISCLAIMER_PLACEHOLDER:
+    'Estimate only — final pricing, availability, tax, and pickup or shipping will be confirmed before payment.',
+  HUB_CARD_CHECKOUT_LABEL: 'Per-Item Direct Checkout Links',
+  HUB_CARD_CHECKOUT_HELPER:
+    'Shows an optional Square / Stripe checkout URL field inside individual Catalog item cards.',
   SOCIALS_HEADING: 'Social Connections',
   HQ_ROUTING_BADGE: 'HQ Routing Active',
   VISUALS_HEADING: 'Brand Visuals',
