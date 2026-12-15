@@ -8,6 +8,7 @@ import CategoryAccordion from './capabilities/CategoryAccordion';
 import CapabilitiesToolbar from './capabilities/CapabilitiesToolbar';
 import CapabilitiesDirectoryList from './capabilities/CapabilitiesDirectoryList';
 import CapabilitiesAddonsList from './capabilities/CapabilitiesAddonsList';
+import HubSettingsPanel from './capabilities/HubSettingsPanel';
 import { ContentSelector } from './core/VisualArchitecture/LayoutSelectors';
 import {
   EDITOR_WORKSPACE_COPY,
@@ -165,15 +166,7 @@ export default function CapabilitiesTab({
       )}
 
       {!isClientPortal && isHub && (
-        <div className="p-2.5 rounded-lg bg-indigo-500/5 border border-indigo-500/20 space-y-1">
-          <div className="flex items-center gap-1.5 text-indigo-300">
-            <Layers size={11} />
-            <span className="text-[9px] font-black uppercase tracking-widest">
-              {copy.HUB_MODE_BADGE}
-            </span>
-          </div>
-          <p className="text-[11px] text-zinc-400 leading-relaxed">{copy.HUB_MODE_HELPER}</p>
-        </div>
+        <HubSettingsPanel formData={formData} setFormData={setFormData} />
       )}
 
       {!isHub && (

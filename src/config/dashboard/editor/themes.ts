@@ -54,7 +54,7 @@ export const ALL_HEROS = [
   'masthead-wash--cinzel',
 ];
 
-export const ALL_CONTENTS = ['classic', 'bento', 'sticky', 'accordion', 'editorial', 'menu', 'lookbook', 'hub'];
+export const ALL_CONTENTS = ['classic', 'bento', 'sticky', 'accordion', 'editorial', 'menu', 'lookbook'];
 
 export const ALL_ABOUTS = [
   'split',
@@ -102,6 +102,27 @@ export const VISUAL_ARCH_COPY = {
     CUSTOM_HEX: 'Custom Hex',
     HEX_PLACEHOLDER: 'HEX CODE',
     PICK_TITLE: 'Pick a custom color',
+  },
+  HUB_SETTINGS: {
+    MOBILE_TITLE: 'Mobile Hub Layout',
+    MOBILE_SUBTITLE: 'Desktop stays tabbed',
+    OPTIONS: [
+      {
+        id: 'vertical' as const,
+        label: 'Vertical Stack',
+        hint: 'All departments stack cleanly down the page on phones (no side-scroll).',
+      },
+      {
+        id: 'wrapped' as const,
+        label: 'Wrapped Tabs',
+        hint: 'All department buttons wrap into rows above the active card (no side-scroll).',
+      },
+      {
+        id: 'swipe' as const,
+        label: 'Swipe + Menu',
+        hint: 'Compact single-row swipe bar with a 3-bar Menu drawer (best for 6+ departments).',
+      },
+    ],
   },
   LAYOUTS: {
     LOCK_BG: 'Lock Hero Background',
