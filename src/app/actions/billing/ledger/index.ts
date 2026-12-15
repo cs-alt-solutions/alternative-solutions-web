@@ -39,7 +39,7 @@ export async function getLedgerSnapshot() {
 
     const activeStores = (storesRes.data || []).filter((store) => {
       const bucket = classifyStorefront(store);
-      if (bucket === 'PROTOTYPE' || bucket === 'IGNORED') return false;
+      if (bucket === 'PROTOTYPE' || bucket === 'IGNORED' || bucket === 'TEST') return false;
       if (
         String(store.billing_method || '').toUpperCase() === 'CASH' &&
         String(store.cash_pass_status || '').toUpperCase() === 'OFFER_SENT'
@@ -69,22 +69,28 @@ export async function getLedgerSnapshot() {
     const strictLedger = buildStrictLedger(activeStores, validInvoices, rawOfflinePayments);
     const { monthlySeries, collectedThisMonth, stripeCollectedThisMonth } =
       buildMonthlySeries(strictLedger);
-    const { enrichedStorefronts, dbTierSyncs, totals, health } = enrichStorefronts(
+    const { enrichedStorefronts, dbTierSyncs, dbStatusSyncs, totals, health } = enrichStorefronts(
       activeStores,
       strictLedger,
       subById,
       subByCustomer
     );
 
-    if (dbTierSyncs.length > 0) {
-      await Promise.all(
-        dbTierSyncs.map((sync) =>
+    if (dbTierSyncs.length > 0 || dbStatusSyncs.length > 0) {
+      await Promise.all([
+        ...dbTierSyncs.map((sync) =>
           supabase
             .from('storefronts')
             .update({ plan_tier: sync.plan_tier, updated_at: new Date().toISOString() })
             .eq('id', sync.id)
-        )
-      ).catch((err) => console.error('PLAN TIER SELF-HEAL ERROR:', err));
+        ),
+        ...dbStatusSyncs.map((sync) =>
+          supabase
+            .from('storefronts')
+            .update({ status: sync.status, updated_at: new Date().toISOString() })
+            .eq('id', sync.id)
+        ),
+      ]).catch((err) => console.error('LEDGER SELF-HEAL ERROR:', err));
     }
 
     const upcomingThisMonth = Math.max(0, totals.stripeExpectedNet - stripeCollectedThisMonth);

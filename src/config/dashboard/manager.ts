@@ -1,17 +1,57 @@
 /* src/config/dashboard/manager.ts */
 
+export const BILLING_BADGE_COPY = {
+  TIER_PRO: 'Pro',
+  TIER_STANDARD: 'Standard',
+  LIVE_TEST: 'Live Test',
+  NON_BILLED: 'Non-Billed',
+  CASH_OFFER_SENT: 'Cash Offer Sent',
+  CASH_OVERDUE: 'Cash Overdue',
+  CASH_PENDING: 'Cash Pending',
+  PASS_EXPIRED: 'Pass Expired',
+  CASH_PAID: 'Cash Pass Paid',
+  PAYMENT_ISSUE: 'Payment Issue',
+  STRIPE_PAID: 'Stripe Paid',
+  AWAITING_PAYMENT: 'Awaiting Payment',
+  UNBILLED: 'Unbilled',
+  DUE_PREFIX: 'Due',
+  THRU_PREFIX: 'Thru',
+  RENEWS_PREFIX: 'Renews',
+} as const;
+
 export const STOREFRONT_MANAGER_COPY = {
   HEADER: {
     TITLE: 'Storefront Engine',
-    SUBTITLE: 'Manage active client projects, next objectives, and sandbox prototypes.',
+    SUBTITLE: 'Manage active client projects, billing status, and sandbox prototypes.',
     BTN_LOCK_GRID: 'Lock Grid',
-    BTN_ARCHITECT_OVERRIDE: 'Quick Edit Categories'
+    BTN_ARCHITECT_OVERRIDE: 'Quick Edit Categories',
   },
   TIERS: {
+    BILLING_ALERTS: 'Billing Alerts & Offline',
+    MAINTENANCE_HIDDEN: 'Maintenance & Hidden',
     WORKSHOP: 'The Active Workshop (In Your Court)',
     HOLDING: 'Awaiting Client Action (In Their Court)',
     PRODUCTION: 'Live Production Grid',
-    PROTOTYPES_GRID: 'Sandbox & Public Prototypes'
+    LIVE_TEST: 'Live Testing Sandbox',
+    LIVE_TEST_NOTE: 'excluded from Ledger & Live metrics',
+    PROTOTYPES_GRID: 'Sandbox & Public Prototypes',
+  },
+  ACTION_MENU: {
+    COMMAND_HUB: 'Command Hub',
+    SET_OBJECTIVE: 'Set Objective',
+    OBJECTIVE_SHORT: 'Objective',
+    LIVE_SITE: 'Live Site',
+    PREVIEW: 'Preview',
+    CLIENT_PORTAL: 'Client Portal',
+    PORTAL_SHORT: 'Portal',
+    LOGIN_NUDGE: 'Login Nudge',
+    NUDGE_SHORT: 'Nudge',
+    SENT: 'Sent',
+    CLIENTS: 'Clients',
+    TO_CLIENTS: 'To Clients',
+    PROTOTYPES: 'Prototypes',
+    TO_PROTOTYPES: 'To Prototypes',
+    MOVE_TAG: 'MOVE',
   },
   FILTERS: {
     TAB_CLIENTS: 'Active Clients',
@@ -21,7 +61,8 @@ export const STOREFRONT_MANAGER_COPY = {
     BTN_FILTERS: 'Filters',
     ALL_CATEGORIES: 'All Categories',
     ALL_PLANS: 'All Plans',
-    ALL_STATUSES: 'All Statuses'
+    ALL_STATUSES: 'All Statuses',
+    DEFAULT_CATEGORY: 'General',
   },
   LEGEND: {
     TITLE: 'System Legend:',
@@ -32,13 +73,14 @@ export const STOREFRONT_MANAGER_COPY = {
       { label: 'Content Assembly', color: 'bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.8)]' },
       { label: 'Client Review', color: 'bg-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.8)]' },
       { label: 'Awaiting Assets', color: 'bg-violet-500 shadow-[0_0_8px_rgba(139,92,246,0.8)]' },
-      { label: 'Live Production', color: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]' }
-    ]
+      { label: 'Live Production', color: 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]' },
+    ],
   },
   TABLE: {
     EMPTY_QUEUE: 'Queue clear.',
     COL_CLIENT: 'Client / Business',
     COL_CATEGORY: 'Industry Category',
+    COL_BILLING: 'Plan & Billing',
     COL_OBJECTIVE: 'Next Objective & Strategy Radar',
     COL_PLAN: 'Plan Tier',
     COL_STATUS: 'Current Status',
@@ -50,6 +92,7 @@ export const STOREFRONT_MANAGER_COPY = {
     TODAY: 'Today',
     DAY_1: '1 Day',
     DAYS_IN_STAGE_SUFFIX: ' Days',
+    STAGE_TIMER_TITLE: 'Days elapsed since entering this stage or last update',
     CREATED_PREFIX: 'Created:',
     STAGE_SINCE_PREFIX: 'Updated:',
     PUBLIC_VISIBLE: 'Public Showcase',
@@ -74,8 +117,9 @@ export const STOREFRONT_MANAGER_COPY = {
     NUDGE_CONFIRM_PREFIX: 'Send an automated portal login reminder to',
     NUDGE_ERROR: 'Failed to dispatch reminder.',
     NUDGE_SYS_ERROR: 'A system error occurred while sending the nudge.',
-    SYNC_ERROR: 'Database sync failed. Please refresh and try again.'
+    SYNC_ERROR: 'Database sync failed. Please refresh and try again.',
   },
+  BILLING: BILLING_BADGE_COPY,
   NEW_MODAL: {
     BTN_LAUNCH_APP: 'LAUNCH APPLICATION',
     BTN_LAUNCH_POS: 'POS',
@@ -99,7 +143,7 @@ export const STOREFRONT_MANAGER_COPY = {
     BTN_CANCEL: 'CANCEL',
     BTN_DEPLOY: 'DEPLOY STOREFRONT',
     BTN_PROVISIONING: 'PROVISIONING...',
-    ERROR_ALERT: 'Failed to provision storefront. Check console.'
+    ERROR_ALERT: 'Failed to provision storefront. Check console.',
   },
   APPLICATION_MODAL: {
     SUCCESS_TITLE: 'Lead Approved',
@@ -110,7 +154,8 @@ export const STOREFRONT_MANAGER_COPY = {
     BADGE_PRIORITY: 'Fast Track',
     UNNAMED_PROJECT: 'Unnamed Project',
     VERIFY_TITLE: 'Verify Routing Slug',
-    VERIFY_DESC: 'We generated this URL based on their business name. Clean out any "LLC"s or weird formatting before we dispatch their portal invite.',
+    VERIFY_DESC:
+      'We generated this URL based on their business name. Clean out any "LLC"s or weird formatting before we dispatch their portal invite.',
     DOMAIN_PREFIX: 'storefronts.alternativesolutions.io/',
     APPLICANT_LABEL: 'Applicant',
     PENDING_NAME: 'Pending Data',
@@ -119,17 +164,20 @@ export const STOREFRONT_MANAGER_COPY = {
     NO_SOCIALS: 'No socials provided.',
     LANE_LABEL: 'Build Lane Selection',
     PRIORITY_TITLE: 'Fast-Track',
-    PRIORITY_DESC: 'This client bypassed the standard queue and is awaiting their secure portal and checkout link.',
+    PRIORITY_DESC:
+      'This client bypassed the standard queue and is awaiting their secure portal and checkout link.',
     STANDARD_TITLE: 'Standard Queue',
-    STANDARD_DESC: 'This client requested a free working draft before locking in their subscription.',
+    STANDARD_DESC:
+      'This client requested a free working draft before locking in their subscription.',
     CAPACITY_TITLE: 'At Capacity',
     CAPACITY_PREFIX: 'You currently have',
     CAPACITY_MID: 'active builds',
-    CAPACITY_SUFFIX: 'in progress. The approval function is locked until a project reaches Production.',
+    CAPACITY_SUFFIX:
+      'in progress. The approval function is locked until a project reaches Production.',
     BTN_BACK: 'Back',
     BTN_REJECT: 'Reject Lead',
     BTN_DISPATCHING: 'DISPATCHING...',
     BTN_LOCK_DISPATCH: 'Lock Routing & Dispatch',
-    BTN_VERIFY_ROUTING: 'Verify Routing'
-  }
+    BTN_VERIFY_ROUTING: 'Verify Routing',
+  },
 };

@@ -1,13 +1,24 @@
-/* src/config/dashboard/overview.ts */
+export type StorefrontBucket =
+  | 'LIVE'
+  | 'HOLDING'
+  | 'WORKSHOP'
+  | 'ATTENTION'
+  | 'TEST'
+  | 'PROTOTYPE'
+  | 'IGNORED';
 
-export type StorefrontBucket = 'LIVE' | 'HOLDING' | 'WORKSHOP' | 'ATTENTION' | 'PROTOTYPE' | 'IGNORED';
+export function isLiveTestStorefront(store: any): boolean {
+  if (!store) return false;
+  return String(store.status || '').toUpperCase().trim() === 'LIVE_TEST';
+}
 
 /**
  * SINGLE SOURCE OF TRUTH: Classifies any storefront row into its exact operational bucket.
- * - ATTENTION = Billing Alerts, Maintenance & Hidden (Never disappear from admin view)
+ * - ATTENTION = Billing Alerts, Maintenance & Hidden
  * - WORKSHOP  = Ball is in YOUR court (Work Queue, Core Architecture, Content Assembly)
  * - HOLDING   = Ball is in CLIENT'S court (Onboarding, Awaiting Payment, Client Review, Awaiting Assets, On Hold)
- * - LIVE      = Live Production Grid + Live Testing sandbox
+ * - LIVE      = Live Production Grid (Real live client websites only)
+ * - TEST      = Live Testing sandbox (Excluded from MRR, Billed Portals, Home Live counts, and Live Traffic)
  */
 export function classifyStorefront(store: any): StorefrontBucket {
   if (!store) return 'IGNORED';
@@ -23,30 +34,37 @@ export function classifyStorefront(store: any): StorefrontBucket {
     return 'IGNORED';
   }
 
-  // 3. Billing Alerts, Maintenance & Hidden
+  // 3. Live Testing Sandbox (Isolated from production metrics & billing portals)
+  if (rawStatus === 'LIVE_TEST') {
+    return 'TEST';
+  }
+
+  // 4. Billing Alerts, Maintenance & Hidden
   if (['MAINTENANCE', 'PAST_DUE', 'PAYMENT_FAILED', 'HIDDEN'].includes(rawStatus)) {
     return 'ATTENTION';
   }
 
-  // 4. Live Production Grid (Real live sites + Live Testing sandbox)
-  if (['ACTIVE', 'LIVE', 'LIVE_TEST'].includes(rawStatus)) {
+  // 5. Live Production Grid (Real live client sites)
+  if (['ACTIVE', 'LIVE'].includes(rawStatus)) {
     return 'LIVE';
   }
 
-  // 5. Awaiting Client Action (Never blocks your 5 build slots)
-  if ([
-    'ONBOARDING',
-    'AWAITING_PAYMENT',
-    'IN_REVIEW',
-    'IN REVIEW',
-    'AWAITING_ASSETS',
-    'ON_HOLD',
-    'CHANGES_REQUESTED'
-  ].includes(rawStatus)) {
+  // 6. Awaiting Client Action (Never blocks your 5 build slots)
+  if (
+    [
+      'ONBOARDING',
+      'AWAITING_PAYMENT',
+      'IN_REVIEW',
+      'IN REVIEW',
+      'AWAITING_ASSETS',
+      'ON_HOLD',
+      'CHANGES_REQUESTED',
+    ].includes(rawStatus)
+  ) {
     return 'HOLDING';
   }
 
-  // 6. The Active Workshop (Ball is in YOUR court)
+  // 7. The Active Workshop (Ball is in YOUR court)
   return 'WORKSHOP';
 }
 

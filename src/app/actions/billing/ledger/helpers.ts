@@ -178,25 +178,40 @@ export function enrichStorefronts(
   let pastDue = 0;
   let atRiskAmount = 0;
   const dbTierSyncs: Array<{ id: string; plan_tier: string }> = [];
+  const dbStatusSyncs: Array<{ id: string; status: string }> = [];
 
   const enrichedStorefronts = activeStores.map((store: any) => {
     const rawStatus = (store.status || '').toUpperCase().trim();
-    const bucket = classifyStorefront(store);
     const isCashPass = String(store.billing_method || 'STRIPE').toUpperCase() === 'CASH';
     const cashPassStatus = isCashPass
       ? String(store.cash_pass_status || (store.paid_through_date ? 'PAID' : 'PLEDGED_UNPAID')).toUpperCase()
       : null;
-
-    const isPledgedUnpaid = isCashPass && cashPassStatus === 'PLEDGED_UNPAID';
-    const handoffOverdue = isPledgedUnpaid && isDateExpired(store.cash_payment_due_date);
-    const passExpired = isCashPass && cashPassStatus === 'PAID' && isDateExpired(store.paid_through_date);
-    const isPastDue = ['PAST_DUE', 'PAYMENT_FAILED'].includes(rawStatus) || passExpired || handoffOverdue;
 
     const liveSub = !isCashPass
       ? (store.stripe_subscription_id && subById.get(store.stripe_subscription_id)) ||
         (store.stripe_customer_id && subByCustomer.get(store.stripe_customer_id)) ||
         null
       : null;
+
+    const isPledgedUnpaid = isCashPass && cashPassStatus === 'PLEDGED_UNPAID';
+    const handoffOverdue = isPledgedUnpaid && isDateExpired(store.cash_payment_due_date);
+    const passExpired = isCashPass && cashPassStatus === 'PAID' && isDateExpired(store.paid_through_date);
+
+    const dbFlaggedPastDue = ['PAST_DUE', 'PAYMENT_FAILED'].includes(rawStatus);
+    const stripeLiveActive = Boolean(!isCashPass && liveSub && ['active', 'trialing'].includes(liveSub.status));
+    const stripeLivePastDue = Boolean(!isCashPass && liveSub && ['past_due', 'unpaid'].includes(liveSub.status));
+
+    // Self-heal stale DB payment-issue status if Stripe confirms subscription is active
+    let effectiveStatus = store.status;
+    if (!isCashPass && dbFlaggedPastDue && stripeLiveActive) {
+      dbStatusSyncs.push({ id: store.id, status: 'ACTIVE' });
+      effectiveStatus = 'ACTIVE';
+    }
+
+    const bucket = classifyStorefront({ ...store, status: effectiveStatus });
+    const isPastDue = isCashPass
+      ? passExpired || handoffOverdue
+      : stripeLivePastDue || (dbFlaggedPastDue && !stripeLiveActive);
 
     const dbTier = store.plan_tier || 'Standard';
     const dbIsPro = dbTier.toLowerCase().includes('pro');
@@ -260,6 +275,7 @@ export function enrichStorefronts(
 
     return {
       ...store,
+      status: effectiveStatus,
       billing_method: isCashPass ? 'CASH' : 'STRIPE',
       cash_pass_status: cashPassStatus,
       plan_tier: displayTier,
@@ -281,6 +297,7 @@ export function enrichStorefronts(
   return {
     enrichedStorefronts,
     dbTierSyncs,
+    dbStatusSyncs,
     totals: { gross, net, stripeExpectedNet, foundation, pro, cashPassCount },
     health: { live, pipeline, paused, pastDue, atRiskAmount },
   };
