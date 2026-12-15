@@ -1,6 +1,6 @@
 /* src/components/emails/CashPassOfferEmail.tsx */
 import React from 'react';
-import { Section, Text, Heading, Button, Hr, Link } from '@react-email/components';
+import { Section, Text, Button } from '@react-email/components';
 import BaseEmailLayout from '@/components/emails/BaseEmailLayout';
 import { EMAIL_COPY } from '@/config/emails';
 import type { CashPassTerm } from '@/utils/portal';
@@ -15,20 +15,18 @@ export default function CashPassOfferEmail({
   clientName,
   projectName = 'Your Storefront',
   planTier = 'Standard',
-  recommendedTerm = 6,
   options,
   personalNote,
 }: {
   clientName?: string;
   projectName?: string;
   planTier?: string;
-  recommendedTerm: CashPassTerm;
+  recommendedTerm?: CashPassTerm;
   options: PassLinkOption[];
   personalNote?: string;
 }) {
   const copy = EMAIL_COPY.CASH_PASS_OFFER;
-  const recommended = options.find((o) => o.term === recommendedTerm) || options[1] || options[0];
-  const alternates = options.filter((o) => o.term !== recommended.term);
+  const primaryLink = options[0]?.url || 'https://alternativesolutions.io/login';
 
   const hasPersonalName =
     Boolean(clientName?.trim()) &&
@@ -38,16 +36,15 @@ export default function CashPassOfferEmail({
   const greetingLine = hasPersonalName ? `${copy.GREETING} ${clientName!.trim()},` : 'Hey there,';
 
   return (
-    <BaseEmailLayout>
-      <Section className="bg-zinc-900/60 text-left p-6 md:p-8 border-b-2 border-emerald-500 rounded-t-xl -mt-10 -mx-10 mb-8">
-        <Text className="text-emerald-400 font-mono text-xs uppercase tracking-widest m-0 mb-2">
-          {copy.HEADER} • {copy.SUBHEADER}
-        </Text>
-        <Heading className="text-white text-2xl md:text-3xl font-bold tracking-tight m-0">
-          {copy.HEADLINE}
-        </Heading>
-      </Section>
-
+    <BaseEmailLayout
+      showSignature
+      header={{
+        eyebrow: `${copy.HEADER} · ${copy.SUBHEADER}`,
+        title: copy.HEADLINE,
+        subtitle: projectName,
+        accent: 'emerald',
+      }}
+    >
       <Text className="text-zinc-300 text-base leading-relaxed m-0 mb-5 font-light">
         {greetingLine}
         <br />
@@ -58,61 +55,52 @@ export default function CashPassOfferEmail({
       </Text>
 
       {personalNote?.trim() && (
-        <Section className="bg-zinc-950 border border-zinc-800 border-l-4 border-l-cyan-400 rounded-r-xl p-4 mb-6">
+        <Section className="bg-zinc-950 border border-zinc-800 border-l-4 border-l-cyan-400 rounded-xl p-4 mb-6">
           <Text className="text-zinc-200 text-sm leading-relaxed m-0 italic">
             &ldquo;{personalNote.trim()}&rdquo;
           </Text>
         </Section>
       )}
 
-      <Section className="bg-zinc-950 border border-emerald-500/40 rounded-xl p-5 sm:p-6 mb-6 border-l-4 border-l-emerald-500 box-border overflow-hidden">
-        <Text className="text-emerald-400 font-mono text-[11px] font-bold uppercase tracking-widest m-0 mb-2">
-          Recommended Pick • {planTier}
+      <Section className="bg-zinc-950 border border-zinc-800 rounded-xl p-5 mb-6 border-l-4 border-l-emerald-500">
+        <Text className="text-emerald-400 font-mono text-[11px] font-bold uppercase tracking-widest m-0 mb-3">
+          {copy.TIERS_LABEL} · {planTier}
         </Text>
-        <Heading className="text-white text-2xl font-black m-0 mb-1">
-          {recommended.term}-Month Pass — ${recommended.amount}
-        </Heading>
-        <Text className="text-zinc-400 text-xs m-0 mb-5">
-          Takes you to your pass card to review &amp; confirm
-        </Text>
+        {options.map((opt, idx) => (
+          <Text
+            key={opt.term}
+            className={`text-sm text-zinc-200 m-0 ${
+              idx < options.length - 1 ? 'pb-2.5 mb-2.5 border-b border-zinc-800/80' : ''
+            }`}
+          >
+            <strong className="text-white font-bold">
+              {opt.term}
+              {copy.TIERS_TERM_SUFFIX}
+            </strong>
+            <span className="text-zinc-400"> — </span>
+            <span className="text-emerald-400 font-mono font-bold">${opt.amount}</span>
+          </Text>
+        ))}
+        <Text className="text-zinc-400 text-xs mt-3 mb-0">{copy.TIERS_FOOTER_NOTE}</Text>
+      </Section>
+
+      <Section className="mb-7">
         <Button
-          href={recommended.url}
-          className="bg-emerald-500 text-zinc-950 font-black text-xs uppercase tracking-widest px-4 py-4 rounded-xl no-underline block w-full text-center box-border"
+          href={primaryLink}
+          className="bg-emerald-500 text-zinc-950 font-black text-xs uppercase tracking-widest px-4 py-4 rounded-xl no-underline block w-full text-center"
         >
           {copy.CTA_BUTTON} &rarr;
         </Button>
       </Section>
 
-      {alternates.length > 0 && (
-        <Section className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-5 mb-7 box-border">
-          <Text className="text-zinc-400 font-mono text-[11px] uppercase tracking-widest m-0 mb-3">
-            {copy.ALTERNATES_TITLE}
-          </Text>
-          {alternates.map((alt) => (
-            <Text key={alt.term} className="text-sm text-zinc-300 m-0 mb-2">
-              &rarr;{' '}
-              <Link href={alt.url} className="text-cyan-400 font-bold underline">
-                Open {alt.term}-Month Pass (${alt.amount})
-              </Link>
-            </Text>
-          ))}
-        </Section>
-      )}
-
-      <Text className="text-white font-bold text-xs uppercase tracking-wider m-0 mb-3">
+      <Text className="text-white font-bold text-xs uppercase tracking-widest m-0 mb-3">
         {copy.HOW_IT_WORKS_TITLE}
       </Text>
       {copy.RULES.map((rule, idx) => (
-        <Text key={idx} className="text-zinc-400 text-sm leading-relaxed m-0 mb-3 font-light">
-          • {rule}
+        <Text key={idx} className="text-zinc-400 text-sm leading-relaxed m-0 mb-2.5 font-light">
+          <span className="text-emerald-400 font-bold">&bull;</span>&nbsp;&nbsp;{rule}
         </Text>
       ))}
-
-      <Hr className="border-zinc-800/80 my-8" />
-
-      <Text className="text-zinc-400 text-sm m-0 mb-1 font-light">{copy.SIGN_OFF}</Text>
-      <Text className="text-white font-bold text-base m-0">{copy.NAME}</Text>
-      <Text className="text-cyan-400 font-mono text-xs m-0">{copy.TITLE}</Text>
     </BaseEmailLayout>
   );
 }

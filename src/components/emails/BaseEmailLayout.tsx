@@ -90,7 +90,7 @@ export default function BaseEmailLayout({
                   <Hr className="border-zinc-800/80 my-7" />
                   <Text className="text-zinc-400 text-sm m-0 mb-1 font-light">{sig.SIGN_OFF}</Text>
                   <Text className="text-white font-bold text-base m-0">{sig.NAME}</Text>
-                  <Text className="text-cyan-400 font-mono text-xs m-0 mt-0.5">{sig.TITLE}</Text>
+                  <Text className="text-cyan-400 font-mono text-xs m-0 mt-0.5">{sig.SIGNATURE_TITLE}</Text>
                 </>
               )}
             </Section>
