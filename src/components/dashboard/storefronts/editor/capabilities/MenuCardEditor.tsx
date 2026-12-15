@@ -8,6 +8,7 @@ import { EDITOR_WORKSPACE_COPY } from '@/config/dashboard/editor';
 import MenuCardHeader from './menu-card/MenuCardHeader';
 import MenuCardPhotoTile from './menu-card/MenuCardPhotoTile';
 import MenuCardAddons from './menu-card/MenuCardAddons';
+import MenuCardCheckoutLink from './menu-card/MenuCardCheckoutLink';
 import VaultPickerModal from './menu-card/VaultPickerModal';
 
 export default function MenuCardEditor({
@@ -154,11 +155,19 @@ export default function MenuCardEditor({
           </div>
 
           {isMenuMode && (
-            <MenuCardAddons
-              addons={img.addons || []}
-              copy={copy}
-              onChange={(updated) => handleMetaChange('addons', updated)}
-            />
+            <>
+              <MenuCardAddons
+                addons={img.addons || []}
+                copy={copy}
+                onChange={(updated) => handleMetaChange('addons', updated)}
+              />
+              <MenuCardCheckoutLink
+                checkoutUrl={img.checkoutUrl}
+                checkoutLabel={img.checkoutLabel}
+                copy={copy}
+                onChange={(field, val) => handleMetaChange(field, val)}
+              />
+            </>
           )}
 
           <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-800/60">

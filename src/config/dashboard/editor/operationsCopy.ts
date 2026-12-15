@@ -146,6 +146,10 @@ export const SERVICES_TAB_COPY = {
     VAULT_SCANNING: 'Scanning Vault...',
     VAULT_EMPTY: 'No unassigned images found in the vault.',
     VAULT_SELECT_BADGE: 'Select',
+    CHECKOUT_URL_LABEL: 'Direct Checkout Link (Optional)',
+    CHECKOUT_URL_PLACEHOLDER: 'https://square.link/... (Square, Shopify, or Stripe)',
+    CHECKOUT_LABEL_PLACEHOLDER: 'Button text (e.g. Order Now, Ship in VA)',
+    CHECKOUT_URL_HELPER: 'When set, this card swaps "Inquire / Preorder" for a direct buy button.',
   },
 };
 
