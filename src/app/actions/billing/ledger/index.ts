@@ -4,15 +4,13 @@
 import { stripe, verifyBillingAccess } from '../security';
 import { getGlobalInvoices } from '../invoices';
 import { classifyStorefront } from '@/config/dashboard/overview';
-import type { LedgerHealth, LedgerMetrics, MonthlyRevenuePoint } from './types';
+import type { LedgerHealth, LedgerMetrics } from './types';
 import {
   buildMonthlySeries,
   buildStrictLedger,
   buildStripeSubscriptionMaps,
   enrichStorefronts,
 } from './helpers';
-
-export type { LedgerMetrics, LedgerHealth, MonthlyRevenuePoint };
 
 export async function getLedgerSnapshot() {
   try {
@@ -105,23 +103,27 @@ export async function getLedgerSnapshot() {
       }
     });
 
+    const metrics: LedgerMetrics = {
+      gross: totals.gross,
+      net: totals.net,
+      discount: Math.max(0, totals.gross - totals.net),
+      foundation: totals.foundation,
+      pro: totals.pro,
+      activeCount: enrichedStorefronts.length,
+      collectedThisMonth,
+      upcomingThisMonth,
+      cashPassCount: totals.cashPassCount,
+    };
+
+    const healthSummary: LedgerHealth = health;
+
     return {
       success: true as const,
       enrichedStorefronts,
       globalInvoices: strictLedger,
       monthlySeries,
-      metrics: {
-        gross: totals.gross,
-        net: totals.net,
-        discount: Math.max(0, totals.gross - totals.net),
-        foundation: totals.foundation,
-        pro: totals.pro,
-        activeCount: enrichedStorefronts.length,
-        collectedThisMonth,
-        upcomingThisMonth,
-        cashPassCount: totals.cashPassCount,
-      } satisfies LedgerMetrics,
-      health: health satisfies LedgerHealth,
+      metrics,
+      health: healthSummary,
       diagnostics,
       warning: invoiceData.error || null,
     };
