@@ -3,7 +3,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Layers, Loader2 } from 'lucide-react';
-import type { LedgerMetrics, MonthlyRevenuePoint } from '@/app/actions/billing/ledger';
+import type { LedgerMetrics, MonthlyRevenuePoint } from '@/app/actions/billing/ledger/types';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 import { LEDGER_COPY } from '@/config/dashboard/ledger';
 import { formatCompactCurrency } from '@/utils/formatters';

@@ -4,12 +4,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { CreditCard, RefreshCw, Loader2, AlertTriangle, ArrowRight } from 'lucide-react';
-import {
-  getLedgerSnapshot,
-  type LedgerHealth,
-  type LedgerMetrics,
-  type MonthlyRevenuePoint,
-} from '@/app/actions/billing/ledger';
+import { getLedgerSnapshot } from '@/app/actions/billing/ledger';
+import type {
+  LedgerHealth,
+  LedgerMetrics,
+  MonthlyRevenuePoint,
+} from '@/app/actions/billing/ledger/types';
 import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 import { LEDGER_COPY } from '@/config/dashboard/ledger';

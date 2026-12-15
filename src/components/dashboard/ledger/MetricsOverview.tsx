@@ -9,7 +9,7 @@ import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 import { LEDGER_COPY } from '@/config/dashboard/ledger';
 import { formatCurrency } from '@/utils/formatters';
 import { parseDateSafe } from '@/utils/dateHelpers';
-import type { LedgerMetrics } from '@/app/actions/billing/ledger';
+import type { LedgerMetrics } from '@/app/actions/billing/ledger/types';
 
 interface MetricsOverviewProps {
   metrics: LedgerMetrics;
