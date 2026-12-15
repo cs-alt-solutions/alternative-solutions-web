@@ -20,6 +20,9 @@ export const SERVICES_TAB_COPY = {
   },
   FLOW_ACCORDION: 'Content Flow Architecture',
   FLOW_HELPER: 'Select how your offerings and gallery items render on the live storefront.',
+  HUB_MODE_BADGE: 'Department Hub Active',
+  HUB_MODE_HELPER:
+    'Structure is set to Department Hub in the top bar. Switch back to Standard Core to use single-page content flows.',
   ADDONS_HEADING: 'Flexible Upgrades (Quick Add-ons)',
   ADD_ADDON_BTN: 'Add-on',
   EMPTY_ADDONS: 'No quick add-ons defined.',
@@ -38,15 +41,18 @@ export const SERVICES_TAB_COPY = {
   EMPTY_MENU_CARDS: 'No menu cards added yet. Click above to create one.',
   COVER_PHOTO_LABEL: 'Category / Package Cover Photo',
   UPLOAD_COVER_BTN: 'Upload Cover',
-  OPTIONS_HELPER: 'Optional choices shown inside the Quick Inquiry form when a visitor inquires about this item.',
+  OPTIONS_HELPER:
+    'Optional choices shown inside the Quick Inquiry form when a visitor inquires about this item.',
   ADDON_SELECT_MODES: {
     SINGLE: 'Pick One',
     MULTIPLE: 'Select Any',
   },
   TIMEFRAME_TOGGLE_LABEL: 'Ask for Preferred Timeframe',
-  TIMEFRAME_TOGGLE_HELPER: 'Adds soft "Preferred Date / Timeframe" & "Backup Window" fields to the inquiry form (request only, not a confirmed booking).',
+  TIMEFRAME_TOGGLE_HELPER:
+    'Adds soft "Preferred Date / Timeframe" & "Backup Window" fields to the inquiry form (request only, not a confirmed booking).',
   TIMEFRAME_MODE_LABEL: 'Preferred Timing Selector',
-  TIMEFRAME_MODE_HELPER: 'Choose whether visitors see quick flexible timing chips, flexible chips + a specific date calendar, or no timing field at all.',
+  TIMEFRAME_MODE_HELPER:
+    'Choose whether visitors see quick flexible timing chips, flexible chips + a specific date calendar, or no timing field at all.',
   TIMEFRAME_MODES: {
     OFF: 'Off',
     FLEXIBLE: 'Flexible',
@@ -109,7 +115,8 @@ export const LOGISTICS_TAB_COPY = {
   },
   FAQ_SECTION: {
     HEADING: 'Frequently Asked Questions',
-    HELPER: 'Tag FAQs as Storewide to show them on the main page above your bottom CTA, or tie them to a specific package/department.',
+    HELPER:
+      'Tag FAQs as Storewide to show them on the main page above your bottom CTA, or tie them to a specific package/department.',
     ADD_BTN: 'Add FAQ',
     EMPTY_STATE: 'No FAQs defined yet.',
     UNTITLED_QUESTION: 'Untitled Question',
@@ -129,7 +136,8 @@ export const LOGISTICS_TAB_COPY = {
   },
   HEADING: 'Logistics & Operational Terms',
   ADD_RULE_BTN: 'Add Rule',
-  HELPER_TEXT: 'Configure universal terms like preorder lead times, travel radii, deposit policies, and allergy disclaimers. Attach multiple rate tiers inside any rule.',
+  HELPER_TEXT:
+    'Configure universal terms like preorder lead times, travel radii, deposit policies, and allergy disclaimers. Attach multiple rate tiers inside any rule.',
   EMPTY_STATE: 'No rules or policies defined.',
   DELETE_RULE_TITLE: 'Delete Entire Rule',
   RULE_TITLE_LABEL: 'Rule Title',

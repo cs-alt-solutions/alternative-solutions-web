@@ -31,9 +31,9 @@ export default function CapabilitiesTab({
 
   const copy = EDITOR_WORKSPACE_COPY.SERVICES_TAB;
   const contentCopy = EDITOR_WORKSPACE_COPY.CONTENT_TAB;
-  const isHub = formData?.engine_mode === 'hub' || formData?.content_layout === 'hub';
+  const isHub = formData?.engine_mode === 'hub';
   const blueprint = getActiveBlueprint(formData?.industry_tag, isHub ? 'hub' : formData?.engine_mode);
-  const isMenuLayout = formData?.content_layout === 'menu';
+  const isMenuLayout = !isHub && formData?.content_layout === 'menu';
   const isCulinary = formData?.industry_tag === 'Culinary';
   const effectiveSubTab = isHub ? 'primary' : activeSubTab;
 
@@ -129,7 +129,6 @@ export default function CapabilitiesTab({
       : -1;
   const focusedCap = focusedPkgPos >= 0 ? packages[focusedPkgPos] : null;
 
-  // LEVEL 2: DRILL-IN FOCUS VIEW
   if (focusedCap) {
     return (
       <div className="animate-in fade-in slide-in-from-right-2 duration-200 pb-12 pt-2">
@@ -151,10 +150,9 @@ export default function CapabilitiesTab({
     );
   }
 
-  // LEVEL 1: VISUAL DIRECTORY LIST VIEW
   return (
     <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12 pt-3">
-      {!isClientPortal && (
+      {!isClientPortal && !isHub && (
         <div className="space-y-2 pb-3 border-b border-zinc-800/70">
           <div className="flex items-center gap-1.5 text-emerald-400">
             <Layers size={11} />
@@ -166,7 +164,18 @@ export default function CapabilitiesTab({
         </div>
       )}
 
-      {/* SECTION HEADINGS (Shown directly alongside the content they label) */}
+      {!isClientPortal && isHub && (
+        <div className="p-2.5 rounded-lg bg-indigo-500/5 border border-indigo-500/20 space-y-1">
+          <div className="flex items-center gap-1.5 text-indigo-300">
+            <Layers size={11} />
+            <span className="text-[9px] font-black uppercase tracking-widest">
+              {copy.HUB_MODE_BADGE}
+            </span>
+          </div>
+          <p className="text-[11px] text-zinc-400 leading-relaxed">{copy.HUB_MODE_HELPER}</p>
+        </div>
+      )}
+
       {!isHub && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-3 border-b border-zinc-800/70">
           <div className="space-y-1">
