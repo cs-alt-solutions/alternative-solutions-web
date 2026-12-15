@@ -4,8 +4,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { CreditCard, RefreshCw, Loader2, AlertTriangle, ArrowRight } from 'lucide-react';
-import { getLedgerSnapshot } from '@/app/actions/billing';
-import type { LedgerHealth, LedgerMetrics, MonthlyRevenuePoint } from '@/app/actions/billing/ledger';
+import {
+  getLedgerSnapshot,
+  type LedgerHealth,
+  type LedgerMetrics,
+  type MonthlyRevenuePoint,
+} from '@/app/actions/billing/ledger';
 import { ROUTES } from '@/utils/glossary';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
 import { LEDGER_COPY } from '@/config/dashboard/ledger';
@@ -49,32 +53,62 @@ export default function SubscriptionsTab() {
 
   const copy = LEDGER_COPY;
 
-  const applySnapshot = useCallback((res: Awaited<ReturnType<typeof getLedgerSnapshot>>) => {
-    if (res.success) {
-      setEnrichedStorefronts(res.enrichedStorefronts);
-      setGlobalInvoices(res.globalInvoices);
-      setMonthlySeries(res.monthlySeries);
-      setMetrics(res.metrics);
-      setHealth(res.health);
-      setDiagnostics(res.diagnostics);
-      if (res.warning) setSyncError(res.warning);
-    } else {
-      setSyncError(res.error);
-    }
-    setIsLoading(false);
-  }, []);
+  const applySnapshot = useCallback(
+    (res: Awaited<ReturnType<typeof getLedgerSnapshot>> | undefined) => {
+      if (!res) {
+        setSyncError(copy.HEADER.SYNC_ERROR_TITLE);
+        return;
+      }
+      if (res.success) {
+        setEnrichedStorefronts(res.enrichedStorefronts);
+        setGlobalInvoices(res.globalInvoices);
+        setMonthlySeries(res.monthlySeries);
+        setMetrics(res.metrics);
+        setHealth(res.health);
+        setDiagnostics(res.diagnostics);
+        if (res.warning) setSyncError(res.warning);
+      } else {
+        setSyncError(res.error);
+      }
+    },
+    [copy.HEADER.SYNC_ERROR_TITLE]
+  );
 
   const loadSnapshot = useCallback(async () => {
     setIsLoading(true);
     setSyncError(null);
-    applySnapshot(await getLedgerSnapshot());
-  }, [applySnapshot]);
+    try {
+      const res = await getLedgerSnapshot();
+      applySnapshot(res);
+    } catch (err: unknown) {
+      console.error('LEDGER FETCH ERROR:', err);
+      setSyncError(err instanceof Error && err.message ? err.message : copy.HEADER.SYNC_ERROR_TITLE);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [applySnapshot, copy.HEADER.SYNC_ERROR_TITLE]);
 
   useEffect(() => {
     let active = true;
-    getLedgerSnapshot().then((res) => { if (active) applySnapshot(res); });
-    return () => { active = false; };
-  }, [applySnapshot]);
+    setIsLoading(true);
+    setSyncError(null);
+    getLedgerSnapshot()
+      .then((res) => {
+        if (active) applySnapshot(res);
+      })
+      .catch((err: unknown) => {
+        console.error('LEDGER FETCH ERROR:', err);
+        if (active) {
+          setSyncError(err instanceof Error && err.message ? err.message : copy.HEADER.SYNC_ERROR_TITLE);
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [applySnapshot, copy.HEADER.SYNC_ERROR_TITLE]);
 
   const pastDueStores = enrichedStorefronts.filter((s) => s.isPastDue);
 
@@ -92,11 +126,13 @@ export default function SubscriptionsTab() {
         <div className="flex items-center gap-2 flex-wrap">
           {!isLoading && (
             <>
-              <span className={`${DASHBOARD_UI.CONTROL.BADGE} font-bold ${
-                diagnostics.env === 'LIVE MODE'
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                  : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-              }`}>
+              <span
+                className={`${DASHBOARD_UI.CONTROL.BADGE} font-bold ${
+                  diagnostics.env === 'LIVE MODE'
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                    : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                }`}
+              >
                 {diagnostics.env}
               </span>
               <span className={`${DASHBOARD_UI.CONTROL.BADGE} bg-zinc-900 text-zinc-400 border-zinc-800 hidden sm:inline-block`}>
