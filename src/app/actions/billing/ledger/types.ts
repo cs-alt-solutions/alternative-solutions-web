@@ -25,12 +25,15 @@ export interface MonthlyRevenuePoint {
   label: string;
   shortLabel: string;
   cleared: number;
+  cashPassCleared: number;
   expected: number;
   remaining: number;
   atRisk: number;
   invoiceCount: number;
   stdCount: number;
   proCount: number;
+  cashPassCount: number;
+  promoCount: number;
   isCurrent: boolean;
 }
 

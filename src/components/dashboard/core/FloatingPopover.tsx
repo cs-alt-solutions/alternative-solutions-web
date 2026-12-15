@@ -79,7 +79,7 @@ export default function FloatingPopover({
           ? { top: coords.top, right: coords.right, visibility: 'visible' }
           : { top: -9999, right: -9999, visibility: 'hidden' }
       }
-      className={`fixed z-[100] ${widthClass} bg-[#09090b] opacity-100 border border-zinc-700 rounded-xl shadow-[0_14px_45px_rgba(0,0,0,0.98)] p-1.5 text-left space-y-1`}
+      className={`fixed z-100 ${widthClass} bg-bg-app opacity-100 border border-zinc-700 rounded-xl shadow-[0_14px_45px_rgba(0,0,0,0.98)] p-1.5 text-left space-y-1`}
     >
       {children}
     </div>,

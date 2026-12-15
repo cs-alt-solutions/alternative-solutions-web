@@ -1,17 +1,7 @@
 /* src/app/actions/billing/ledger/helpers.ts */
 import { classifyStorefront } from '@/config/dashboard/overview';
+import { isDateExpired } from '@/utils/dateHelpers';
 import type { LiveSubSnapshot, MonthlyRevenuePoint } from './types';
-
-export function isDateExpired(dateStr?: string | null): boolean {
-  if (!dateStr) return false;
-  const parts = dateStr.split('T')[0].split('-').map(Number);
-  const target =
-    parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(dateStr);
-  if (Number.isNaN(target.getTime())) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return target.getTime() < today.getTime();
-}
 
 export function buildStripeSubscriptionMaps(subs: any[] | undefined) {
   const subById = new Map<string, LiveSubSnapshot>();
@@ -119,12 +109,15 @@ export function buildMonthlySeries(strictLedger: any[]) {
       label: d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
       shortLabel: d.toLocaleDateString('en-US', { month: 'short' }),
       cleared: 0,
+      cashPassCleared: 0,
       expected: 0,
       remaining: 0,
       atRisk: 0,
       invoiceCount: 0,
       stdCount: 0,
       proCount: 0,
+      cashPassCount: 0,
+      promoCount: 0,
       isCurrent: i === 0,
     });
   }
@@ -138,12 +131,15 @@ export function buildMonthlySeries(strictLedger: any[]) {
     const rawDate = inv.createdAt || inv.date;
     if (!rawDate) return;
     const invDate = new Date(rawDate);
-    if (isNaN(invDate.getTime())) return;
+    if (Number.isNaN(invDate.getTime())) return;
 
     const paidAmt = Number(inv.amountPaid ?? inv.amount ?? 0);
+    const subtotalAmt = Number(inv.subtotal ?? paidAmt);
+    const isCashPass = inv.paymentSource === 'CASH_PASS';
+
     if (invDate.getMonth() === currentMonth && invDate.getFullYear() === currentYear) {
       collectedThisMonth += paidAmt;
-      if (inv.paymentSource === 'STRIPE') stripeCollectedThisMonth += paidAmt;
+      if (!isCashPass) stripeCollectedThisMonth += paidAmt;
     }
 
     const key = `${invDate.getFullYear()}-${String(invDate.getMonth() + 1).padStart(2, '0')}`;
@@ -151,9 +147,16 @@ export function buildMonthlySeries(strictLedger: any[]) {
     if (bucket) {
       bucket.cleared += paidAmt;
       bucket.invoiceCount += 1;
-      const line = String(inv.lineItem || '').toLowerCase();
-      if (line.includes('pro') || line.includes('professional')) bucket.proCount += 1;
-      else bucket.stdCount += 1;
+      if (!isCashPass && paidAmt < subtotalAmt) bucket.promoCount += 1;
+
+      if (isCashPass) {
+        bucket.cashPassCount += 1;
+        bucket.cashPassCleared += paidAmt;
+      } else {
+        const line = String(inv.lineItem || '').toLowerCase();
+        if (line.includes('pro') || line.includes('professional')) bucket.proCount += 1;
+        else bucket.stdCount += 1;
+      }
     }
   });
 
@@ -201,7 +204,6 @@ export function enrichStorefronts(
     const stripeLiveActive = Boolean(!isCashPass && liveSub && ['active', 'trialing'].includes(liveSub.status));
     const stripeLivePastDue = Boolean(!isCashPass && liveSub && ['past_due', 'unpaid'].includes(liveSub.status));
 
-    // Self-heal stale DB payment-issue status if Stripe confirms subscription is active
     let effectiveStatus = store.status;
     if (!isCashPass && dbFlaggedPastDue && stripeLiveActive) {
       dbStatusSyncs.push({ id: store.id, status: 'ACTIVE' });
