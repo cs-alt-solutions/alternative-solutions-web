@@ -51,6 +51,9 @@ export const BROADCAST_PAGE_COPY = {
     SENDING_BTN: 'Sending...',
     SENT_PREFIX: 'Sent to',
     SUBJECT_LABEL: 'Subject:',
+    PREVIEW_AS_LABEL: 'Preview As:',
+    GROUP_FAKE_PERSONAS: 'Test Personas',
+    GROUP_LIVE_STOREFRONTS: 'Your Storefronts',
     LOADING_TEXT: 'Compiling email template...',
     ERROR_FALLBACK: 'Unable to render email preview.',
     PREV_TEMPLATE_TITLE: 'Previous template',
@@ -72,7 +75,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Auto-receipt sent to a founder after submitting the storefront intake form.',
     category: 'intake',
     audience: 'Client',
-    subject: 'Application Received — Division Bakery & Co.',
+    subject: 'Application Received — {businessName}',
   },
   {
     id: 'admin-intake',
@@ -80,7 +83,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Internal alert pinging you with a new applicant’s details and socials.',
     category: 'intake',
     audience: 'Admin',
-    subject: 'New Application: Division Bakery & Co.',
+    subject: 'New Application: {businessName}',
   },
   {
     id: 'magic-link',
@@ -96,7 +99,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Welcome invite unlocking a client’s dedicated portal workspace.',
     category: 'access',
     audience: 'Client',
-    subject: 'Access Granted: Secure Workspace',
+    subject: 'Access Granted: {businessName} Workspace',
   },
   {
     id: 'staging-review',
@@ -104,7 +107,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Sends the live preview link and 3-step audit widget instructions.',
     category: 'review',
     audience: 'Client',
-    subject: 'Build Progress: Review Your Storefront — Division Bakery & Co.',
+    subject: 'Build Progress: Review Your Storefront — {businessName}',
   },
   {
     id: 'staging-receipt-approved',
@@ -112,7 +115,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Client confirmation when all 4 staging checkpoints are approved as-is.',
     category: 'review',
     audience: 'Client',
-    subject: 'Review Approved & Locked — Division Bakery & Co.',
+    subject: 'Review Approved & Locked — {businessName}',
   },
   {
     id: 'staging-receipt-changes',
@@ -120,7 +123,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Admin alert logging specific section revision notes from the audit widget.',
     category: 'review',
     audience: 'Admin',
-    subject: '[ALERT] Changes Logged — Division Bakery & Co.',
+    subject: '[ALERT] Changes Logged — {businessName}',
   },
   {
     id: 'subscription-activation',
@@ -128,7 +131,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Final green-light email with the Stripe hosting activation link.',
     category: 'review',
     audience: 'Client',
-    subject: 'Action Required: Activate Your Storefront',
+    subject: 'Action Required: Activate {businessName}',
   },
   {
     id: 'cash-pass-offer',
@@ -136,7 +139,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Recommended no-auto-pay pass pick plus alternate term links.',
     category: 'cash_pass',
     audience: 'Client',
-    subject: 'Your Cash Pass Options — Division Bakery & Co.',
+    subject: 'Your Cash Pass Options — {businessName}',
   },
   {
     id: 'cash-pass-receipt',
@@ -144,7 +147,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Confirmation logged once a cash/Venmo/Zelle pass payment is received.',
     category: 'cash_pass',
     audience: 'Client',
-    subject: 'Cash Pass Receipt — Division Bakery & Co.',
+    subject: 'Cash Pass Receipt — {businessName}',
   },
   {
     id: 'cash-pass-reminder-meetup',
@@ -152,7 +155,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: 'Friendly nudge before the 7-day cash handoff window wraps up.',
     category: 'cash_pass',
     audience: 'Client',
-    subject: 'Quick Check-In: Cash Handoff — Division Bakery & Co.',
+    subject: 'Quick Check-In: Cash Handoff — {businessName}',
   },
   {
     id: 'cash-pass-reminder-renewal',
@@ -160,7 +163,7 @@ export const EMAIL_PREVIEW_TEMPLATES: EmailPreviewMeta[] = [
     description: '14-day heads-up before a prepaid Cash Pass expires (with 7-day grace).',
     category: 'cash_pass',
     audience: 'Client',
-    subject: 'Heads-Up: Cash Pass Renewal — Division Bakery & Co.',
+    subject: 'Heads-Up: Cash Pass Renewal — {businessName}',
   },
   {
     id: 'follow-up',

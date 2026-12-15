@@ -17,54 +17,66 @@ import {
   EmailPreviewId,
   EmailPreviewMeta,
 } from '@/config/dashboard/broadcast';
+import {
+  EmailPreviewPersona,
+  FAKE_PREVIEW_PERSONAS,
+  formatPreviewSubject,
+} from '@/config/dashboard/broadcastPersonas';
 
 export interface BuiltEmailPreview {
   meta: EmailPreviewMeta;
+  subject: string;
   element: React.ReactElement;
 }
 
 const SAMPLE_PORTAL_URL = 'https://alternativesolutions.io/login';
 const SAMPLE_CHECKOUT_URL = 'https://alternativesolutions.io/checkout/preview';
 
-export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null {
+export function buildEmailPreview(
+  id: EmailPreviewId,
+  persona: EmailPreviewPersona = FAKE_PREVIEW_PERSONAS[0]
+): BuiltEmailPreview | null {
   const meta = EMAIL_PREVIEW_TEMPLATES.find((t) => t.id === id);
   if (!meta) return null;
+
+  const firstName = persona.clientName.trim().split(/\s+/)[0] || 'Founder';
+  const subject = formatPreviewSubject(meta.subject, persona.businessName);
 
   switch (id) {
     case 'storefront-confirmation':
       return {
         meta,
+        subject,
         element: (
-          <StorefrontConfirmationEmail name="Bethany" projectName="Division Bakery & Co." />
+          <StorefrontConfirmationEmail name={firstName} projectName={persona.businessName} />
         ),
       };
 
     case 'admin-intake':
       return {
         meta,
+        subject,
         element: (
           <AdminIntakeEmail
-            name="Bethany Carter"
-            email="bethany@divisionbakery.com"
-            businessName="Division Bakery & Co."
-            socials="@divisionbakeryva · facebook.com/divisionbakery"
+            name={persona.clientName}
+            email={persona.email}
+            businessName={persona.businessName}
+            socials={persona.socials}
           />
         ),
       };
 
     case 'magic-link':
-      return {
-        meta,
-        element: <MagicLinkEmail magicLink={SAMPLE_PORTAL_URL} />,
-      };
+      return { meta, subject, element: <MagicLinkEmail magicLink={SAMPLE_PORTAL_URL} /> };
 
     case 'portal-invite':
       return {
         meta,
+        subject,
         element: (
           <PortalInviteEmail
-            clientName="Bethany"
-            workspaceName="Division Bakery & Co."
+            clientName={firstName}
+            workspaceName={persona.businessName}
             magicLink={SAMPLE_PORTAL_URL}
             role="Client Owner"
           />
@@ -74,11 +86,12 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'staging-review':
       return {
         meta,
+        subject,
         element: (
           <StagingReviewEmail
-            clientName="Bethany"
-            businessName="Division Bakery & Co."
-            previewUrl="https://storefronts.alternativesolutions.io/division-bakery?mode=audit"
+            clientName={firstName}
+            businessName={persona.businessName}
+            previewUrl={`https://storefronts.alternativesolutions.io/${persona.slug}?mode=audit`}
             storefrontId="preview-id"
           />
         ),
@@ -87,11 +100,12 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'staging-receipt-approved':
       return {
         meta,
+        subject,
         element: (
           <StagingAuditReceiptEmail
-            name="Bethany"
-            businessName="Division Bakery & Co."
-            clientEmail="bethany@divisionbakery.com"
+            name={firstName}
+            businessName={persona.businessName}
+            clientEmail={persona.email}
             status="APPROVED"
             completedSteps={[0, 1, 2, 3]}
             sectionNotes={{}}
@@ -103,16 +117,17 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'staging-receipt-changes':
       return {
         meta,
+        subject,
         element: (
           <StagingAuditReceiptEmail
-            name="Bethany"
-            businessName="Division Bakery & Co."
-            clientEmail="bethany@divisionbakery.com"
+            name={firstName}
+            businessName={persona.businessName}
+            clientEmail={persona.email}
             status="CHANGES_REQUESTED"
             completedSteps={[0, 1, 2, 3]}
             sectionNotes={{
               0: 'Can we brighten the hero photo slightly?',
-              2: 'Move Honey Oatmeal Loaf to the top of Sourdough & Breads.',
+              2: 'Move our signature offering to the top of the list.',
             }}
             recipientType="admin"
           />
@@ -122,10 +137,11 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'subscription-activation':
       return {
         meta,
+        subject,
         element: (
           <SubscriptionActivationEmail
-            clientName="Bethany"
-            projectName="Division Bakery & Co."
+            clientName={firstName}
+            projectName={persona.businessName}
             checkoutUrl={SAMPLE_CHECKOUT_URL}
             planName="Foundation Plan"
             price="$5.00/mo"
@@ -136,13 +152,14 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'cash-pass-offer':
       return {
         meta,
+        subject,
         element: (
           <CashPassOfferEmail
-            clientName="Bethany"
-            projectName="Division Bakery & Co."
+            clientName={firstName}
+            projectName={persona.businessName}
             planTier="Standard"
             recommendedTerm={6}
-            personalNote="Great chatting at the market! Pick whichever pass feels easiest."
+            personalNote="Great chatting earlier! Pick whichever pass length feels easiest."
             options={[
               { term: 3, amount: 15, url: `${SAMPLE_PORTAL_URL}?term=3` },
               { term: 6, amount: 30, url: `${SAMPLE_PORTAL_URL}?term=6` },
@@ -155,10 +172,11 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'cash-pass-receipt':
       return {
         meta,
+        subject,
         element: (
           <CashPassReceiptEmail
-            clientName="Bethany"
-            projectName="Division Bakery & Co."
+            clientName={firstName}
+            projectName={persona.businessName}
             planTier="Standard"
             termMonths={6}
             amountPaid={30}
@@ -172,11 +190,12 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'cash-pass-reminder-meetup':
       return {
         meta,
+        subject,
         element: (
           <CashPassReminderEmail
             mode="MEETUP"
-            clientName="Bethany"
-            projectName="Division Bakery & Co."
+            clientName={firstName}
+            projectName={persona.businessName}
             planTier="Standard"
             termMonths={6}
             amountDue={30}
@@ -189,11 +208,12 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'cash-pass-reminder-renewal':
       return {
         meta,
+        subject,
         element: (
           <CashPassReminderEmail
             mode="RENEWAL"
-            clientName="Bethany"
-            projectName="Division Bakery & Co."
+            clientName={firstName}
+            projectName={persona.businessName}
             planTier="Standard"
             termMonths={6}
             amountDue={30}
@@ -206,9 +226,10 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'follow-up':
       return {
         meta,
+        subject,
         element: (
           <FollowUpEmail
-            clientName="Bethany"
+            clientName={firstName}
             checkoutUrl={SAMPLE_CHECKOUT_URL}
             cancelUrl={`${SAMPLE_PORTAL_URL}?archive=preview`}
           />
@@ -218,7 +239,8 @@ export function buildEmailPreview(id: EmailPreviewId): BuiltEmailPreview | null 
     case 'asset-reminder':
       return {
         meta,
-        element: <AssetReminderEmail clientName="Bethany" vaultUrl={SAMPLE_PORTAL_URL} />,
+        subject,
+        element: <AssetReminderEmail clientName={firstName} vaultUrl={SAMPLE_PORTAL_URL} />,
       };
 
     default:

@@ -5,11 +5,15 @@ import { render } from '@react-email/components';
 import { Resend } from 'resend';
 import { createClient } from '@/utils/supabase/server';
 import { EmailPreviewId } from '@/config/dashboard/broadcast';
+import { EmailPreviewPersona, FAKE_PREVIEW_PERSONAS } from '@/config/dashboard/broadcastPersonas';
 import { buildEmailPreview } from '@/lib/emailPreviewRegistry';
 
 const SENDER_IDENTITY = 'Courtney | Alternative Solutions <hello@alternativesolutions.io>';
 
-export async function renderEmailPreviewHtml(templateId: EmailPreviewId) {
+export async function renderEmailPreviewHtml(
+  templateId: EmailPreviewId,
+  persona: EmailPreviewPersona = FAKE_PREVIEW_PERSONAS[0]
+) {
   try {
     const supabase = await createClient();
     const {
@@ -17,18 +21,22 @@ export async function renderEmailPreviewHtml(templateId: EmailPreviewId) {
     } = await supabase.auth.getUser();
     if (!user) return { success: false, error: 'Unauthorized session.' };
 
-    const built = buildEmailPreview(templateId);
+    const built = buildEmailPreview(templateId, persona);
     if (!built) return { success: false, error: 'Template not found.' };
 
     const html = await render(built.element);
-    return { success: true, html, subject: built.meta.subject };
+    return { success: true, html, subject: built.subject };
   } catch (err: any) {
     console.error('Email preview render failed:', err);
     return { success: false, error: err?.message || 'Failed to render email preview.' };
   }
 }
 
-export async function sendTestPreviewEmail(templateId: EmailPreviewId, targetEmail?: string) {
+export async function sendTestPreviewEmail(
+  templateId: EmailPreviewId,
+  targetEmail?: string,
+  persona: EmailPreviewPersona = FAKE_PREVIEW_PERSONAS[0]
+) {
   try {
     const supabase = await createClient();
     const {
@@ -36,7 +44,7 @@ export async function sendTestPreviewEmail(templateId: EmailPreviewId, targetEma
     } = await supabase.auth.getUser();
     if (!user) return { success: false, error: 'Unauthorized session.' };
 
-    const built = buildEmailPreview(templateId);
+    const built = buildEmailPreview(templateId, persona);
     if (!built) return { success: false, error: 'Template not found.' };
 
     const apiKey = process.env.RESEND_API_KEY;
@@ -52,7 +60,7 @@ export async function sendTestPreviewEmail(templateId: EmailPreviewId, targetEma
     const { error } = await resend.emails.send({
       from: SENDER_IDENTITY,
       to: recipient,
-      subject: `[PREVIEW] ${built.meta.subject}`,
+      subject: `[PREVIEW] ${built.subject}`,
       react: built.element,
     });
 
