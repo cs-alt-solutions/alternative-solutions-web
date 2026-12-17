@@ -32,10 +32,12 @@ export async function getAuthenticatedUser() {
     throw new Error('Unauthorized: Active session required.');
   }
 
+  const email = user.email;
+
   return {
     supabase,
-    user,
-    isAdmin: isAdminEmail(user.email),
+    user: { ...user, email },
+    isAdmin: isAdminEmail(email),
   };
 }
 

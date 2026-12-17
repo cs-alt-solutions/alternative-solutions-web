@@ -27,7 +27,11 @@ export default async function ClientDashboardHome({
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isAdmin = isAdminEmail(user?.email);
+  if (!user?.email) {
+    redirect('/login');
+  }
+
+  const isAdmin = isAdminEmail(user.email);
 
   const { data: store } = await supabase
     .from('storefronts')
@@ -39,7 +43,15 @@ export default async function ClientDashboardHome({
     redirect(ROUTES.PORTAL.ROOT);
   }
 
-  let currentStatus = store.status;
+  // Enforce strict server-side workspace ownership
+  const ownsStore =
+    store.contact_email?.trim().toLowerCase() === user.email.trim().toLowerCase();
+
+  if (!isAdmin && !ownsStore) {
+    redirect(ROUTES.PORTAL.ROOT);
+  }
+
+  const currentStatus = store.status;
 
   // Verify Stripe Checkout Session server-side before auto-promoting from ONBOARDING
   const rawSessionId = resolvedSearchParams?.session_id;
@@ -51,13 +63,24 @@ export default async function ClientDashboardHome({
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
       const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-      const isPaid = session.payment_status === 'paid' || session.status === 'complete';
-      const metaStoreId = session.metadata?.storefront_id || session.metadata?.storefrontId || session.metadata?.clientId;
-      const matchesStore =
-        (metaStoreId && metaStoreId === clientId) ||
-        (session.customer_details?.email &&
-          store.contact_email &&
-          session.customer_details.email.toLowerCase() === store.contact_email.toLowerCase());
+      const isPaid =
+        session.payment_status === 'paid' ||
+        session.payment_status === 'no_payment_required';
+
+      const metaStoreId =
+        session.client_reference_id ||
+        session.metadata?.storefront_id ||
+        session.metadata?.storefrontId ||
+        session.metadata?.clientId;
+
+      const matchesStore = metaStoreId
+        ? metaStoreId === clientId
+        : Boolean(
+            session.customer_details?.email &&
+              store.contact_email &&
+              session.customer_details.email.trim().toLowerCase() ===
+                store.contact_email.trim().toLowerCase()
+          );
 
       if (isPaid && matchesStore) {
         const supabaseAdmin = createAdminClient(
@@ -71,6 +94,8 @@ export default async function ClientDashboardHome({
             status: 'PENDING_BUILD',
             stripe_customer_id:
               typeof session.customer === 'string' ? session.customer : undefined,
+            stripe_subscription_id:
+              typeof session.subscription === 'string' ? session.subscription : undefined,
           })
           .eq('id', clientId);
 
