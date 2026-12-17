@@ -2,12 +2,13 @@
 'use client';
 
 import React from 'react';
-import { Plus, Briefcase, Utensils, Sparkles } from 'lucide-react';
+import { Plus, Send, Briefcase, Utensils, Sparkles } from 'lucide-react';
 import { EDITOR_WORKSPACE_COPY, IndustryBlueprint } from '@/config/dashboard/editor';
 
 interface CapabilitiesToolbarProps {
   isHub: boolean;
   isCulinary: boolean;
+  isClientPortal?: boolean;
   effectiveSubTab: 'primary' | 'addons';
   packagesCount: number;
   addonsCount: number;
@@ -20,6 +21,7 @@ interface CapabilitiesToolbarProps {
 export default function CapabilitiesToolbar({
   isHub,
   isCulinary,
+  isClientPortal = false,
   effectiveSubTab,
   packagesCount,
   addonsCount,
@@ -29,6 +31,8 @@ export default function CapabilitiesToolbar({
   onAddAddon,
 }: CapabilitiesToolbarProps) {
   const copy = EDITOR_WORKSPACE_COPY.SERVICES_TAB;
+  const ActionIcon = isClientPortal ? Send : Plus;
+  const actionLabel = isClientPortal ? 'Request New' : copy.DIRECTORY.ADD_BTN;
 
   if (isHub) {
     return (
@@ -47,10 +51,10 @@ export default function CapabilitiesToolbar({
           type="button"
           onClick={onAddPrimary}
           className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer px-3 py-1.5 rounded-lg border shrink-0 text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 border-cyan-500/25 hover:bg-cyan-500/20"
-          title={blueprint.addPrimaryBtn}
+          title={isClientPortal ? 'Request a new department' : blueprint.addPrimaryBtn}
         >
-          <Plus className="w-3.5 h-3.5" />
-          <span>{copy.DIRECTORY.ADD_BTN}</span>
+          <ActionIcon className="w-3.5 h-3.5" />
+          <span>{actionLabel}</span>
         </button>
       </div>
     );
@@ -70,7 +74,11 @@ export default function CapabilitiesToolbar({
               : 'text-zinc-500 hover:text-zinc-300 border border-transparent'
           }`}
         >
-          {isCulinary ? <Utensils className="w-3 h-3 shrink-0" /> : <Briefcase className="w-3 h-3 shrink-0" />}
+          {isCulinary ? (
+            <Utensils className="w-3 h-3 shrink-0" />
+          ) : (
+            <Briefcase className="w-3 h-3 shrink-0" />
+          )}
           <span className="truncate">{blueprint.primaryToggleLabel}</span>
           <span className="font-mono text-[9px] opacity-75">({packagesCount})</span>
         </button>
@@ -98,10 +106,16 @@ export default function CapabilitiesToolbar({
             ? 'text-fuchsia-400 hover:text-fuchsia-300 bg-fuchsia-500/10 border-fuchsia-500/25 hover:bg-fuchsia-500/20'
             : 'text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 border-cyan-500/25 hover:bg-cyan-500/20'
         }`}
-        title={effectiveSubTab === 'primary' ? blueprint.addPrimaryBtn : copy.ADD_ADDON_BTN}
+        title={
+          isClientPortal
+            ? 'Submit a request for a new addition'
+            : effectiveSubTab === 'primary'
+              ? blueprint.addPrimaryBtn
+              : copy.ADD_ADDON_BTN
+        }
       >
-        <Plus className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">{copy.DIRECTORY.ADD_BTN}</span>
+        <ActionIcon className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">{actionLabel}</span>
       </button>
     </div>
   );

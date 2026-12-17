@@ -16,6 +16,7 @@ export interface ShowcaseStorefront {
   hero_layout?: string | null;
   theme_style?: string | null;
   brand_logo?: string | null;
+  logo_url?: string | null;
   brand_color?: string | null;
   secondary_brand_color?: string | null;
   custom_domain?: string | null;
@@ -71,7 +72,6 @@ export default function PrototypeGrid({ prototypes }: { prototypes: ShowcaseStor
 
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col gap-12 px-6">
-      
       {/* TOP INDUSTRY FILTER BAR */}
       <div className="w-full border-y border-white/10 py-3">
         <div className="flex items-center justify-start md:justify-center gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] px-1">

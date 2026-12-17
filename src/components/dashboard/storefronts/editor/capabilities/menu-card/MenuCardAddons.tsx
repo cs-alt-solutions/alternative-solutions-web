@@ -12,11 +12,20 @@ interface Addon {
 interface MenuCardAddonsProps {
   addons: Addon[];
   copy: any;
+  isClientPortal?: boolean;
   onChange: (updated: Addon[]) => void;
 }
 
-export default function MenuCardAddons({ addons, copy, onChange }: MenuCardAddonsProps) {
-  const handleAdd = () => onChange([...addons, { name: '', price: '' }]);
+export default function MenuCardAddons({
+  addons,
+  copy,
+  isClientPortal = false,
+  onChange,
+}: MenuCardAddonsProps) {
+  const handleAdd = () => {
+    if (isClientPortal) return;
+    onChange([...addons, { name: '', price: '' }]);
+  };
 
   const handleUpdate = (idx: number, field: keyof Addon, value: string) => {
     const next = [...addons];
@@ -25,8 +34,11 @@ export default function MenuCardAddons({ addons, copy, onChange }: MenuCardAddon
   };
 
   const handleRemove = (idx: number) => {
+    if (isClientPortal) return;
     onChange(addons.filter((_, i) => i !== idx));
   };
+
+  if (isClientPortal && addons.length === 0) return null;
 
   return (
     <div className="pt-1.5 border-t border-zinc-800/60 space-y-1.5">
@@ -34,13 +46,15 @@ export default function MenuCardAddons({ addons, copy, onChange }: MenuCardAddon
         <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">
           {copy.OPTIONS_LABEL}
         </span>
-        <button
-          type="button"
-          onClick={handleAdd}
-          className="text-[9px] font-bold text-fuchsia-500 hover:text-fuchsia-400 flex items-center gap-1 uppercase tracking-widest transition-colors cursor-pointer"
-        >
-          <Plus size={10} /> {copy.ADD_OPTION_BTN}
-        </button>
+        {!isClientPortal && (
+          <button
+            type="button"
+            onClick={handleAdd}
+            className="text-[9px] font-bold text-fuchsia-500 hover:text-fuchsia-400 flex items-center gap-1 uppercase tracking-widest transition-colors cursor-pointer"
+          >
+            <Plus size={10} /> {copy.ADD_OPTION_BTN}
+          </button>
+        )}
       </div>
 
       {addons.length > 0 && (
@@ -59,13 +73,15 @@ export default function MenuCardAddons({ addons, copy, onChange }: MenuCardAddon
                 onChange={(e) => handleUpdate(idx, 'price', e.target.value)}
                 className="w-20 shrink-0 bg-black/50 border border-zinc-800 rounded px-2 py-1 text-[10px] font-mono text-fuchsia-400 focus:border-fuchsia-500 outline-none"
               />
-              <button
-                type="button"
-                onClick={() => handleRemove(idx)}
-                className="text-zinc-600 hover:text-rose-400 p-0.5 transition-colors cursor-pointer"
-              >
-                <X size={12} />
-              </button>
+              {!isClientPortal && (
+                <button
+                  type="button"
+                  onClick={() => handleRemove(idx)}
+                  className="text-zinc-600 hover:text-rose-400 p-0.5 transition-colors cursor-pointer"
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
           ))}
         </div>

@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import {
   ChevronDown,
   Plus,
+  Send,
   FileText,
   Sparkles,
   SlidersHorizontal,
@@ -28,6 +29,8 @@ export default function CategoryAccordion({
   onPrev,
   onNext,
   onRemove,
+  onRequestAddition,
+  isClientPortal = false,
   localCaps,
   formData,
   setFormData,
@@ -38,7 +41,10 @@ export default function CategoryAccordion({
   const copy = EDITOR_WORKSPACE_COPY.SERVICES_TAB;
   const fCopy = copy.FOCUS_EDITOR;
   const isHub = formData?.engine_mode === 'hub';
-  const blueprint = getActiveBlueprint(formData?.industry_tag, isHub ? 'hub' : formData?.engine_mode);
+  const blueprint = getActiveBlueprint(
+    formData?.industry_tag,
+    isHub ? 'hub' : formData?.engine_mode
+  );
   const isGlobalMenu = !isHub && formData?.content_layout === 'menu';
   const deptDisplayMode: DepartmentDisplayMode =
     isHub && (cap.displayMode === 'catalog' || cap.displayMode === 'gallery')
@@ -60,13 +66,17 @@ export default function CategoryAccordion({
     ? liveGallery.filter((img: any) => (img.category || '').trim().toLowerCase() === titleKey)
     : [];
 
-  const bulletsCount = Array.isArray(cap.bullets) ? cap.bullets.filter((b: string) => b?.trim()).length : 0;
+  const bulletsCount = Array.isArray(cap.bullets)
+    ? cap.bullets.filter((b: string) => b?.trim()).length
+    : 0;
   const profilesCount = Array.isArray(cap.collectionProfiles)
     ? cap.collectionProfiles.filter((p: any) => p?.name?.trim()).length
     : 0;
   const addonsCount = Array.isArray(cap.addons) ? cap.addons.length : 0;
   const isTimingActive = cap.timeframeMode ? cap.timeframeMode !== 'off' : cap.askTimeframe === true;
-  const hasCustomAction = Boolean(cap.ctaLabel?.trim() || cap.detailsLabel?.trim() || cap.bookingUrl?.trim());
+  const hasCustomAction = Boolean(
+    cap.ctaLabel?.trim() || cap.detailsLabel?.trim() || cap.bookingUrl?.trim()
+  );
   const inquiryBadgeCount = addonsCount + (isTimingActive ? 1 : 0) + (hasCustomAction ? 1 : 0);
 
   const tabs: FocusTabItem[] = isGlobalMenu
@@ -121,16 +131,30 @@ export default function CategoryAccordion({
   };
 
   const addBlankCard = () => {
+    if (isClientPortal) {
+      onRequestAddition?.(isCatalogDept ? 'Catalog Item' : 'Menu Item', cap.title || '');
+      return;
+    }
     setFormData((prev: any) => ({
       ...prev,
       gallery_items: [
-        { id: `card-${Date.now()}`, imageUrl: '', title: '', description: '', price: '', category: cap.title, isVisible: true },
+        {
+          id: `card-${Date.now()}`,
+          imageUrl: '',
+          title: '',
+          description: '',
+          price: '',
+          category: cap.title,
+          isVisible: true,
+        },
         ...(prev.gallery_items || []),
       ],
     }));
   };
 
-  const currentAvailability = isGlobalMenu ? cap.price || copy.DIRECTORY.ALL_DAY_DEFAULT : cap.price || '';
+  const currentAvailability = isGlobalMenu
+    ? cap.price || copy.DIRECTORY.ALL_DAY_DEFAULT
+    : cap.price || '';
 
   return (
     <div className="flex flex-col rounded-xl bg-zinc-950 border border-zinc-800/90 overflow-hidden shadow-lg">
@@ -141,17 +165,18 @@ export default function CategoryAccordion({
         backLabel={blueprint.primaryToggleLabel}
         tabs={tabs}
         activeTab={effectiveTab}
+        isClientPortal={isClientPortal}
         onSelectTab={setFocusTab}
         onBack={onBack}
         onPrev={onPrev}
         onNext={onNext}
-        onRemove={onRemove}
+        onRemove={isClientPortal ? () => {} : onRemove}
       />
 
       <div className="p-4 space-y-4">
         {effectiveTab === 'pitch' && (
           <div className="space-y-4 animate-in fade-in duration-150">
-            {isHub && !isAlaCarte && (
+            {!isClientPortal && isHub && !isAlaCarte && (
               <DepartmentModePicker
                 value={deptDisplayMode}
                 onChange={(mode) => updateField('displayMode', mode)}
@@ -160,7 +185,11 @@ export default function CategoryAccordion({
 
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest block">
-                {isHub ? fCopy.DEPT_NAME_LABEL : isGlobalMenu ? fCopy.CATEGORY_NAME_LABEL : fCopy.SERVICE_NAME_LABEL}
+                {isHub
+                  ? fCopy.DEPT_NAME_LABEL
+                  : isGlobalMenu
+                    ? fCopy.CATEGORY_NAME_LABEL
+                    : fCopy.SERVICE_NAME_LABEL}
               </label>
               <input
                 type="text"
@@ -183,10 +212,15 @@ export default function CategoryAccordion({
                     className="w-full bg-zinc-900/70 border border-zinc-800 rounded-lg pl-3 pr-8 py-2.5 text-xs font-bold text-emerald-400 outline-none focus:border-emerald-500 transition-colors appearance-none cursor-pointer"
                   >
                     {copy.AVAILABILITY_OPTIONS.map((opt: string) => (
-                      <option key={opt} value={opt}>{opt}</option>
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
                     ))}
                   </select>
-                  <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-500/60 pointer-events-none" />
+                  <ChevronDown
+                    size={13}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-emerald-500/60 pointer-events-none"
+                  />
                 </div>
               </div>
             ) : !isHub ? (
@@ -218,7 +252,10 @@ export default function CategoryAccordion({
             </div>
 
             {!isAlaCarte && (
-              <LinkedPoliciesBar categoryTitle={cap.title} operationalTerms={formData.operational_terms} />
+              <LinkedPoliciesBar
+                categoryTitle={cap.title}
+                operationalTerms={formData.operational_terms}
+              />
             )}
           </div>
         )}
@@ -227,14 +264,21 @@ export default function CategoryAccordion({
           <div className="space-y-3 animate-in fade-in duration-150">
             <div className="flex items-center justify-between">
               <label className="text-[10px] font-bold text-fuchsia-400 uppercase tracking-widest flex items-center gap-1.5">
-                <ImageIcon size={12} /> {isCatalogDept ? fCopy.CATALOG_ITEMS_LABEL : copy.MENU_CARDS_LABEL} ({categoryImages.length})
+                <ImageIcon size={12} />{' '}
+                {isCatalogDept ? fCopy.CATALOG_ITEMS_LABEL : copy.MENU_CARDS_LABEL} (
+                {categoryImages.length})
               </label>
               <button
                 type="button"
                 onClick={addBlankCard}
                 className="text-[10px] font-bold text-zinc-300 hover:text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/25 px-2.5 py-1 rounded-lg uppercase tracking-wider flex items-center gap-1 transition-colors cursor-pointer"
               >
-                <Plus size={11} /> {isCatalogDept ? fCopy.ADD_ITEM_BTN : copy.ADD_BLANK_CARD_BTN}
+                {isClientPortal ? <Send size={11} /> : <Plus size={11} />}
+                {isClientPortal
+                  ? 'Request Item'
+                  : isCatalogDept
+                    ? fCopy.ADD_ITEM_BTN
+                    : copy.ADD_BLANK_CARD_BTN}
               </button>
             </div>
 
@@ -252,6 +296,7 @@ export default function CategoryAccordion({
                     categoryImagesCount={categoryImages.length}
                     localCaps={localCaps}
                     isMenuMode={true}
+                    isClientPortal={isClientPortal}
                     formData={formData}
                     setFormData={setFormData}
                     onReload={onReload}
@@ -262,17 +307,23 @@ export default function CategoryAccordion({
           </div>
         )}
 
-        {!isGlobalMenu && !isAlaCarte && (effectiveTab === 'highlights' || effectiveTab === 'inquiry' || effectiveTab === 'photos') && (
-          <StandardCategoryFields
-            cap={cap}
-            storefrontId={formData.id}
-            galleryItems={formData.gallery_items || []}
-            setFormData={setFormData}
-            blueprint={blueprint}
-            onUpdateField={updateField}
-            activeSection={effectiveTab}
-          />
-        )}
+        {!isGlobalMenu &&
+          !isAlaCarte &&
+          (effectiveTab === 'highlights' ||
+            effectiveTab === 'inquiry' ||
+            effectiveTab === 'photos') && (
+            <StandardCategoryFields
+              cap={cap}
+              storefrontId={formData.id}
+              galleryItems={formData.gallery_items || []}
+              isClientPortal={isClientPortal}
+              onRequestAddition={onRequestAddition}
+              setFormData={setFormData}
+              blueprint={blueprint}
+              onUpdateField={updateField}
+              activeSection={effectiveTab}
+            />
+          )}
       </div>
     </div>
   );

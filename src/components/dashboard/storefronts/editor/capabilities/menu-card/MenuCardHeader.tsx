@@ -12,6 +12,7 @@ interface MenuCardHeaderProps {
   isMenuMode: boolean;
   isExpanded: boolean;
   isDeleting: boolean;
+  isClientPortal?: boolean;
   copy: any;
   onToggleExpand: () => void;
   onMove: (direction: 'up' | 'down') => void;
@@ -26,6 +27,7 @@ export default function MenuCardHeader({
   isMenuMode,
   isExpanded,
   isDeleting,
+  isClientPortal = false,
   copy,
   onToggleExpand,
   onMove,
@@ -115,15 +117,17 @@ export default function MenuCardHeader({
           />
         </button>
 
-        <button
-          type="button"
-          onClick={onDelete}
-          disabled={isDeleting}
-          className="p-1 text-zinc-600 hover:text-rose-400 transition-colors cursor-pointer"
-          title={copy.DELETE_TITLE}
-        >
-          <Trash2 size={12} />
-        </button>
+        {!isClientPortal && (
+          <button
+            type="button"
+            onClick={onDelete}
+            disabled={isDeleting}
+            className="p-1 text-zinc-600 hover:text-rose-400 transition-colors cursor-pointer"
+            title={copy.DELETE_TITLE}
+          >
+            <Trash2 size={12} />
+          </button>
+        )}
       </div>
     </div>
   );

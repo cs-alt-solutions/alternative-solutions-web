@@ -17,6 +17,7 @@ export default function MenuCardEditor({
   categoryImagesCount,
   localCaps,
   isMenuMode,
+  isClientPortal = false,
   formData,
   setFormData,
 }: any) {
@@ -67,9 +68,13 @@ export default function MenuCardEditor({
     });
   };
 
-  const detachMedia = () => handleMetaChange('imageUrl', '');
+  const detachMedia = () => {
+    if (isClientPortal) return;
+    handleMetaChange('imageUrl', '');
+  };
 
   const deleteItem = async () => {
+    if (isClientPortal) return;
     if (!window.confirm(copy.DELETE_CONFIRM)) return;
     setIsDeleting(true);
     try {
@@ -104,11 +109,12 @@ export default function MenuCardEditor({
         isMenuMode={isMenuMode}
         isExpanded={isExpanded}
         isDeleting={isDeleting}
+        isClientPortal={isClientPortal}
         copy={copy}
         onToggleExpand={() => setIsExpanded(!isExpanded)}
         onMove={moveItem}
         onToggleVisible={() => handleMetaChange('isVisible', !isVisible)}
-        onDelete={deleteItem}
+        onDelete={isClientPortal ? () => {} : deleteItem}
       />
 
       {isExpanded && (
@@ -159,6 +165,7 @@ export default function MenuCardEditor({
               <MenuCardAddons
                 addons={img.addons || []}
                 copy={copy}
+                isClientPortal={isClientPortal}
                 onChange={(updated) => handleMetaChange('addons', updated)}
               />
               <MenuCardCheckoutLink
@@ -185,7 +192,7 @@ export default function MenuCardEditor({
                     {c.title || 'Untitled'}
                   </option>
                 ))}
-                <option value="">{copy.REMOVE_CATEGORY_OPTION}</option>
+                {!isClientPortal && <option value="">{copy.REMOVE_CATEGORY_OPTION}</option>}
               </select>
             </div>
 
@@ -206,24 +213,28 @@ export default function MenuCardEditor({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={detachMedia}
-                disabled={!hasImage}
-                className="p-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-amber-400 hover:border-amber-500/30 disabled:opacity-20 transition-colors cursor-pointer"
-                title={copy.DETACH_TITLE}
-              >
-                <Unlink size={11} />
-              </button>
+              {!isClientPortal && (
+                <>
+                  <button
+                    type="button"
+                    onClick={detachMedia}
+                    disabled={!hasImage}
+                    className="p-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-amber-400 hover:border-amber-500/30 disabled:opacity-20 transition-colors cursor-pointer"
+                    title={copy.DETACH_TITLE}
+                  >
+                    <Unlink size={11} />
+                  </button>
 
-              <button
-                type="button"
-                onClick={deleteItem}
-                className="p-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-rose-500/30 transition-colors cursor-pointer"
-                title={copy.DELETE_TITLE}
-              >
-                <Trash2 size={11} />
-              </button>
+                  <button
+                    type="button"
+                    onClick={deleteItem}
+                    className="p-1 rounded bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-rose-400 hover:border-rose-500/30 transition-colors cursor-pointer"
+                    title={copy.DELETE_TITLE}
+                  >
+                    <Trash2 size={11} />
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

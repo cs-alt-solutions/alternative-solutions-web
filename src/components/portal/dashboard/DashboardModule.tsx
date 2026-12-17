@@ -81,6 +81,9 @@ export default async function DashboardModule({ clientId }: { clientId: string }
             statusLabel={statusConfig.label}
             statusDotClass={statusDotClass}
             hasSlug={Boolean(store?.slug)}
+            slug={store?.slug || null}
+            customDomain={store?.custom_domain || null}
+            isDomainReady={urls.isDomainReady}
             publicUrl={urls.publicUrl}
             displayHost={urls.displayHost}
             hasCustomDomain={urls.hasCustomDomain}

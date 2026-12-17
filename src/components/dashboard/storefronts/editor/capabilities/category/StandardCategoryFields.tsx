@@ -24,6 +24,8 @@ interface StandardCategoryFieldsProps {
   cap: any;
   storefrontId: string;
   galleryItems: any[];
+  isClientPortal?: boolean;
+  onRequestAddition?: (itemType: string, parentCategory?: string) => void;
   setFormData: any;
   blueprint: any;
   onUpdateField: (field: string, value: any) => void;
@@ -34,6 +36,8 @@ export default function StandardCategoryFields({
   cap,
   storefrontId,
   galleryItems,
+  isClientPortal = false,
+  onRequestAddition,
   setFormData,
   blueprint,
   onUpdateField,
@@ -48,7 +52,6 @@ export default function StandardCategoryFields({
     ? cap.collectionProfiles
     : [];
 
-  // Detect any Drop Vault photo collections tagged inside this department
   const deptCollections = useMemo(() => {
     const titleKey = (cap.title || '').trim().toLowerCase();
     if (!titleKey || !Array.isArray(galleryItems)) return [];
@@ -68,9 +71,10 @@ export default function StandardCategoryFields({
     return Array.from(map.values());
   }, [cap.title, galleryItems]);
 
-  // Resolve 3-way timing mode with full backwards compatibility for legacy askTimeframe booleans
   const timeframeMode: TimeframeMode =
-    cap.timeframeMode === 'off' || cap.timeframeMode === 'flexible' || cap.timeframeMode === 'calendar'
+    cap.timeframeMode === 'off' ||
+    cap.timeframeMode === 'flexible' ||
+    cap.timeframeMode === 'calendar'
       ? cap.timeframeMode
       : cap.askTimeframe === true
         ? 'calendar'
@@ -94,29 +98,39 @@ export default function StandardCategoryFields({
   const showInquiry = activeSection === 'all' || activeSection === 'inquiry';
   const showPhotos = activeSection === 'all' || activeSection === 'photos';
 
-  const handleAddBullet = () => onUpdateField('bullets', [...bullets, '']);
+  const handleAddBullet = () => {
+    if (isClientPortal) return;
+    onUpdateField('bullets', [...bullets, '']);
+  };
   const handleUpdateBullet = (idx: number, val: string) =>
     onUpdateField(
       'bullets',
       bullets.map((b, i) => (i === idx ? val : b))
     );
-  const handleRemoveBullet = (idx: number) =>
+  const handleRemoveBullet = (idx: number) => {
+    if (isClientPortal) return;
     onUpdateField(
       'bullets',
       bullets.filter((_, i) => i !== idx)
     );
+  };
 
-  const handleAddAddon = () => onUpdateField('addons', [...addons, { title: '' }]);
+  const handleAddAddon = () => {
+    if (isClientPortal) return;
+    onUpdateField('addons', [...addons, { title: '' }]);
+  };
   const handleUpdateAddon = (idx: number, val: string) =>
     onUpdateField(
       'addons',
       addons.map((a, i) => (i === idx ? { ...a, title: val } : a))
     );
-  const handleRemoveAddon = (idx: number) =>
+  const handleRemoveAddon = (idx: number) => {
+    if (isClientPortal) return;
     onUpdateField(
       'addons',
       addons.filter((_, i) => i !== idx)
     );
+  };
 
   const modeOptions: Array<{ id: TimeframeMode; label: string }> = [
     { id: 'off', label: copy.TIMEFRAME_MODES.OFF },
@@ -137,6 +151,9 @@ export default function StandardCategoryFields({
           <CollectionProfilesEditor
             profiles={collectionProfiles}
             deptCollections={deptCollections}
+            isClientPortal={isClientPortal}
+            parentCategory={cap.title || ''}
+            onRequestAddition={onRequestAddition}
             onChange={(updated) => onUpdateField('collectionProfiles', updated)}
           />
 
@@ -156,8 +173,8 @@ export default function StandardCategoryFields({
                 <Sparkles className="w-4 h-4 text-zinc-600 mx-auto" />
                 <p className="text-[11px] text-zinc-500">
                   {collectionProfiles.length > 0
-                    ? 'Optional: Add studio-wide highlights shown beneath the Spotlight Cards.'
-                    : 'Add up to 4 quick highlights shown across the bottom of this card.'}
+                    ? 'Optional: Studio-wide highlights shown beneath the Spotlight Cards.'
+                    : 'Highlights shown across the bottom of this card.'}
                 </p>
               </div>
             ) : (
@@ -177,26 +194,30 @@ export default function StandardCategoryFields({
                       rows={2}
                       className="flex-1 bg-transparent text-xs text-zinc-200 leading-relaxed focus:outline-none resize-none"
                     />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBullet(bIndex)}
-                      className="p-1 text-zinc-600 hover:text-rose-400 transition-colors cursor-pointer shrink-0"
-                      title="Remove Highlight"
-                    >
-                      <X size={13} />
-                    </button>
+                    {!isClientPortal && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveBullet(bIndex)}
+                        className="p-1 text-zinc-600 hover:text-rose-400 transition-colors cursor-pointer shrink-0"
+                        title="Remove Highlight"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleAddBullet}
-              className="w-full py-2 rounded-lg border border-dashed border-zinc-800 hover:border-cyan-500/40 bg-zinc-900/30 hover:bg-cyan-500/5 text-[10px] font-bold text-zinc-400 hover:text-cyan-300 uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Plus size={12} /> {blueprint.addDeliverableBtn}
-            </button>
+            {!isClientPortal && (
+              <button
+                type="button"
+                onClick={handleAddBullet}
+                className="w-full py-2 rounded-lg border border-dashed border-zinc-800 hover:border-cyan-500/40 bg-zinc-900/30 hover:bg-cyan-500/5 text-[10px] font-bold text-zinc-400 hover:text-cyan-300 uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus size={12} /> {blueprint.addDeliverableBtn}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -204,11 +225,10 @@ export default function StandardCategoryFields({
       {/* INQUIRY ACTIONS + 3-WAY TIMING SWITCH + OPTIONS + FAQS */}
       {showInquiry && (
         <div className="space-y-4">
-          {/* Action Buttons & External Booking Link (e.g., Vagaro / Square / Calendly) */}
           <div className="p-3 rounded-xl bg-zinc-900/50 border border-zinc-800 space-y-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-white">
               <MousePointerClick size={13} className="text-cyan-400" />
-              <span>Buttons & Direct Booking</span>
+              <span>Buttons &amp; Direct Booking</span>
             </div>
 
             <div className="space-y-1">
@@ -267,7 +287,6 @@ export default function StandardCategoryFields({
             )}
           </div>
 
-          {/* 3-Way Preferred Timing Switch (Off / Flexible / + Calendar) */}
           <div
             className={`p-3 rounded-xl border space-y-2.5 transition-colors ${
               isTimingActive
@@ -311,7 +330,6 @@ export default function StandardCategoryFields({
             </div>
           </div>
 
-          {/* Quick Inquiry Options + Pick One / Select Any Switch */}
           <div className="space-y-2.5 pt-1">
             <div className="flex items-center justify-between gap-2">
               <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
@@ -352,30 +370,37 @@ export default function StandardCategoryFields({
                       placeholder={blueprint.optionPlaceholder}
                       className="flex-1 bg-zinc-900/70 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 focus:border-fuchsia-500 outline-none"
                     />
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveAddon(addonIdx)}
-                      className="p-1.5 text-zinc-600 hover:text-rose-400 cursor-pointer"
-                      title="Remove Option"
-                    >
-                      <X size={13} />
-                    </button>
+                    {!isClientPortal && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveAddon(addonIdx)}
+                        className="p-1.5 text-zinc-600 hover:text-rose-400 cursor-pointer"
+                        title="Remove Option"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleAddAddon}
-              className="w-full py-2 rounded-lg border border-dashed border-zinc-800 hover:border-fuchsia-500/40 bg-zinc-900/30 hover:bg-fuchsia-500/5 text-[10px] font-bold text-zinc-400 hover:text-fuchsia-300 uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Plus size={12} /> {blueprint.addOptionBtn}
-            </button>
+            {!isClientPortal && (
+              <button
+                type="button"
+                onClick={handleAddAddon}
+                className="w-full py-2 rounded-lg border border-dashed border-zinc-800 hover:border-fuchsia-500/40 bg-zinc-900/30 hover:bg-fuchsia-500/5 text-[10px] font-bold text-zinc-400 hover:text-fuchsia-300 uppercase tracking-widest flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Plus size={12} /> {blueprint.addOptionBtn}
+              </button>
+            )}
           </div>
 
-          {/* Department FAQs */}
-          <DepartmentFaqsEditor faqs={faqs} onChange={(updated) => onUpdateField('faqs', updated)} />
+          <DepartmentFaqsEditor
+            faqs={faqs}
+            isClientPortal={isClientPortal}
+            onChange={(updated) => onUpdateField('faqs', updated)}
+          />
         </div>
       )}
 
@@ -387,6 +412,7 @@ export default function StandardCategoryFields({
             categoryTitle={cap.title || ''}
             legacyCoverImage={cap.coverImage}
             galleryItems={galleryItems}
+            isClientPortal={isClientPortal}
             setFormData={setFormData}
             onClearLegacyCover={() => onUpdateField('coverImage', '')}
           />

@@ -5,6 +5,7 @@
 import React from 'react';
 import { Sparkles, BriefcaseBusiness, Store, FlaskConical, ExternalLink } from 'lucide-react';
 import { STOREFRONTS } from '@/config/marketing/storefronts';
+import { resolveStoreLogo } from '@/utils/portal';
 import { ShowcaseStorefront } from './PrototypeGrid';
 
 const TAILWIND_HEX_MAP: Record<string, string> = {
@@ -110,7 +111,7 @@ export default function ShowcaseCard({ site, engineUrl }: ShowcaseCardProps) {
 
   const isConcept = Boolean(site.is_template);
   const isLightTheme = isLightThemeStyle(site.theme_style);
-  const brandLogo = typeof site.brand_logo === 'string' ? site.brand_logo.trim() : '';
+  const brandLogo = (resolveStoreLogo(site) || '').trim();
   const heroImage = typeof site.hero_image === 'string' ? site.hero_image.trim() : '';
   const businessName = (site.business_name || 'Storefront').trim();
   const hasLogo = brandLogo !== '';
@@ -152,7 +153,6 @@ export default function ShowcaseCard({ site, engineUrl }: ShowcaseCardProps) {
   return (
     <div className="group relative h-88 w-full rounded-2xl perspective-[1000px]">
       <div className="relative w-full h-full transition-transform duration-700 transform-3d group-hover:transform-[rotateY(180deg)]">
-        
         {/* ==================== FRONT FACE ==================== */}
         <a
           href={targetUrl}
@@ -208,7 +208,6 @@ export default function ShowcaseCard({ site, engineUrl }: ShowcaseCardProps) {
           <div className="absolute inset-0 flex flex-col items-center justify-center px-6 pb-16 z-10">
             {hasLogo ? (
               isLightTheme ? (
-                /* Soft feathered warm-ivory spotlight so dark-ink logos read crisply on dark cards */
                 <div className="relative flex items-center justify-center w-68 h-48">
                   <div
                     className="absolute inset-0 pointer-events-none"

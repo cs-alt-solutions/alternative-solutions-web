@@ -1,4 +1,5 @@
 /* src/app/api/webhooks/staging-audit/route.ts */
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import * as React from 'react';
@@ -29,6 +30,27 @@ interface SupabaseWebhookPayload {
   schema: string;
 }
 
+function verifyWebhookSecret(req: Request): boolean {
+  const expected = process.env.SUPABASE_WEBHOOK_SECRET?.trim();
+  if (!expected) {
+    console.error('CRITICAL: SUPABASE_WEBHOOK_SECRET is not configured.');
+    return false;
+  }
+
+  const provided = req.headers.get('x-webhook-secret')?.trim() || '';
+  if (!provided || provided.length !== expected.length) return false;
+
+  try {
+    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(provided));
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeSubject(value: string): string {
+  return String(value || '').replace(/[\r\n]/g, '').trim().slice(0, 160);
+}
+
 function parseAuditTrail(raw: StagingAuditRecord['audit_notes']) {
   if (!raw) return null;
   if (typeof raw === 'object') return raw as Record<string, any>;
@@ -57,6 +79,10 @@ function formatTweakSummary(
 }
 
 export async function POST(req: Request) {
+  if (!verifyWebhookSecret(req)) {
+    return NextResponse.json({ error: 'Unauthorized webhook signature.' }, { status: 401 });
+  }
+
   try {
     const payload: SupabaseWebhookPayload = await req.json();
     const { record } = payload;
@@ -193,7 +219,7 @@ export async function POST(req: Request) {
       resend.emails.send({
         from: fromEmail,
         to: [record.client_email],
-        subject: `Staging Review Receipt: ${projectLabel} (${statusLabel})`,
+        subject: sanitizeSubject(`Staging Review Receipt: ${projectLabel} (${statusLabel})`),
         react: React.createElement(StagingAuditReceiptEmail, {
           ...sharedEmailProps,
           recipientType: 'client',
@@ -202,7 +228,7 @@ export async function POST(req: Request) {
       resend.emails.send({
         from: fromEmail,
         to: [adminEmail],
-        subject: `[ADMIN ALERT] Staging Review: ${projectLabel} (${statusLabel})`,
+        subject: sanitizeSubject(`[ADMIN ALERT] Staging Review: ${projectLabel} (${statusLabel})`),
         react: React.createElement(StagingAuditReceiptEmail, {
           ...sharedEmailProps,
           recipientType: 'admin',

@@ -6,6 +6,15 @@ import React, { useState } from 'react';
 import { ImagePlus, Loader2, FolderOpen } from 'lucide-react';
 import { supabase } from '@/utils/supabase';
 
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024; // 10 MB
+const ALLOWED_PHOTO_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif']);
+const ALLOWED_PHOTO_MIMES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+]);
+
 interface MenuCardPhotoTileProps {
   storefrontId: string;
   imageUrl?: string;
@@ -29,12 +38,29 @@ export default function MenuCardPhotoTile({
   const handleDirectUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (file.size > MAX_PHOTO_BYTES) {
+      alert('Image must be under 10 MB.');
+      e.target.value = '';
+      return;
+    }
+
+    const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!ALLOWED_PHOTO_EXTS.has(ext) || (file.type && !ALLOWED_PHOTO_MIMES.has(file.type))) {
+      alert('Unsupported image format. Please use PNG, JPG, WEBP, or GIF.');
+      e.target.value = '';
+      return;
+    }
+
     setIsUploading(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const filePath = `${storefrontId}/gallery-${Date.now()}.${fileExt}`;
+      const filePath = `${storefrontId}/gallery-${Date.now()}.${ext}`;
 
-      const { error: uploadError } = await supabase.storage.from('client-assets').upload(filePath, file);
+      const { error: uploadError } = await supabase.storage
+        .from('client-assets')
+        .upload(filePath, file, {
+          contentType: file.type || (ext === 'jpg' ? 'image/jpeg' : `image/${ext}`),
+        });
       if (uploadError) throw uploadError;
 
       const { data } = supabase.storage.from('client-assets').getPublicUrl(filePath);
@@ -43,6 +69,7 @@ export default function MenuCardPhotoTile({
       alert('Failed to upload image.');
     } finally {
       setIsUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -51,7 +78,7 @@ export default function MenuCardPhotoTile({
       <label className="absolute inset-0 cursor-pointer flex flex-col items-center justify-center hover:border-fuchsia-500 transition-colors z-0">
         <input
           type="file"
-          accept="image/*"
+          accept="image/png,image/jpeg,image/webp,image/gif"
           className="hidden"
           onChange={handleDirectUpload}
           disabled={isUploading || isDeleting}

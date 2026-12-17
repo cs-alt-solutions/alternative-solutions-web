@@ -3,31 +3,58 @@ import React from 'react';
 import { TerminalSquare } from 'lucide-react';
 import { createClient } from '@/utils/supabase/server';
 import { STOREFRONTS } from '@/config/marketing/storefronts';
-import { STOREFRONT_LIFECYCLE, StorefrontStatus } from '@/config/lifecycle';
 import PrototypeGrid, { ShowcaseStorefront } from './PrototypeGrid';
 
 export const revalidate = 0;
 
-// Matches Repo 2's LiveRoster directory statuses so both pages stay 1:1
-const DIRECTORY_VISIBLE_STATUSES = new Set([
-  'ACTIVE',
-  'LIVE',
-  'IN_REVIEW',
-  'IN REVIEW',
-  'CONTENT_ASSEMBLY',
-  'AWAITING_ASSETS',
-]);
+// Strictly live production client statuses for the public showcase
+const LIVE_CLIENT_STATUSES = new Set(['ACTIVE', 'LIVE']);
 
-function isShowcaseVisible(site: ShowcaseStorefront): boolean {
+// Explicit safe public column list — never serialize contact_email, Stripe IDs, or audit_notes
+const PUBLIC_SHOWCASE_COLUMNS = [
+  'id',
+  'slug',
+  'business_name',
+  'tagline',
+  'hero_image',
+  'hero_layout',
+  'theme_style',
+  'brand_logo',
+  'logo_url',
+  'brand_color',
+  'secondary_brand_color',
+  'custom_domain',
+  'industry_tag',
+  'status',
+  'is_template',
+  'is_published',
+  'capabilities',
+  'about_bio',
+  'created_at',
+  'billing_method',
+  'cash_pass_status',
+].join(', ');
+
+interface ShowcaseQueryRow extends ShowcaseStorefront {
+  billing_method?: string | null;
+  cash_pass_status?: string | null;
+}
+
+function isShowcaseVisible(site: ShowcaseQueryRow): boolean {
   if (site.is_template) {
     return Boolean(site.is_published);
   }
-  if (!site.status) return false;
-  const normalized = site.status.toUpperCase();
-  if (DIRECTORY_VISIBLE_STATUSES.has(normalized)) return true;
 
-  const lifecycle = STOREFRONT_LIFECYCLE[normalized as StorefrontStatus];
-  return Boolean(lifecycle?.isPubliclyVisible);
+  if (!site.status) return false;
+  const normalizedStatus = site.status.trim().toUpperCase();
+  if (!LIVE_CLIENT_STATUSES.has(normalizedStatus)) return false;
+
+  // Never display an unpaid Cash Pass offer on the public showcase
+  const isUnpaidCashOffer =
+    String(site.billing_method || '').trim().toUpperCase() === 'CASH' &&
+    String(site.cash_pass_status || '').trim().toUpperCase() === 'OFFER_SENT';
+
+  return !isUnpaidCashOffer;
 }
 
 export default async function LivePrototypes() {
@@ -35,12 +62,16 @@ export default async function LivePrototypes() {
 
   const { data: rows, error } = await supabase
     .from('storefronts')
-    .select('*')
+    .select(PUBLIC_SHOWCASE_COLUMNS)
     .order('created_at', { ascending: false });
 
   if (error) console.error('Supabase Error ->', error.message);
 
-  const visibleBuilds = ((rows || []) as ShowcaseStorefront[]).filter(isShowcaseVisible);
+  // Strip internal billing check fields before serializing to Client Components
+  const visibleBuilds: ShowcaseStorefront[] = ((rows || []) as unknown as ShowcaseQueryRow[])
+    .filter(isShowcaseVisible)
+    .map(({ billing_method: _bm, cash_pass_status: _cps, ...publicFields }) => publicFields);
+
   const { GALLERY } = STOREFRONTS;
 
   return (

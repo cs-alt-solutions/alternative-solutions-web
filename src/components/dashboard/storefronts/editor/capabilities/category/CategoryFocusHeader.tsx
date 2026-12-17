@@ -21,6 +21,7 @@ interface CategoryFocusHeaderProps {
   backLabel: string;
   tabs: FocusTabItem[];
   activeTab: FocusTab;
+  isClientPortal?: boolean;
   onSelectTab: (tab: FocusTab) => void;
   onBack: () => void;
   onPrev?: () => void;
@@ -35,6 +36,7 @@ export default function CategoryFocusHeader({
   backLabel,
   tabs,
   activeTab,
+  isClientPortal = false,
   onSelectTab,
   onBack,
   onPrev,
@@ -87,14 +89,16 @@ export default function CategoryFocusHeader({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={onRemove}
-            className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
-            title={copy.DELETE_TITLE}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          {!isClientPortal && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+              title={copy.DELETE_TITLE}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 

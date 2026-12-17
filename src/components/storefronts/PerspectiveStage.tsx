@@ -87,7 +87,7 @@ export default function PerspectiveStage({ prototypes }: PerspectiveStageProps) 
           <div className={`
             flex py-6 
             ${isAllVibes 
-              ? `w-max animate-[marquee_45s_linear_infinite] hover:[animation-play-state:paused] ${(hoveredIndex !== null || isPaused) ? '[animation-play-state:paused]' : ''} pl-4` 
+              ? `w-max animate-marquee hover:[animation-play-state:paused] ${(hoveredIndex !== null || isPaused) ? '[animation-play-state:paused]' : ''} pl-4` 
               : 'w-full justify-center items-center px-4 flex-wrap md:flex-nowrap gap-4 md:gap-0'}
           `}>
             {reelTrack.map((site, index) => {

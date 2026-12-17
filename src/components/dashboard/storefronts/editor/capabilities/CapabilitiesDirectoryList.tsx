@@ -5,6 +5,7 @@
 import React from 'react';
 import {
   Plus,
+  Send,
   Trash2,
   ChevronUp,
   ChevronDown,
@@ -17,6 +18,7 @@ interface CapabilitiesDirectoryListProps {
   packages: any[];
   normalizedGallery: any[];
   isMenuLayout: boolean;
+  isClientPortal?: boolean;
   blueprint: IndustryBlueprint;
   onAddPrimary: () => void;
   onSelectIndex: (originalIndex: number) => void;
@@ -28,6 +30,7 @@ export default function CapabilitiesDirectoryList({
   packages,
   normalizedGallery,
   isMenuLayout,
+  isClientPortal = false,
   blueprint,
   onAddPrimary,
   onSelectIndex,
@@ -47,7 +50,8 @@ export default function CapabilitiesDirectoryList({
           onClick={onAddPrimary}
           className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-cyan-400 hover:text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-3 py-1.5 rounded-lg cursor-pointer"
         >
-          <Plus className="w-3 h-3" /> {blueprint.addPrimaryBtn}
+          {isClientPortal ? <Send className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+          {isClientPortal ? 'Request New Section' : blueprint.addPrimaryBtn}
         </button>
       </div>
     );
@@ -152,14 +156,16 @@ export default function CapabilitiesDirectoryList({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onRemoveCapability(cap.originalIndex)}
-                className="p-1.5 text-zinc-600 hover:text-rose-400 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
-                title={dir.DELETE_TITLE}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              {!isClientPortal && (
+                <button
+                  type="button"
+                  onClick={() => onRemoveCapability(cap.originalIndex)}
+                  className="p-1.5 text-zinc-600 hover:text-rose-400 transition-colors opacity-0 group-hover:opacity-100 cursor-pointer"
+                  title={dir.DELETE_TITLE}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
 
               <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-cyan-400 group-hover:translate-x-0.5 transition-all" />
             </div>

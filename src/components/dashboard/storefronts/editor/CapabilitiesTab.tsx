@@ -9,6 +9,7 @@ import CapabilitiesToolbar from './capabilities/CapabilitiesToolbar';
 import CapabilitiesDirectoryList from './capabilities/CapabilitiesDirectoryList';
 import CapabilitiesAddonsList from './capabilities/CapabilitiesAddonsList';
 import HubSettingsPanel from './capabilities/HubSettingsPanel';
+import RequestAdditionModal from './capabilities/RequestAdditionModal';
 import { ContentSelector } from './core/VisualArchitecture/LayoutSelectors';
 import {
   EDITOR_WORKSPACE_COPY,
@@ -29,11 +30,18 @@ export default function CapabilitiesTab({
 }) {
   const [openCapIndex, setOpenCapIndex] = useState<number | null>(null);
   const [activeSubTab, setActiveSubTab] = useState<'primary' | 'addons'>('primary');
+  const [additionRequest, setAdditionRequest] = useState<{
+    itemType: string;
+    parentCategory?: string;
+  } | null>(null);
 
   const copy = EDITOR_WORKSPACE_COPY.SERVICES_TAB;
   const contentCopy = EDITOR_WORKSPACE_COPY.CONTENT_TAB;
   const isHub = formData?.engine_mode === 'hub';
-  const blueprint = getActiveBlueprint(formData?.industry_tag, isHub ? 'hub' : formData?.engine_mode);
+  const blueprint = getActiveBlueprint(
+    formData?.industry_tag,
+    isHub ? 'hub' : formData?.engine_mode
+  );
   const isMenuLayout = !isHub && formData?.content_layout === 'menu';
   const isCulinary = formData?.industry_tag === 'Culinary';
   const effectiveSubTab = isHub ? 'primary' : activeSubTab;
@@ -74,7 +82,15 @@ export default function CapabilitiesTab({
     setFormData((prev: any) => ({ ...prev, [name]: value }));
   };
 
+  const openAdditionRequest = (itemType: string, parentCategory?: string) => {
+    setAdditionRequest({ itemType, parentCategory });
+  };
+
   const addPackage = () => {
+    if (isClientPortal) {
+      openAdditionRequest(isHub ? 'Department' : isMenuLayout ? 'Menu Category' : 'Service');
+      return;
+    }
     const updated = [
       {
         title: '',
@@ -91,6 +107,10 @@ export default function CapabilitiesTab({
   };
 
   const addAddon = () => {
+    if (isClientPortal) {
+      openAdditionRequest('Add-On');
+      return;
+    }
     const updated = [
       ...localCaps,
       { title: '', description: '', price: '', bullets: [], isAlaCarte: true },
@@ -108,6 +128,7 @@ export default function CapabilitiesTab({
   };
 
   const removeCapability = (index: number) => {
+    if (isClientPortal) return;
     const updated = localCaps.filter((_, i) => i !== index);
     setFormData((prev: any) => ({ ...prev, capabilities: updated }));
     if (openCapIndex === index) setOpenCapIndex(null);
@@ -130,108 +151,135 @@ export default function CapabilitiesTab({
       : -1;
   const focusedCap = focusedPkgPos >= 0 ? packages[focusedPkgPos] : null;
 
-  if (focusedCap) {
-    return (
-      <div className="animate-in fade-in slide-in-from-right-2 duration-200 pb-12 pt-2">
-        <CategoryAccordion
-          cap={focusedCap}
-          index={focusedCap.originalIndex}
-          displayNumber={focusedPkgPos + 1}
-          totalPackages={packages.length}
-          onBack={() => setOpenCapIndex(null)}
-          onPrev={focusedPkgPos > 0 ? () => setOpenCapIndex(packages[focusedPkgPos - 1].originalIndex) : undefined}
-          onNext={focusedPkgPos < packages.length - 1 ? () => setOpenCapIndex(packages[focusedPkgPos + 1].originalIndex) : undefined}
-          onRemove={() => removeCapability(focusedCap.originalIndex)}
-          localCaps={localCaps}
-          formData={formData}
-          setFormData={setFormData}
-          onReload={onReload}
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12 pt-3">
-      {!isClientPortal && !isHub && (
-        <div className="space-y-2 pb-3 border-b border-zinc-800/70">
-          <div className="flex items-center gap-1.5 text-emerald-400">
-            <Layers size={11} />
-            <span className="text-[9px] font-black uppercase tracking-widest">
-              {copy.FLOW_ACCORDION}
-            </span>
-          </div>
-          <ContentSelector formData={formData} setFormData={setFormData} allowedLayouts={allowedLayouts} />
+    <>
+      {focusedCap ? (
+        <div className="animate-in fade-in slide-in-from-right-2 duration-200 pb-12 pt-2">
+          <CategoryAccordion
+            cap={focusedCap}
+            index={focusedCap.originalIndex}
+            displayNumber={focusedPkgPos + 1}
+            totalPackages={packages.length}
+            onBack={() => setOpenCapIndex(null)}
+            onPrev={
+              focusedPkgPos > 0
+                ? () => setOpenCapIndex(packages[focusedPkgPos - 1].originalIndex)
+                : undefined
+            }
+            onNext={
+              focusedPkgPos < packages.length - 1
+                ? () => setOpenCapIndex(packages[focusedPkgPos + 1].originalIndex)
+                : undefined
+            }
+            onRemove={() => removeCapability(focusedCap.originalIndex)}
+            onRequestAddition={openAdditionRequest}
+            isClientPortal={isClientPortal}
+            localCaps={localCaps}
+            formData={formData}
+            setFormData={setFormData}
+            onReload={onReload}
+          />
         </div>
-      )}
-
-      {!isClientPortal && isHub && (
-        <HubSettingsPanel formData={formData} setFormData={setFormData} />
-      )}
-
-      {!isHub && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-3 border-b border-zinc-800/70">
-          <div className="space-y-1">
-            <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest block truncate">
-              {contentCopy.SERVICES_HEADING_LABEL}
-            </label>
-            <input
-              name="capabilities_heading"
-              value={formData.capabilities_heading || ''}
-              onChange={handleHeadingChange}
-              placeholder={contentCopy.SERVICES_HEADING_PLACEHOLDER}
-              className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-cyan-500 outline-none transition-all text-xs placeholder:text-zinc-700"
-            />
-          </div>
-
-          {!isMenuLayout && (
-            <div className="space-y-1">
-              <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest block truncate">
-                {contentCopy.GALLERY_HEADING_LABEL}
-              </label>
-              <input
-                name="gallery_heading"
-                value={formData.gallery_heading || ''}
-                onChange={handleHeadingChange}
-                placeholder={contentCopy.GALLERY_HEADING_PLACEHOLDER}
-                className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-cyan-500 outline-none transition-all text-xs placeholder:text-zinc-700"
+      ) : (
+        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12 pt-3">
+          {!isClientPortal && !isHub && (
+            <div className="space-y-2 pb-3 border-b border-zinc-800/70">
+              <div className="flex items-center gap-1.5 text-emerald-400">
+                <Layers size={11} />
+                <span className="text-[9px] font-black uppercase tracking-widest">
+                  {copy.FLOW_ACCORDION}
+                </span>
+              </div>
+              <ContentSelector
+                formData={formData}
+                setFormData={setFormData}
+                allowedLayouts={allowedLayouts}
               />
             </div>
+          )}
+
+          {!isClientPortal && isHub && (
+            <HubSettingsPanel formData={formData} setFormData={setFormData} />
+          )}
+
+          {!isHub && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-3 border-b border-zinc-800/70">
+              <div className="space-y-1">
+                <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest block truncate">
+                  {contentCopy.SERVICES_HEADING_LABEL}
+                </label>
+                <input
+                  name="capabilities_heading"
+                  value={formData.capabilities_heading || ''}
+                  onChange={handleHeadingChange}
+                  placeholder={contentCopy.SERVICES_HEADING_PLACEHOLDER}
+                  className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-cyan-500 outline-none transition-all text-xs placeholder:text-zinc-700"
+                />
+              </div>
+
+              {!isMenuLayout && (
+                <div className="space-y-1">
+                  <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest block truncate">
+                    {contentCopy.GALLERY_HEADING_LABEL}
+                  </label>
+                  <input
+                    name="gallery_heading"
+                    value={formData.gallery_heading || ''}
+                    onChange={handleHeadingChange}
+                    placeholder={contentCopy.GALLERY_HEADING_PLACEHOLDER}
+                    className="w-full bg-zinc-950 px-2.5 py-2 rounded-md border border-zinc-800 text-white focus:border-cyan-500 outline-none transition-all text-xs placeholder:text-zinc-700"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          <CapabilitiesToolbar
+            isHub={isHub}
+            isCulinary={isCulinary}
+            isClientPortal={isClientPortal}
+            effectiveSubTab={effectiveSubTab}
+            packagesCount={packages.length}
+            addonsCount={addons.length}
+            blueprint={blueprint}
+            onSelectSubTab={setActiveSubTab}
+            onAddPrimary={addPackage}
+            onAddAddon={addAddon}
+          />
+
+          {effectiveSubTab === 'primary' ? (
+            <CapabilitiesDirectoryList
+              packages={packages}
+              normalizedGallery={normalizedGallery}
+              isMenuLayout={isMenuLayout}
+              isClientPortal={isClientPortal}
+              blueprint={blueprint}
+              onAddPrimary={addPackage}
+              onSelectIndex={setOpenCapIndex}
+              onMovePackage={movePackage}
+              onRemoveCapability={removeCapability}
+            />
+          ) : (
+            <CapabilitiesAddonsList
+              addons={addons}
+              isClientPortal={isClientPortal}
+              onAddAddon={addAddon}
+              onUpdateAddon={handleUpdateAddon}
+              onRemoveAddon={removeCapability}
+            />
           )}
         </div>
       )}
 
-      <CapabilitiesToolbar
-        isHub={isHub}
-        isCulinary={isCulinary}
-        effectiveSubTab={effectiveSubTab}
-        packagesCount={packages.length}
-        addonsCount={addons.length}
-        blueprint={blueprint}
-        onSelectSubTab={setActiveSubTab}
-        onAddPrimary={addPackage}
-        onAddAddon={addAddon}
-      />
-
-      {effectiveSubTab === 'primary' ? (
-        <CapabilitiesDirectoryList
-          packages={packages}
-          normalizedGallery={normalizedGallery}
-          isMenuLayout={isMenuLayout}
-          blueprint={blueprint}
-          onAddPrimary={addPackage}
-          onSelectIndex={setOpenCapIndex}
-          onMovePackage={movePackage}
-          onRemoveCapability={removeCapability}
-        />
-      ) : (
-        <CapabilitiesAddonsList
-          addons={addons}
-          onAddAddon={addAddon}
-          onUpdateAddon={handleUpdateAddon}
-          onRemoveAddon={removeCapability}
+      {isClientPortal && additionRequest && (
+        <RequestAdditionModal
+          isOpen={true}
+          storefrontId={formData.id}
+          itemType={additionRequest.itemType}
+          parentCategory={additionRequest.parentCategory}
+          onClose={() => setAdditionRequest(null)}
         />
       )}
-    </div>
+    </>
   );
 }

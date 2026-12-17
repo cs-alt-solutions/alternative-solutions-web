@@ -2,11 +2,12 @@
 'use client';
 
 import React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Send, Trash2 } from 'lucide-react';
 import { EDITOR_WORKSPACE_COPY } from '@/config/dashboard/editor';
 
 interface CapabilitiesAddonsListProps {
   addons: any[];
+  isClientPortal?: boolean;
   onAddAddon: () => void;
   onUpdateAddon: (index: number, field: string, value: string) => void;
   onRemoveAddon: (index: number) => void;
@@ -14,6 +15,7 @@ interface CapabilitiesAddonsListProps {
 
 export default function CapabilitiesAddonsList({
   addons,
+  isClientPortal = false,
   onAddAddon,
   onUpdateAddon,
   onRemoveAddon,
@@ -31,7 +33,8 @@ export default function CapabilitiesAddonsList({
           onClick={onAddAddon}
           className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-fuchsia-400 hover:text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/25 px-3 py-1.5 rounded-lg cursor-pointer"
         >
-          <Plus className="w-3 h-3" /> {copy.ADD_ADDON_BTN}
+          {isClientPortal ? <Send className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+          {isClientPortal ? 'Request Add-On' : copy.ADD_ADDON_BTN}
         </button>
       </div>
     );
@@ -44,16 +47,18 @@ export default function CapabilitiesAddonsList({
           key={addon.originalIndex}
           className="bg-zinc-950 border border-zinc-800 p-3 rounded-lg flex flex-col gap-2 group relative"
         >
-          <button
-            type="button"
-            onClick={() => onRemoveAddon(addon.originalIndex)}
-            className="absolute top-2.5 right-2.5 text-zinc-600 hover:text-red-400 transition-colors cursor-pointer"
-            title={copy.REMOVE_ADDON_TITLE}
-          >
-            <Trash2 size={13} />
-          </button>
+          {!isClientPortal && (
+            <button
+              type="button"
+              onClick={() => onRemoveAddon(addon.originalIndex)}
+              className="absolute top-2.5 right-2.5 text-zinc-600 hover:text-red-400 transition-colors cursor-pointer"
+              title={copy.REMOVE_ADDON_TITLE}
+            >
+              <Trash2 size={13} />
+            </button>
+          )}
 
-          <div className="flex items-center gap-2 pr-6">
+          <div className={`flex items-center gap-2 ${isClientPortal ? '' : 'pr-6'}`}>
             <input
               value={addon.title}
               onChange={(e) => onUpdateAddon(addon.originalIndex, 'title', e.target.value)}
