@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
 import { isAdminEmail } from '@/utils/portal';
 import { Resend } from 'resend';
-import { logPulse } from './pulse';
+import { logPulse as recordPulse } from './pulse';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const fromEmail = process.env.NEXT_PUBLIC_COMPANY_EMAIL || 'hello@alternativesolutions.io';
@@ -48,6 +48,11 @@ async function requireAdmin() {
   }
 
   return supabase;
+}
+
+export async function logPulse(eventType: string, message: string) {
+  await requireAdmin();
+  await recordPulse(eventType, message);
 }
 
 export async function sendCampaignBlast(audience: string, subject: string, content: string) {
@@ -93,7 +98,7 @@ export async function sendCampaignBlast(audience: string, subject: string, conte
 
     if (resendError) throw resendError;
 
-    await logPulse('EMAIL_BLAST', `Sent "${cleanSubject}" to ${emailList.length} ${audience}`);
+    await recordPulse('EMAIL_BLAST', `Sent "${cleanSubject}" to ${emailList.length} ${audience}`);
     revalidatePath('/dashboard/broadcast');
 
     return { success: true, count: emailList.length };
@@ -150,7 +155,7 @@ export async function publishAudioLog(formData: FormData) {
 
     if (insertError) return { success: false, error: insertError.message };
 
-    await logPulse('NEW_LOG', `Broadcast Live: ${title}`);
+    await recordPulse('NEW_LOG', `Broadcast Live: ${title}`);
     revalidatePath('/shift-studio');
     revalidatePath('/dashboard');
     revalidatePath('/dashboard/broadcast');
