@@ -12,6 +12,9 @@ import { ROUTES } from '@/config/routes';
 import { isAdminEmail, resolveStoreLogo } from '@/utils/portal';
 import PortalLoader from '@/components/portal/core/PortalLoader';
 
+const WORKSPACE_SELECT =
+  'id, business_name, industry_tag, brand_color, status, is_template, logo_url, brand_logo';
+
 export default function PortalTrafficCop() {
   const router = useRouter();
   const [isInitializing, setIsInitializing] = useState(true);
@@ -30,32 +33,71 @@ export default function PortalTrafficCop() {
         return;
       }
 
-      const adminSession = isAdminEmail(user.email);
+      const normalizedEmail = user.email.trim().toLowerCase();
+      const adminSession = isAdminEmail(normalizedEmail);
       setIsAdmin(adminSession);
 
-      let query = supabase
-        .from('storefronts')
-        .select('id, business_name, industry_tag, brand_color, status, is_template, logo_url, brand_logo')
-        .order('business_name', { ascending: true });
+      let combinedRows: any[] = [];
 
-      if (!adminSession) {
-        query = query.ilike('contact_email', user.email.trim());
+      if (adminSession) {
+        const { data, error } = await supabase
+          .from('storefronts')
+          .select(WORKSPACE_SELECT)
+          .order('business_name', { ascending: true });
+
+        if (error) {
+          console.error('Traffic Cop Error:', error);
+          setIsInitializing(false);
+          return;
+        }
+        combinedRows = data || [];
+      } else {
+        const [{ data: directStores, error: directErr }, { data: memberLinks }] =
+          await Promise.all([
+            supabase
+              .from('storefronts')
+              .select(WORKSPACE_SELECT)
+              .ilike('contact_email', normalizedEmail),
+            supabase
+              .from('workspace_members')
+              .select('storefront_id')
+              .ilike('member_email', normalizedEmail),
+          ]);
+
+        if (directErr) {
+          console.error('Traffic Cop Error:', directErr);
+          setIsInitializing(false);
+          return;
+        }
+
+        const directIds = new Set((directStores || []).map((s) => s.id));
+        const extraIds = Array.from(
+          new Set(
+            (memberLinks || [])
+              .map((m) => m.storefront_id)
+              .filter((id): id is string => Boolean(id) && !directIds.has(id))
+          )
+        );
+
+        let linkedStores: any[] = [];
+        if (extraIds.length > 0) {
+          const { data: extraData } = await supabase
+            .from('storefronts')
+            .select(WORKSPACE_SELECT)
+            .in('id', extraIds);
+          linkedStores = extraData || [];
+        }
+
+        combinedRows = [...(directStores || []), ...linkedStores].sort((a, b) =>
+          (a.business_name || '').localeCompare(b.business_name || '')
+        );
       }
 
-      const { data, error } = await query;
+      const eligibleWorkspaces = combinedRows.filter((store) =>
+        adminSession ? !store.is_template : hasPortalAccess(store.status) && !store.is_template
+      );
 
-      if (error) {
-        console.error('Traffic Cop Error:', error);
-        setIsInitializing(false);
-        return;
-      }
-
-      const eligibleWorkspaces =
-        data?.filter((store) =>
-          adminSession ? !store.is_template : hasPortalAccess(store.status) && !store.is_template
-        ) || [];
-
-      // Regular clients with exactly one workspace teleport straight inside
+      // Single-workspace clients jump straight inside; multi-business owners see their selector grid
       if (!adminSession && eligibleWorkspaces.length === 1) {
         router.push(ROUTES.PORTAL.OVERVIEW(eligibleWorkspaces[0].id));
         return;
@@ -147,7 +189,8 @@ export default function PortalTrafficCop() {
           {storefronts.map((store) => {
             const lifecycleInfo = STOREFRONT_LIFECYCLE[store.status as StorefrontStatus];
             const badgeStyle =
-              lifecycleInfo?.badgeColor || 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+              lifecycleInfo?.badgeColor ||
+              'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
             const badgeLabel = lifecycleInfo?.label || store.status;
             const logo = resolveStoreLogo(store);
 
@@ -163,29 +206,32 @@ export default function PortalTrafficCop() {
                 />
 
                 <div className="relative z-10 flex flex-col h-full">
-                  <div className="flex items-start justify-between gap-3 mb-5 pb-5 border-b border-slate-800">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
-                        {logo ? (
-                          <img src={logo} alt={store.business_name} className="w-full h-full object-contain p-1" />
-                        ) : (
-                          <Building className="w-5 h-5 text-slate-400 group-hover:text-cyan-400 transition-colors" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <h2 className="text-base font-black text-white tracking-wide truncate">
-                          {store.business_name}
-                        </h2>
-                        <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block truncate">
-                          {store.industry_tag || 'Workspace'}
-                        </span>
-                      </div>
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <div className="w-11 h-11 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
+                      {logo ? (
+                        <img
+                          src={logo}
+                          alt={store.business_name}
+                          className="w-full h-full object-contain p-1"
+                        />
+                      ) : (
+                        <Building className="w-5 h-5 text-slate-400 group-hover:text-cyan-400 transition-colors" />
+                      )}
                     </div>
 
                     <span
-                      className={`shrink-0 text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md border ${badgeStyle}`}
+                      className={`shrink-0 text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md border ${badgeStyle}`}
                     >
                       {badgeLabel}
+                    </span>
+                  </div>
+
+                  <div className="mb-5 pb-5 border-b border-slate-800">
+                    <h2 className="text-base font-black text-white tracking-wide leading-snug">
+                      {store.business_name}
+                    </h2>
+                    <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block mt-1">
+                      {store.industry_tag || 'Workspace'}
                     </span>
                   </div>
 
@@ -193,7 +239,10 @@ export default function PortalTrafficCop() {
                     <span className="text-xs font-bold uppercase tracking-widest">
                       {copy.connectLabel}
                     </span>
-                    <ArrowRight size={16} className="group-hover:translate-x-1.5 transition-transform" />
+                    <ArrowRight
+                      size={16}
+                      className="group-hover:translate-x-1.5 transition-transform"
+                    />
                   </div>
                 </div>
               </Link>

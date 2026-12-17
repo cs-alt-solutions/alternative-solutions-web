@@ -6,6 +6,7 @@ import { createClient } from '@/utils/supabase/server';
 import { hasPortalAccess } from '@/config/lifecycle';
 import { ROUTES } from '@/config/routes';
 import { isAdminEmail } from '@/utils/portal';
+import { userHasStorefrontAccess } from '@/utils/portal-server';
 
 // Columns clients are strictly forbidden from mutating through the portal editor
 const PROTECTED_STOREFRONT_COLUMNS = new Set([
@@ -66,10 +67,8 @@ export async function saveClientStorefrontContent(
   }
 
   if (!isAdmin) {
-    const ownsStore =
-      store.contact_email?.trim().toLowerCase() === user.email.trim().toLowerCase();
-
-    if (!ownsStore) {
+    const hasAccess = await userHasStorefrontAccess(supabase, user.email, store);
+    if (!hasAccess) {
       return { success: false, error: 'Unauthorized workspace access.' };
     }
 
@@ -77,7 +76,6 @@ export async function saveClientStorefrontContent(
       return { success: false, error: 'Storefront editing is currently locked.' };
     }
 
-    // Enforce client guardrail: edits to existing items allowed; deletes & unapproved live additions blocked
     if (Array.isArray(payload.capabilities)) {
       const existingCaps = Array.isArray(store.capabilities) ? store.capabilities : [];
       if (payload.capabilities.length < existingCaps.length) {
@@ -175,10 +173,8 @@ export async function requestStorefrontAddition(
   }
 
   if (!isAdmin) {
-    const ownsStore =
-      store.contact_email?.trim().toLowerCase() === user.email.trim().toLowerCase();
-
-    if (!ownsStore) {
+    const hasAccess = await userHasStorefrontAccess(supabase, user.email, store);
+    if (!hasAccess) {
       return { success: false, error: 'Unauthorized workspace access.' };
     }
 

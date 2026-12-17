@@ -79,7 +79,7 @@ export default function DashboardCommandBanner({
             href={ROUTES.PORTAL.STOREFRONT(clientId)}
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] font-black uppercase tracking-widest transition-all"
           >
-            Edit Storefront <ArrowRight size={13} />
+            {copy.editStorefront} <ArrowRight size={13} />
           </Link>
         </div>
       </div>

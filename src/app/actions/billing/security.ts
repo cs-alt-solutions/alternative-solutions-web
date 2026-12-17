@@ -3,6 +3,7 @@ import Stripe from 'stripe';
 import { headers } from 'next/headers';
 import { createClient } from '@/utils/supabase/server';
 import { isAdminEmail } from '@/utils/portal';
+import { userHasStorefrontAccess } from '@/utils/portal-server';
 
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
   apiVersion: '2026-02-25.clover',
@@ -87,10 +88,12 @@ export async function verifyBillingAccess({
   }
 
   const { data: store } = await query.maybeSingle();
-  if (
-    !store ||
-    store.contact_email?.trim().toLowerCase() !== user.email.trim().toLowerCase()
-  ) {
+  if (!store) {
+    throw new Error('Unauthorized: You do not have access to this billing record.');
+  }
+
+  const hasAccess = await userHasStorefrontAccess(supabase, user.email, store);
+  if (!hasAccess) {
     throw new Error('Unauthorized: You do not have access to this billing record.');
   }
 

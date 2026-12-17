@@ -17,6 +17,12 @@ interface SupportSnapshotCardProps {
   tickets: SnapshotTicket[];
 }
 
+function getCategoryAccent(category: string): string {
+  if (category === 'Business Update') return 'text-emerald-400';
+  if (category === 'Storefront Update' || category === 'Staging Review') return 'text-cyan-400';
+  return 'text-fuchsia-400';
+}
+
 export default function SupportSnapshotCard({ clientId, tickets }: SupportSnapshotCardProps) {
   const copy = PORTAL_COPY.dashboard;
 
@@ -43,9 +49,11 @@ export default function SupportSnapshotCard({ clientId, tickets }: SupportSnapsh
             href={ROUTES.PORTAL.SUPPORT(clientId)}
             className="text-center py-10 border border-dashed border-zinc-800/70 hover:border-fuchsia-500/30 rounded-2xl bg-zinc-900/20 flex flex-col items-center justify-center gap-2 transition-colors"
           >
-            <p className="text-xs text-zinc-400 font-mono uppercase tracking-widest">Inbox Zero</p>
+            <p className="text-xs text-zinc-400 font-mono uppercase tracking-widest">
+              {copy.inboxZero}
+            </p>
             <span className="text-[10px] text-fuchsia-400 font-bold uppercase tracking-widest">
-              Need something? Send a note &rarr;
+              {copy.inboxZeroCta} &rarr;
             </span>
           </Link>
         ) : (
@@ -57,9 +65,7 @@ export default function SupportSnapshotCard({ clientId, tickets }: SupportSnapsh
             >
               <div className="flex-1 min-w-0 pr-3">
                 <span
-                  className={`text-[9px] font-black uppercase tracking-widest block mb-0.5 ${
-                    t.category === 'Business Update' ? 'text-emerald-400' : 'text-fuchsia-400'
-                  }`}
+                  className={`text-[9px] font-black uppercase tracking-widest block mb-0.5 ${getCategoryAccent(t.category)}`}
                 >
                   {t.category}
                 </span>
@@ -72,7 +78,7 @@ export default function SupportSnapshotCard({ clientId, tickets }: SupportSnapsh
                     : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                 }`}
               >
-                {t.status === 'OPEN' ? 'In Review' : 'Resolved'}
+                {t.status === 'OPEN' ? copy.ticketInReview : copy.ticketResolved}
               </span>
             </Link>
           ))

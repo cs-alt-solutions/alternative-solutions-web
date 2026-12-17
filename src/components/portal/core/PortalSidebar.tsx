@@ -34,23 +34,56 @@ export default function PortalSidebar({ clientId }: { clientId: string }) {
   const currentTheme = getPortalTheme(clientId);
 
   useEffect(() => {
+    let cancelled = false;
+
     const initSidebar = async () => {
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (user?.email) {
-        if (isAdminEmail(user.email)) {
+      if (!cancelled && user?.email) {
+        const normalizedEmail = user.email.trim().toLowerCase();
+
+        if (isAdminEmail(normalizedEmail)) {
           setShowSwitchWorkspace(true);
         } else {
-          const { data: workspaces } = await supabase
-            .from('storefronts')
-            .select('status, is_template')
-            .ilike('contact_email', user.email.trim());
+          const [{ data: directWorkspaces }, { data: memberLinks }] = await Promise.all([
+            supabase
+              .from('storefronts')
+              .select('id, status, is_template')
+              .ilike('contact_email', normalizedEmail),
+            supabase
+              .from('workspace_members')
+              .select('storefront_id')
+              .ilike('member_email', normalizedEmail),
+          ]);
 
-          const activeCount =
-            workspaces?.filter((s) => hasPortalAccess(s.status) && !s.is_template).length || 0;
-          if (activeCount > 1) setShowSwitchWorkspace(true);
+          const directIds = new Set((directWorkspaces || []).map((s) => s.id));
+          const linkedIds = Array.from(
+            new Set(
+              (memberLinks || [])
+                .map((m) => m.storefront_id)
+                .filter((id): id is string => Boolean(id) && !directIds.has(id))
+            )
+          );
+
+          let linkedWorkspaces: Array<{ id: string; status: string | null; is_template: boolean | null }> = [];
+          if (linkedIds.length > 0) {
+            const { data: extraStores } = await supabase
+              .from('storefronts')
+              .select('id, status, is_template')
+              .in('id', linkedIds);
+            linkedWorkspaces = extraStores || [];
+          }
+
+          const allWorkspaces = [...(directWorkspaces || []), ...linkedWorkspaces];
+          const activeCount = allWorkspaces.filter(
+            (s) => hasPortalAccess(s.status) && !s.is_template
+          ).length;
+
+          if (!cancelled) {
+            setShowSwitchWorkspace(activeCount > 1);
+          }
         }
       }
 
@@ -60,7 +93,7 @@ export default function PortalSidebar({ clientId }: { clientId: string }) {
         .eq('id', clientId)
         .single();
 
-      if (store) {
+      if (!cancelled && store) {
         setBrandData({
           logo: resolveStoreLogo(store),
           name: store.business_name || PORTAL_COPY.sidebar.title,
@@ -76,7 +109,7 @@ export default function PortalSidebar({ clientId }: { clientId: string }) {
         .eq('status', 'OPEN')
         .not('admin_reply', 'is', null);
 
-      if (data) {
+      if (!cancelled && data) {
         const hasUnread = data.some((ticket) =>
           parseAdminReplies(ticket.admin_reply, ticket.created_at).some((r) => !r.read)
         );
@@ -91,7 +124,12 @@ export default function PortalSidebar({ clientId }: { clientId: string }) {
       .channel(`sidebar-notifications-${clientId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'support_tickets', filter: `storefront_id=eq.${clientId}` },
+        {
+          event: '*',
+          schema: 'public',
+          table: 'support_tickets',
+          filter: `storefront_id=eq.${clientId}`,
+        },
         () => {
           fetchUnreadStatus();
         }
@@ -99,6 +137,7 @@ export default function PortalSidebar({ clientId }: { clientId: string }) {
       .subscribe();
 
     return () => {
+      cancelled = true;
       supabase.removeChannel(channel);
     };
   }, [clientId]);
@@ -115,6 +154,7 @@ export default function PortalSidebar({ clientId }: { clientId: string }) {
   return (
     <>
       <button
+        type="button"
         className="lg:hidden fixed top-3 left-4 z-50 p-2 bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-300 hover:text-white transition-colors cursor-pointer"
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Toggle navigation"
@@ -139,14 +179,21 @@ export default function PortalSidebar({ clientId }: { clientId: string }) {
         <div className="flex flex-col px-6 py-8 border-b border-white/5 lg:mt-0 mt-14">
           <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4 overflow-hidden shadow-inner shrink-0">
             {brandData.logo ? (
-              <img src={brandData.logo} alt={brandData.name} className="w-full h-full object-contain p-1" />
+              <img
+                src={brandData.logo}
+                alt={brandData.name}
+                className="w-full h-full object-contain p-1"
+              />
             ) : (
               <span className="text-2xl font-black text-zinc-700 uppercase">
                 {brandData.name.charAt(0)}
               </span>
             )}
           </div>
-          <span className="text-sm font-bold text-white tracking-wider mb-2 truncate" title={brandData.name}>
+          <span
+            className="text-sm font-bold text-white tracking-wider mb-2 truncate"
+            title={brandData.name}
+          >
             {brandData.name}
           </span>
           <span
@@ -167,7 +214,7 @@ export default function PortalSidebar({ clientId }: { clientId: string }) {
                 onClick={() => setIsOpen(false)}
                 className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-300 ${
                   isActive
-                    ? `${currentTheme.bg} ${currentTheme.text} border${currentTheme.border} shadow-sm`
+                    ? `${currentTheme.bg} ${currentTheme.text} border ${currentTheme.border} shadow-sm`
                     : 'text-zinc-500 border border-transparent hover:text-white hover:bg-white/5'
                 }`}
               >

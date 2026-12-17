@@ -6,6 +6,7 @@ import PortalHeader from '@/components/portal/core/PortalHeader';
 import { hasPortalAccess } from '@/config/lifecycle';
 import { ROUTES } from '@/config/routes';
 import { isAdminEmail } from '@/utils/portal';
+import { userHasStorefrontAccess } from '@/utils/portal-server';
 
 export default async function PortalLayout({
   children,
@@ -38,14 +39,12 @@ export default async function PortalLayout({
   }
 
   if (!isAdmin) {
-    const ownsStore =
-      store.contact_email?.trim().toLowerCase() === user.email.trim().toLowerCase();
+    const hasAccess = await userHasStorefrontAccess(supabase, user.email, store);
 
-    if (!ownsStore || store.is_template || !hasPortalAccess(store.status)) {
+    if (!hasAccess || store.is_template || !hasPortalAccess(store.status)) {
       redirect(ROUTES.PORTAL.ROOT);
     }
 
-    // Track last_login reliably for both single-store and multi-store clients
     await supabase
       .from('storefronts')
       .update({ last_login: new Date().toISOString() })
@@ -56,7 +55,6 @@ export default async function PortalLayout({
 
   return (
     <div className="flex h-screen w-full bg-[#0B0F19] overflow-hidden relative">
-      {/* GLOBAL WATERMARK */}
       <div className="fixed inset-0 pointer-events-none flex items-center justify-center z-0 opacity-[0.07]">
         <img
           src="/logo.png"
@@ -65,7 +63,6 @@ export default async function PortalLayout({
         />
       </div>
 
-      {/* Hide navigation sidebar while a non-admin client is completing Brain Dump */}
       {!isOnboardingLock && <PortalSidebar clientId={clientId} />}
 
       <div className="flex-1 flex flex-col h-full overflow-hidden relative w-full z-10">
@@ -73,9 +70,7 @@ export default async function PortalLayout({
           <PortalHeader clientId={clientId} />
         </div>
 
-        <main className="flex-1 overflow-y-auto p-4 lg:p-8 relative z-10">
-          {children}
-        </main>
+        <main className="flex-1 overflow-y-auto p-4 lg:p-8 relative z-10">{children}</main>
       </div>
     </div>
   );

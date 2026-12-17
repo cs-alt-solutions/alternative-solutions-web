@@ -1,64 +1,47 @@
-'use client';
-
-import React, { useState, useEffect } from 'react';
-import { supabase } from '@/utils/supabase';
-import { KeyRound } from 'lucide-react';
+/* src/app/dashboard/members/page.tsx */
+import React from 'react';
+import { createClient } from '@/utils/supabase/server';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
+import { MEMBERS_COPY } from '@/config/dashboard/members';
 import MembersAccessTab from '@/components/dashboard/members/MembersAccessTab';
 
-export default function MembersDirectoryPage() {
-  const [initialProfiles, setInitialProfiles] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+export const dynamic = 'force-dynamic';
 
-  useEffect(() => {
-    const fetchProfiles = async () => {
-      setIsLoading(true);
-      // Fetch your core internal team and beta testers
-      const { data, error } = await supabase
+export default async function MembersDirectoryPage() {
+  const supabase = await createClient();
+
+  const [{ data: profiles }, { data: storefronts }, { data: workspaceLinks }] =
+    await Promise.all([
+      supabase
         .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        setInitialProfiles(data);
-      }
-      setIsLoading(false);
-    };
-
-    fetchProfiles();
-  }, []);
+        .select('id, email, full_name, role, status, workspace_id, created_at')
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('storefronts')
+        .select('id, business_name, slug, contact_name, contact_email, status, billing_method')
+        .eq('is_template', false)
+        .not('status', 'in', '("PENDING","CANCELED")')
+        .order('business_name', { ascending: true }),
+      supabase
+        .from('workspace_members')
+        .select('id, storefront_id, member_email, role, created_at')
+        .order('created_at', { ascending: false }),
+    ]);
 
   return (
-    // STRIPPED: max-w-7xl mx-auto. Added responsive padding and w-full.
-    <div className="p-4 md:p-6 lg:p-8 w-full space-y-8 animate-in fade-in duration-500">
-      
-      {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-8">
-        <div className="flex items-center gap-4">
-          <div className="bg-purple-500/10 p-4 rounded-2xl border border-purple-500/20 shadow-[0_0_20px_rgba(168,85,247,0.15)]">
-            <KeyRound size={24} className="text-purple-400" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-black text-white uppercase tracking-widest">
-              Members & Access
-            </h1>
-            <p className="text-xs font-mono text-purple-400 uppercase tracking-widest mt-1">
-              Identity verification and role-based clearance.
-            </p>
-          </div>
+    <div className={`${DASHBOARD_UI.PAGE} animate-in fade-in duration-300`}>
+      <div className={DASHBOARD_UI.PAGE_HEADER}>
+        <div>
+          <h1 className={DASHBOARD_UI.TEXT.PAGE_TITLE}>{MEMBERS_COPY.HEADER.TITLE}</h1>
+          <p className={DASHBOARD_UI.TEXT.PAGE_SUBTITLE}>{MEMBERS_COPY.HEADER.SUBTITLE}</p>
         </div>
       </div>
 
-      {/* THE DELEGATED COMPONENT */}
-      {isLoading ? (
-        <div className="w-full bg-bg-surface-100 border border-white/5 rounded-2xl p-12 text-center">
-          <p className="text-zinc-500 font-mono text-xs uppercase tracking-widest animate-pulse">
-            Scanning identity matrix...
-          </p>
-        </div>
-      ) : (
-        <MembersAccessTab initialProfiles={initialProfiles} />
-      )}
-
+      <MembersAccessTab
+        initialProfiles={profiles || []}
+        storefronts={storefronts || []}
+        initialLinks={workspaceLinks || []}
+      />
     </div>
   );
 }

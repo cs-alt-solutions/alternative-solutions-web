@@ -9,6 +9,7 @@ import BrainDump from '@/components/portal/onboarding/BrainDump';
 import { hasPortalAccess } from '@/config/lifecycle';
 import { ROUTES } from '@/config/routes';
 import { isAdminEmail } from '@/utils/portal';
+import { userHasStorefrontAccess } from '@/utils/portal-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,14 +29,14 @@ export default async function ClientDashboardHome({
   } = await supabase.auth.getUser();
 
   if (!user?.email) {
-    redirect('/login');
+    redirect(ROUTES.PUBLIC.LOGIN);
   }
 
   const isAdmin = isAdminEmail(user.email);
 
   const { data: store } = await supabase
     .from('storefronts')
-    .select('status, contact_email')
+    .select('id, status, contact_email')
     .eq('id', clientId)
     .single();
 
@@ -43,17 +44,13 @@ export default async function ClientDashboardHome({
     redirect(ROUTES.PORTAL.ROOT);
   }
 
-  // Enforce strict server-side workspace ownership
-  const ownsStore =
-    store.contact_email?.trim().toLowerCase() === user.email.trim().toLowerCase();
-
-  if (!isAdmin && !ownsStore) {
+  const hasAccess = await userHasStorefrontAccess(supabase, user.email, store);
+  if (!isAdmin && !hasAccess) {
     redirect(ROUTES.PORTAL.ROOT);
   }
 
   const currentStatus = store.status;
 
-  // Verify Stripe Checkout Session server-side before auto-promoting from ONBOARDING
   const rawSessionId = resolvedSearchParams?.session_id;
   const sessionId = Array.isArray(rawSessionId) ? rawSessionId[0] : rawSessionId;
 
@@ -106,7 +103,6 @@ export default async function ClientDashboardHome({
     }
 
     if (verified) {
-      // Clean redirect reloads layout.tsx with PortalSidebar unlocked
       redirect(ROUTES.PORTAL.OVERVIEW(clientId));
     }
   }

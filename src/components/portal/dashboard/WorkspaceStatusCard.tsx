@@ -62,10 +62,9 @@ export default function WorkspaceStatusCard({
       </div>
 
       <div className="flex flex-col gap-3">
-        {/* PROJECT STATUS */}
         <div className="bg-black/40 border border-white/5 rounded-xl p-4 flex items-center justify-between gap-3">
           <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest shrink-0">
-            Project Status
+            {copy.projectStatusLabel}
           </p>
           <div className="flex items-center gap-2 min-w-0">
             <span className={`w-2 h-2 rounded-full ${statusDotClass} animate-pulse shrink-0`} />
@@ -75,11 +74,10 @@ export default function WorkspaceStatusCard({
           </div>
         </div>
 
-        {/* WEB ADDRESS + QUICK COPY */}
         <div className="bg-black/40 border border-white/5 rounded-xl p-4 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest shrink-0">
-              Web Address
+              {copy.webAddressLabel}
             </p>
 
             {hasSlug && (
@@ -92,10 +90,10 @@ export default function WorkspaceStatusCard({
                       ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
                       : 'bg-zinc-900 border-zinc-800 text-zinc-300 hover:border-cyan-500/40 hover:text-cyan-300'
                   }`}
-                  title="Copy full storefront link"
+                  title={copy.copyLink}
                 >
                   {copied ? <Check size={10} /> : <Copy size={10} />}
-                  <span>{copied ? 'Copied' : 'Copy'}</span>
+                  <span>{copied ? copy.copiedLink : copy.copyLink}</span>
                 </button>
 
                 <a
@@ -103,7 +101,7 @@ export default function WorkspaceStatusCard({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center p-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400 hover:border-cyan-500/40 hover:text-cyan-300 transition-colors"
-                  title="Open live storefront"
+                  title={copy.visitLiveSite}
                 >
                   <ExternalLink size={11} />
                 </a>
@@ -137,7 +135,7 @@ export default function WorkspaceStatusCard({
               </div>
             )
           ) : (
-            <span className="text-xs font-bold text-zinc-400">Pending Setup</span>
+            <span className="text-xs font-bold text-zinc-400">{copy.pendingSetup}</span>
           )}
 
           {!hasCustomDomain && (
@@ -145,13 +143,12 @@ export default function WorkspaceStatusCard({
           )}
         </div>
 
-        {/* ACTIVE PLAN */}
         <Link
           href={ROUTES.PORTAL.BILLING(clientId)}
           className="bg-black/40 border border-white/5 hover:border-emerald-500/30 rounded-xl p-4 flex items-center justify-between gap-3 transition-colors group"
         >
           <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest shrink-0">
-            Active Plan
+            {copy.activePlanLabel}
           </p>
           <div className="flex flex-col items-end min-w-0">
             <span className="text-xs font-black text-white uppercase tracking-widest group-hover:text-emerald-400 transition-colors">

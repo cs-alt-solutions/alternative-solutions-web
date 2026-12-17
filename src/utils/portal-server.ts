@@ -1,9 +1,38 @@
 /* src/utils/portal-server.ts */
 import { redirect } from 'next/navigation';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/utils/supabase/server';
 import { hasPortalAccess } from '@/config/lifecycle';
 import { ROUTES } from '@/config/routes';
 import { isAdminEmail } from '@/utils/portal';
+
+/**
+ * Single Source of Truth for server-side storefront authorization:
+ * returns true if the user is Admin, matches storefronts.contact_email,
+ * or is linked in workspace_members.
+ */
+export async function userHasStorefrontAccess(
+  supabase: SupabaseClient,
+  userEmail: string,
+  store: { id: string; contact_email?: string | null }
+): Promise<boolean> {
+  const normalized = userEmail.trim().toLowerCase();
+  if (!normalized) return false;
+  if (isAdminEmail(normalized)) return true;
+
+  if (store.contact_email?.trim().toLowerCase() === normalized) {
+    return true;
+  }
+
+  const { data: membership } = await supabase
+    .from('workspace_members')
+    .select('id')
+    .eq('storefront_id', store.id)
+    .ilike('member_email', normalized)
+    .maybeSingle();
+
+  return Boolean(membership);
+}
 
 export async function guardOnboardingSubroute(clientId: string) {
   const supabase = await createClient();
@@ -21,7 +50,7 @@ export async function guardOnboardingSubroute(clientId: string) {
 
   const { data: store } = await supabase
     .from('storefronts')
-    .select('status, contact_email, is_template')
+    .select('id, status, contact_email, is_template')
     .eq('id', clientId)
     .single();
 
@@ -29,10 +58,9 @@ export async function guardOnboardingSubroute(clientId: string) {
     redirect(ROUTES.PORTAL.ROOT);
   }
 
-  const ownsStore =
-    store.contact_email?.trim().toLowerCase() === user.email.trim().toLowerCase();
+  const hasAccess = await userHasStorefrontAccess(supabase, user.email, store);
 
-  if (!ownsStore || store.is_template || !hasPortalAccess(store.status)) {
+  if (!hasAccess || store.is_template || !hasPortalAccess(store.status)) {
     redirect(ROUTES.PORTAL.ROOT);
   }
 
