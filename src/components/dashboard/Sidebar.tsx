@@ -5,16 +5,15 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/utils/supabase';
-import { 
-  LayoutDashboard, 
-  Construction, 
-  Wallet, 
-  Radio, 
-  Settings, 
+import {
+  LayoutDashboard,
+  Construction,
+  Wallet,
+  Radio,
+  Settings,
   LogOut,
   Users,
   Box,
-  Briefcase,
   TestTube,
   CheckSquare,
   Server,
@@ -23,7 +22,7 @@ import {
   ChevronRight,
   LifeBuoy,
   Activity,
-  Lightbulb
+  Lightbulb,
 } from 'lucide-react';
 import { DASHBOARD_COPY } from '@/config/dashboard';
 import { ROUTES } from '@/utils/glossary';
@@ -52,53 +51,61 @@ export default function Sidebar({ isOpen, closeMenu }: SidebarProps) {
     } else {
       document.body.style.overflow = 'unset';
     }
-    return () => { document.body.style.overflow = 'unset'; };
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
   }, [isOpen]);
 
   const handleToggleCollapse = () => {
     const newState = !isCollapsed;
     setIsCollapsed(newState);
     localStorage.setItem('sidebar-collapsed', String(newState));
-    window.dispatchEvent(new CustomEvent('sidebar-collapse', { detail: { isCollapsed: newState } }));
+    window.dispatchEvent(
+      new CustomEvent('sidebar-collapse', { detail: { isCollapsed: newState } })
+    );
   };
 
   const handleSignOut = async () => {
     setIsLoggingOut(true);
     await supabase.auth.signOut();
     router.push(ROUTES.PUBLIC.HOME);
+    router.refresh();
   };
 
-  const topItem = { name: copy.OVERVIEW || 'HOME', href: ROUTES.DASHBOARD.HOME, icon: LayoutDashboard };
+  const topItem = {
+    name: copy.OVERVIEW || 'HOME',
+    href: ROUTES.DASHBOARD.HOME,
+    icon: LayoutDashboard,
+  };
 
   const navGroups = [
     {
-      label: copy.GROUPS?.WORKSPACE || 'MY WORKSPACE', 
+      label: copy.GROUPS?.WORKSPACE || 'MY WORKSPACE',
       items: [
         { name: copy.FOUNDATION || 'FOUNDATION', href: ROUTES.DASHBOARD.FOUNDATION, icon: Construction },
         { name: copy.ECOSYSTEM_MANAGER || 'ECOSYSTEM', href: ROUTES.DASHBOARD.ECOSYSTEM, icon: Box },
         { name: copy.STOREFRONTS || 'STOREFRONTS', href: ROUTES.DASHBOARD.STOREFRONTS, icon: Store },
-        { name: 'STRATEGY HUB', href: '/dashboard/strategy', icon: Lightbulb },
+        { name: 'STRATEGY HUB', href: ROUTES.DASHBOARD.STRATEGY, icon: Lightbulb },
         { name: copy.BROADCAST || 'BROADCAST', href: ROUTES.DASHBOARD.BROADCAST, icon: Radio },
-      ]
+      ],
     },
     {
-      label: copy.GROUPS?.HUMAN_MANAGEMENT || 'HUMAN MANAGEMENT', 
+      label: copy.GROUPS?.HUMAN_MANAGEMENT || 'HUMAN MANAGEMENT',
       items: [
         { name: copy.MEMBERS || 'MEMBERS & ACCESS', href: ROUTES.DASHBOARD.DIRECTORY, icon: Users },
-        { name: copy.CLIENTS || 'CLIENT HQ', href: ROUTES.DASHBOARD.CLIENTS, icon: Briefcase },
         { name: copy.BETA_COMMAND || 'BETA COMMAND', href: ROUTES.DASHBOARD.BETA_COMMAND, icon: TestTube },
-      ]
+      ],
     },
     {
-      label: copy.GROUPS?.LOGISTICS || 'LIFE & LOGISTICS', 
+      label: copy.GROUPS?.LOGISTICS || 'LIFE & LOGISTICS',
       items: [
-        { name: (copy as any).SUPPORT_DESK || 'SUPPORT DESK', href: (ROUTES.DASHBOARD as any).SUPPORT_DESK || '/dashboard/support-desk', icon: LifeBuoy },
+        { name: copy.SUPPORT_DESK || 'SUPPORT DESK', href: ROUTES.DASHBOARD.SUPPORT_DESK, icon: LifeBuoy },
         { name: copy.TASKS || 'TASKS', href: ROUTES.DASHBOARD.TASKS, icon: CheckSquare },
         { name: copy.LEDGER || 'LEDGER', href: ROUTES.DASHBOARD.LEDGER, icon: Wallet },
-        { name: copy.ANALYTICS || 'LIVE TRAFFIC', href: '/dashboard/analytics', icon: Activity },
+        { name: copy.ANALYTICS || 'LIVE TRAFFIC', href: ROUTES.DASHBOARD.ANALYTICS, icon: Activity },
         { name: copy.INFRASTRUCTURE || 'INFRASTRUCTURE', href: ROUTES.DASHBOARD.INFRASTRUCTURE, icon: Server },
-      ]
-    }
+      ],
+    },
   ];
 
   const adminItems = [
@@ -106,25 +113,29 @@ export default function Sidebar({ isOpen, closeMenu }: SidebarProps) {
   ];
 
   const renderLink = (item: any) => {
-    const isActive = item.href === ROUTES.DASHBOARD.HOME 
-      ? pathname === ROUTES.DASHBOARD.HOME 
-      : pathname === item.href || pathname.startsWith(`${item.href}/`);
-      
+    const isActive =
+      item.href === ROUTES.DASHBOARD.HOME
+        ? pathname === ROUTES.DASHBOARD.HOME
+        : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
     return (
       <Link
         key={item.name}
         href={item.href}
-        onClick={closeMenu} 
+        onClick={closeMenu}
         title={isCollapsed ? item.name : undefined}
         className={`flex items-center gap-3 px-4 py-2 rounded-xl text-[11px] font-mono uppercase tracking-widest transition-all group ${
           isCollapsed ? 'justify-center px-2' : ''
         } ${
-          isActive 
-            ? 'bg-brand-primary/10 text-brand-primary border border-brand-primary/20 shadow-[0_0_20px_rgba(6,182,212,0.1)]' 
+          isActive
+            ? 'bg-brand-primary/10 text-brand-primary border border-brand-primary/20 shadow-[0_0_20px_rgba(6,182,212,0.1)]'
             : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
         }`}
       >
-        <item.icon size={16} className={isActive ? 'text-brand-primary shrink-0' : 'group-hover:text-white shrink-0'} />
+        <item.icon
+          size={16}
+          className={isActive ? 'text-brand-primary shrink-0' : 'group-hover:text-white shrink-0'}
+        />
         {!isCollapsed && <span className="truncate">{item.name}</span>}
       </Link>
     );
@@ -133,20 +144,22 @@ export default function Sidebar({ isOpen, closeMenu }: SidebarProps) {
   return (
     <>
       {isOpen && (
-        <div 
+        <div
           className="md:hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-40"
           onClick={closeMenu}
         />
       )}
 
-      <aside className={`
+      <aside
+        className={`
         fixed md:static inset-y-0 left-0 z-50
         bg-bg-surface-100 border-r border-white/5 h-screen flex flex-col shrink-0
         transition-all duration-300 ease-in-out
         ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
         ${isCollapsed ? 'md:w-20' : 'md:w-64'}
         w-64
-      `}>
+      `}
+      >
         <div className="p-5 pb-3 flex items-center justify-between">
           {!isCollapsed ? (
             <div>
@@ -158,24 +171,20 @@ export default function Sidebar({ isOpen, closeMenu }: SidebarProps) {
               </p>
             </div>
           ) : (
-            <div className="mx-auto text-lg font-black text-brand-primary italic">
-              AS
-            </div>
+            <div className="mx-auto text-lg font-black text-brand-primary italic">AS</div>
           )}
           <button
             type="button"
             onClick={handleToggleCollapse}
             className="hidden md:flex p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            title={isCollapsed ? "Expand Sidebar" : "Minimize Sidebar"}
+            title={isCollapsed ? 'Expand Sidebar' : 'Minimize Sidebar'}
           >
             {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
         </div>
 
         <nav className="flex-1 space-y-3 overflow-y-auto pb-4 overflow-x-hidden custom-scrollbar">
-          <div className="space-y-1 px-3 mt-1">
-            {renderLink(topItem)}
-          </div>
+          <div className="space-y-1 px-3 mt-1">{renderLink(topItem)}</div>
 
           {navGroups.map((group) => (
             <div key={group.label} className="mb-1">
@@ -188,9 +197,7 @@ export default function Sidebar({ isOpen, closeMenu }: SidebarProps) {
               ) : (
                 <div className="my-1 border-t border-white/5 mx-3" />
               )}
-              <div className="space-y-0.5 px-3">
-                {group.items.map(renderLink)}
-              </div>
+              <div className="space-y-0.5 px-3">{group.items.map(renderLink)}</div>
             </div>
           ))}
         </nav>
@@ -206,24 +213,26 @@ export default function Sidebar({ isOpen, closeMenu }: SidebarProps) {
             ) : (
               <div className="my-1 border-t border-white/5 mx-3" />
             )}
-            
-            <div className="space-y-0.5 px-3">
-              {adminItems.map(renderLink)}
-            </div>
+
+            <div className="space-y-0.5 px-3">{adminItems.map(renderLink)}</div>
           </div>
 
           <div className="px-3">
-            <button 
+            <button
               type="button"
               onClick={handleSignOut}
               disabled={isLoggingOut}
-              title={isCollapsed ? (copy.EXIT || 'EXIT SYSTEM') : undefined}
+              title={isCollapsed ? copy.EXIT || 'EXIT SYSTEM' : undefined}
               className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-mono text-orange-500/70 hover:text-orange-400 hover:bg-orange-500/10 rounded-xl transition-colors border border-transparent hover:border-orange-500/20 cursor-pointer disabled:opacity-50 ${
                 isCollapsed ? 'justify-center px-2' : ''
               }`}
             >
-              <LogOut size={16} className="shrink-0" /> 
-              {!isCollapsed && <span className="truncate">{isLoggingOut ? 'EJECTING...' : copy.EXIT || 'EXIT SYSTEM'}</span>}
+              <LogOut size={16} className="shrink-0" />
+              {!isCollapsed && (
+                <span className="truncate">
+                  {isLoggingOut ? 'EJECTING...' : copy.EXIT || 'EXIT SYSTEM'}
+                </span>
+              )}
             </button>
           </div>
         </div>

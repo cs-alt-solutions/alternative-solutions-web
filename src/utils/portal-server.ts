@@ -1,6 +1,7 @@
 /* src/utils/portal-server.ts */
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
+import { hasPortalAccess } from '@/config/lifecycle';
 import { ROUTES } from '@/config/routes';
 import { isAdminEmail } from '@/utils/portal';
 
@@ -20,11 +21,18 @@ export async function guardOnboardingSubroute(clientId: string) {
 
   const { data: store } = await supabase
     .from('storefronts')
-    .select('status')
+    .select('status, contact_email, is_template')
     .eq('id', clientId)
     .single();
 
   if (!store) {
+    redirect(ROUTES.PORTAL.ROOT);
+  }
+
+  const ownsStore =
+    store.contact_email?.trim().toLowerCase() === user.email.trim().toLowerCase();
+
+  if (!ownsStore || store.is_template || !hasPortalAccess(store.status)) {
     redirect(ROUTES.PORTAL.ROOT);
   }
 

@@ -20,6 +20,8 @@ export const ROUTES = {
     HOME: '/dashboard',
     TASKS: '/dashboard/tasks',
     STOREFRONTS: '/dashboard/storefronts',
+    STRATEGY: '/dashboard/strategy',
+    ANALYTICS: '/dashboard/analytics',
     SUPPORT_DESK: '/dashboard/support-desk',
     DIRECTORY: '/dashboard/members',
     LEDGER: '/dashboard/ledger',
@@ -33,6 +35,7 @@ export const ROUTES = {
 
     STOREFRONT: (id: string) => `/dashboard/storefronts/${id}`,
     STOREFRONT_APPLICATION: (appId: string) => `/dashboard/storefronts?application=${appId}`,
+    STRATEGY_BOARD: (id: string) => `/dashboard/strategy/${id}`,
     PROJECT: (id: string) => `/dashboard/project/${id}`,
     CLIENT_HQ: (clientId: string) => `/dashboard/clients/${clientId}`,
     CAMPAIGN: (id: string) => `/dashboard/foundation/campaign/${id}`,
