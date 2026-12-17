@@ -1,24 +1,35 @@
 /* src/app/api/storefronts/cancel/route.ts */
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { isAdminEmail } from '@/utils/portal';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const id = searchParams.get('id');
+  const id = searchParams.get('id')?.trim();
 
   if (!id) {
     return NextResponse.json({ error: 'Missing storefront ID' }, { status: 400 });
   }
 
   const supabase = await createClient();
-  
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user?.email || !isAdminEmail(user.email)) {
+    return NextResponse.json(
+      { error: 'Unauthorized: Admin clearance required.' },
+      { status: 403 }
+    );
+  }
+
   const { error } = await supabase
     .from('storefronts')
     .update({ status: 'CANCELED' })
     .eq('id', id);
 
   if (error) {
-    console.error("Cancellation Error:", error);
+    console.error('Cancellation Error:', error);
     return NextResponse.json({ error: 'Failed to process cancellation' }, { status: 500 });
   }
 
@@ -30,15 +41,15 @@ export async function GET(request: Request) {
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Project Archived</title>
       <style>
-        body { 
-          background-color: #09090b; 
-          color: #fff; 
-          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; 
-          display: flex; 
-          align-items: center; 
-          justify-content: center; 
-          height: 100vh; 
-          margin: 0; 
+        body {
+          background-color: #09090b;
+          color: #fff;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 100vh;
+          margin: 0;
           text-align: center;
           padding: 20px;
         }
@@ -56,7 +67,7 @@ export async function GET(request: Request) {
     <body>
       <div class="container">
         <h2>File Archived</h2>
-        <p>Your build request has been successfully canceled and removed from the active drafting table. No hard feelings—let us know if you want to build something in the future.</p>
+        <p>This build request has been canceled and archived from the active drafting table.</p>
       </div>
     </body>
     </html>

@@ -2,21 +2,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import { WEBSITE_COPY, ROUTES } from '@/utils/glossary';
+import { WEBSITE_COPY } from '@/utils/glossary';
+import { ROUTES } from '@/config/routes';
+import { isAdminEmail } from '@/utils/portal';
 import { Globe, ArrowLeft, Mail, ArrowRight, Loader2, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/utils/supabase'; 
+import { supabase } from '@/utils/supabase';
 
-// ==========================================
-// THE NUCLEAR EMAIL SANITIZER
-// Strips invisible mobile spaces and forces lowercase
-// ==========================================
 const sanitizeEmail = (rawEmail: string) => {
   return rawEmail
-    .replace(/[\u200B-\u200D\uFEFF]/g, '') // Destroys zero-width characters
-    .replace(/\s+/g, '')                   // Destroys ALL spaces (including non-breaking)
-    .toLowerCase();                        // Forces lowercase to fix auto-caps
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\s+/g, '')
+    .toLowerCase();
 };
 
 export default function GatewayPage() {
@@ -40,8 +38,8 @@ export default function GatewayPage() {
       const { error } = await supabase.auth.signInWithOtp({
         email: cleanEmail,
         options: {
-          emailRedirectTo: `${window.location.origin}/api/auth/callback`
-        }
+          emailRedirectTo: `${window.location.origin}/api/auth/callback`,
+        },
       });
 
       if (error) throw error;
@@ -70,18 +68,21 @@ export default function GatewayPage() {
       if (error) throw error;
 
       if (data.user) {
+        if (isAdminEmail(data.user.email)) {
+          router.push(ROUTES.DASHBOARD.HOME);
+          return;
+        }
+
         const { data: profile } = await supabase
           .from('profiles')
-          .select('role, workspace_id')
+          .select('role')
           .eq('id', data.user.id)
-          .single();
+          .maybeSingle();
 
         if (profile?.role === 'ADMIN' || profile?.role === 'STAFF') {
-          router.push('/dashboard');
-        } else if (profile?.workspace_id && profile.workspace_id !== 'NONE') {
-          router.push(`/portal/${profile.workspace_id}`);
+          router.push(ROUTES.DASHBOARD.HOME);
         } else {
-          router.push('/portal');
+          router.push(ROUTES.PORTAL.ROOT);
         }
       }
     } catch (error: any) {
@@ -99,13 +100,16 @@ export default function GatewayPage() {
         <div className="absolute -top-12 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
 
         <div className="bg-zinc-900/80 backdrop-blur-xl border border-zinc-800 p-8 rounded-3xl w-full shadow-[0_0_40px_rgba(34,211,238,0.05)] relative overflow-hidden">
-          
           <div className="flex flex-col items-center text-center mb-8 relative z-10">
             <div className="bg-zinc-950 p-4 rounded-2xl mb-4 border border-zinc-800 text-cyan-400 shadow-inner flex items-center justify-center relative group">
               <Globe size={28} className="relative z-10" />
             </div>
-            <h1 className="text-2xl font-black uppercase tracking-tight text-white">{copy?.TITLE || "GATEWAY"}</h1>
-            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-2">Secure Access Protocol</p>
+            <h1 className="text-2xl font-black uppercase tracking-tight text-white">
+              {copy?.TITLE || 'GATEWAY'}
+            </h1>
+            <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest mt-2">
+              Secure Access Protocol
+            </p>
           </div>
 
           {step === 'EMAIL' ? (
@@ -135,19 +139,35 @@ export default function GatewayPage() {
                 disabled={isProcessing}
                 className="w-full bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-black uppercase tracking-widest py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(34,211,238,0.2)] flex justify-center items-center gap-2 disabled:opacity-50 mt-2"
               >
-                {isProcessing ? <><Loader2 size={16} className="animate-spin" /> Transmitting...</> : <>Request Access <ArrowRight size={16} /></>}
+                {isProcessing ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" /> Transmitting...
+                  </>
+                ) : (
+                  <>
+                    Request Access <ArrowRight size={16} />
+                  </>
+                )}
               </button>
             </form>
           ) : (
-            <form onSubmit={handleVerifyCode} className="space-y-5 w-full relative z-10 animate-in fade-in slide-in-from-bottom-4">
+            <form
+              onSubmit={handleVerifyCode}
+              className="space-y-5 w-full relative z-10 animate-in fade-in slide-in-from-bottom-4"
+            >
               <div className="flex flex-col items-center text-center space-y-2 mb-6">
                 <div className="w-12 h-12 bg-emerald-500/10 text-emerald-400 rounded-full flex items-center justify-center mb-2">
                   <KeyRound size={24} />
                 </div>
-                <h3 className="text-lg font-black text-white uppercase tracking-widest">Enter Access Code</h3>
-                <p className="text-xs font-mono text-zinc-400 leading-relaxed">We sent a 6-digit secure code to <span className="text-cyan-400">{email}</span>. Enter it below to authorize this terminal.</p>
+                <h3 className="text-lg font-black text-white uppercase tracking-widest">
+                  Enter Access Code
+                </h3>
+                <p className="text-xs font-mono text-zinc-400 leading-relaxed">
+                  We sent a 6-digit secure code to <span className="text-cyan-400">{email}</span>.
+                  Enter it below to authorize this terminal.
+                </p>
               </div>
-              
+
               <div>
                 <input
                   type="text"
@@ -171,10 +191,18 @@ export default function GatewayPage() {
                 disabled={isProcessing || otp.length < 6}
                 className="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black uppercase tracking-widest py-4 rounded-xl transition-all shadow-[0_0_20px_rgba(16,185,129,0.2)] flex justify-center items-center gap-2 disabled:opacity-50 mt-2"
               >
-                {isProcessing ? <><Loader2 size={16} className="animate-spin" /> Verifying...</> : <>Authorize Terminal <ArrowRight size={16} /></>}
+                {isProcessing ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" /> Verifying...
+                  </>
+                ) : (
+                  <>
+                    Authorize Terminal <ArrowRight size={16} />
+                  </>
+                )}
               </button>
 
-              <button 
+              <button
                 type="button"
                 onClick={() => setStep('EMAIL')}
                 className="w-full text-[10px] font-bold text-zinc-500 hover:text-white transition-colors uppercase tracking-widest mt-4"
@@ -186,7 +214,10 @@ export default function GatewayPage() {
         </div>
 
         <div className="mt-8 text-center">
-          <Link href={ROUTES.PUBLIC.HOME} className="text-[10px] font-black text-zinc-600 hover:text-white transition-colors uppercase tracking-widest flex items-center justify-center gap-2 bg-zinc-900/50 backdrop-blur-sm px-4 py-2 rounded-full border border-zinc-800">
+          <Link
+            href={ROUTES.PUBLIC.HOME}
+            className="text-[10px] font-black text-zinc-600 hover:text-white transition-colors uppercase tracking-widest flex items-center justify-center gap-2 bg-zinc-900/50 backdrop-blur-sm px-4 py-2 rounded-full border border-zinc-800"
+          >
             <ArrowLeft size={12} /> Return to Public Site
           </Link>
         </div>
