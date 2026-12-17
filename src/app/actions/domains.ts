@@ -25,6 +25,11 @@ function normalizeDomain(domain: string) {
     .toLowerCase();
 }
 
+function isApexDomain(domain: string) {
+  // True for root domains like "divisionbakeryco.com", false for subdomains like "shop.divisionbakeryco.com"
+  return domain.split('.').length === 2;
+}
+
 export async function addCustomDomainToVercel(clientId: string, domain: string) {
   try {
     const { supabase } = await verifyBillingAccess({ storefrontId: clientId });
@@ -36,7 +41,8 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
       throw new Error('Please enter a valid domain name (e.g., mybrand.com).');
     }
 
-    const response = await fetch(
+    // 1. Attach the root domain to Vercel (Production)
+    const rootRes = await fetch(
       `https://api.vercel.com/v10/projects/${projectId}/domains${teamQuery}`,
       {
         method: 'POST',
@@ -48,12 +54,45 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
       }
     );
 
-    const data = await response.json();
+    const rootData = await rootRes.json().catch(() => ({}));
 
-    if (!response.ok && data?.error?.code !== 'domain_already_in_use') {
-      throw new Error(data.error?.message || 'Failed to attach domain to Vercel network.');
+    if (!rootRes.ok && rootData?.error?.code !== 'domain_already_in_use') {
+      throw new Error(
+        rootData?.error?.message || 'Failed to attach domain to Vercel network.'
+      );
     }
 
+    // 2. Automatically attach www. with a 308 redirect to the root domain
+    const attachWww = isApexDomain(cleanDomain);
+    if (attachWww) {
+      const wwwDomain = `www.${cleanDomain}`;
+      const wwwRes = await fetch(
+        `https://api.vercel.com/v10/projects/${projectId}/domains${teamQuery}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            name: wwwDomain,
+            redirect: cleanDomain,
+            redirectStatusCode: 308,
+          }),
+        }
+      );
+
+      const wwwData = await wwwRes.json().catch(() => ({}));
+
+      if (!wwwRes.ok && wwwData?.error?.code !== 'domain_already_in_use') {
+        throw new Error(
+          wwwData?.error?.message ||
+            `Attached ${cleanDomain}, but failed to attach ${wwwDomain}.`
+        );
+      }
+    }
+
+    // 3. Save the root domain to Supabase
     const { error: dbError } = await supabase
       .from('storefronts')
       .update({ custom_domain: cleanDomain })
@@ -63,7 +102,12 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
       throw new Error('Domain attached to Vercel, but failed to save to database.');
     }
 
-    return { success: true, data: cleanDomain, verified: Boolean(data?.verified) };
+    return {
+      success: true,
+      data: cleanDomain,
+      wwwAttached: attachWww,
+      verified: Boolean(rootData?.verified),
+    };
   } catch (error: any) {
     console.error('Vercel Domain Pipeline Error:', error);
     return { success: false, error: error.message };
@@ -173,17 +217,24 @@ export async function removeCustomDomainFromVercel(clientId: string, domain: str
     const cleanDomain = normalizeDomain(domain);
     const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
 
-    const response = await fetch(
-      `https://api.vercel.com/v9/projects/${projectId}/domains/${cleanDomain}${teamQuery}`,
-      {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${authToken}` },
-      }
-    );
+    // Delete www. first so Vercel doesn't leave an orphaned redirect or reject removing the target
+    const domainsToRemove = isApexDomain(cleanDomain)
+      ? [`www.${cleanDomain}`, cleanDomain]
+      : [cleanDomain];
 
-    if (!response.ok && response.status !== 404) {
-      const data = await response.json();
-      throw new Error(data.error?.message || 'Failed to remove domain from Vercel.');
+    for (const target of domainsToRemove) {
+      const response = await fetch(
+        `https://api.vercel.com/v9/projects/${projectId}/domains/${target}${teamQuery}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${authToken}` },
+        }
+      );
+
+      if (!response.ok && response.status !== 404) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data?.error?.message || `Failed to remove ${target} from Vercel.`);
+      }
     }
 
     const { error: dbError } = await supabase
