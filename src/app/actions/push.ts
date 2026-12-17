@@ -3,7 +3,7 @@
 
 import { createClient } from '@/utils/supabase/server';
 import { isAdminEmail } from '@/utils/portal';
-import { sendPushToUser } from '@/lib/push';
+import { sendPushToStorefront, sendPushToUser } from '@/lib/push';
 
 export async function savePushSubscription(input: {
   endpoint: string;
@@ -120,5 +120,34 @@ export async function sendTestPushToSelf(): Promise<{
     return { success: true, sent: result.sent };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Test ping failed.' };
+  }
+}
+
+export async function notifyStorefrontReply(
+  storefrontId: string,
+  topic: string,
+  messagePreview: string
+): Promise<void> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user?.email || !isAdminEmail(user.email)) {
+      return;
+    }
+
+    const cleanTopic = String(topic || 'Support Desk').slice(0, 80);
+    const cleanBody = String(messagePreview || '').trim().slice(0, 180);
+
+    await sendPushToStorefront(storefrontId, {
+      title: `Reply: ${cleanTopic}`,
+      body: cleanBody || 'New reply from Alternative Solutions.',
+      url: `/portal/${storefrontId}/support`,
+      tag: `support-${storefrontId}`,
+    });
+  } catch (err) {
+    console.error('notifyStorefrontReply failed (non-blocking):', err);
   }
 }

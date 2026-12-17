@@ -1,6 +1,9 @@
 /* src/lib/push.ts */
-import webpush from 'web-push';
+import { createRequire } from 'node:module';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
+
+const require = createRequire(import.meta.url);
+const webpush = require('web-push');
 
 export interface PushNotificationPayload {
   title: string;
