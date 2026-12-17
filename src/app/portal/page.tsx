@@ -5,7 +5,15 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/utils/supabase';
-import { ArrowRight, Building, Sparkles, ShieldAlert, ArrowLeft } from 'lucide-react';
+import {
+  ArrowRight,
+  Building,
+  Sparkles,
+  ShieldAlert,
+  ArrowLeft,
+  Layers,
+  LogOut,
+} from 'lucide-react';
 import { hasPortalAccess, STOREFRONT_LIFECYCLE, StorefrontStatus } from '@/config/lifecycle';
 import { PORTAL_COPY } from '@/config/clients/portal';
 import { ROUTES } from '@/config/routes';
@@ -19,6 +27,7 @@ export default function PortalTrafficCop() {
   const router = useRouter();
   const [isInitializing, setIsInitializing] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [storefronts, setStorefronts] = useState<any[]>([]);
   const copy = PORTAL_COPY.trafficCop;
 
@@ -34,6 +43,7 @@ export default function PortalTrafficCop() {
       }
 
       const normalizedEmail = user.email.trim().toLowerCase();
+      setSignedInEmail(normalizedEmail);
       const adminSession = isAdminEmail(normalizedEmail);
       setIsAdmin(adminSession);
 
@@ -97,7 +107,6 @@ export default function PortalTrafficCop() {
         adminSession ? !store.is_template : hasPortalAccess(store.status) && !store.is_template
       );
 
-      // Single-workspace clients jump straight inside; multi-business owners see their selector grid
       if (!adminSession && eligibleWorkspaces.length === 1) {
         router.push(ROUTES.PORTAL.OVERVIEW(eligibleWorkspaces[0].id));
         return;
@@ -109,6 +118,12 @@ export default function PortalTrafficCop() {
 
     runIntercept();
   }, [router]);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    router.push(ROUTES.PUBLIC.LOGIN);
+    router.refresh();
+  };
 
   const Watermark = () => (
     <div className="fixed inset-0 pointer-events-none flex items-center justify-center z-0 opacity-[0.07]">
@@ -143,23 +158,37 @@ export default function PortalTrafficCop() {
           <p className="text-sm text-slate-400 font-light leading-relaxed mb-8">
             {copy.emptyBody}
           </p>
-          <Link
-            href={ROUTES.PUBLIC.HOME}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 hover:bg-cyan-500/20 rounded-xl text-xs font-bold uppercase tracking-widest transition-all"
-          >
-            {copy.returnHome}
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href={ROUTES.PUBLIC.HOME}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 hover:bg-cyan-500/20 rounded-xl text-xs font-bold uppercase tracking-widest transition-all"
+            >
+              {copy.returnHome}
+            </Link>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-2 px-5 py-3 bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800 rounded-xl text-xs font-bold uppercase tracking-widest transition-all cursor-pointer"
+            >
+              <LogOut size={13} /> {PORTAL_COPY.header.signOut}
+            </button>
+          </div>
         </div>
       </div>
     );
   }
+
+  const gridColsClass =
+    storefronts.length === 2
+      ? 'grid-cols-1 md:grid-cols-2 max-w-3xl mx-auto'
+      : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
 
   return (
     <div className="min-h-[80vh] flex flex-col items-center justify-center p-6 py-12 relative isolate">
       <Watermark />
 
       <div className="w-full max-w-5xl relative z-10">
-        {isAdmin && (
+        {isAdmin ? (
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8 bg-fuchsia-500/10 border border-fuchsia-500/20 rounded-2xl px-5 py-3">
             <div className="flex items-center gap-2.5 text-fuchsia-400">
               <ShieldAlert size={16} />
@@ -174,6 +203,23 @@ export default function PortalTrafficCop() {
               <ArrowLeft size={12} /> {PORTAL_COPY.header.returnToHq}
             </Link>
           </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-8 bg-zinc-950/75 border border-white/10 rounded-2xl px-5 py-3 backdrop-blur-md">
+            <div className="flex items-center gap-2.5 text-cyan-400 min-w-0">
+              <Layers size={15} className="shrink-0" />
+              <span className="text-xs text-zinc-300 truncate">
+                Signed in as <strong className="text-white font-mono">{signedInEmail}</strong> — all
+                of your linked businesses live under one login.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 px-3 py-1.5 rounded-lg transition-colors cursor-pointer shrink-0"
+            >
+              <LogOut size={12} /> {PORTAL_COPY.header.signOut}
+            </button>
+          </div>
         )}
 
         <div className="text-center mb-10 animate-in slide-in-from-bottom-4 fade-in duration-500">
@@ -185,7 +231,7 @@ export default function PortalTrafficCop() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 animate-in slide-in-from-bottom-8 fade-in duration-700">
+        <div className={`grid gap-5 animate-in slide-in-from-bottom-8 fade-in duration-700 ${gridColsClass}`}>
           {storefronts.map((store) => {
             const lifecycleInfo = STOREFRONT_LIFECYCLE[store.status as StorefrontStatus];
             const badgeStyle =
