@@ -93,11 +93,10 @@ export default function GatewayPage() {
 
   return (
     <div className="min-h-screen bg-zinc-950 flex flex-col items-center justify-center p-6 text-zinc-100 relative overflow-hidden selection:bg-cyan-500/30">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-screen h-[60vh] bg-cyan-900/20 blur-[120px] pointer-events-none rounded-full"></div>
-      <div className="absolute inset-0 bg-[url('/noise.png')] opacity-[0.03] pointer-events-none mix-blend-overlay"></div>
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-screen h-[60vh] bg-cyan-900/20 blur-[120px] pointer-events-none rounded-full" />
 
       <div className="z-10 w-full max-w-sm flex flex-col items-center animate-in fade-in zoom-in-95 duration-500 relative">
-        <div className="absolute -top-12 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div className="absolute -top-12 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none" />
 
         <div className="bg-zinc-900/80 backdrop-blur-xl border border-zinc-800 p-8 rounded-3xl w-full shadow-[0_0_40px_rgba(34,211,238,0.05)] relative overflow-hidden">
           <div className="flex flex-col items-center text-center mb-8 relative z-10">
