@@ -11,12 +11,17 @@ import { isAdminEmail } from '@/utils/portal';
 const PROTECTED_STOREFRONT_COLUMNS = new Set([
   'id',
   'created_at',
+  'updated_at',
   'slug',
   'status',
+  'is_published',
   'plan_tier',
   'billing_method',
   'paid_through_date',
   'cash_pass_term',
+  'cash_pass_status',
+  'cash_payment_due_date',
+  'cash_pass_offer_sent_at',
   'stripe_customer_id',
   'stripe_subscription_id',
   'current_period_end',
@@ -28,9 +33,11 @@ const PROTECTED_STOREFRONT_COLUMNS = new Set([
   'theme_style',
   'hero_layout',
   'content_layout',
+  'about_layout',
   'brand_color',
   'secondary_brand_color',
   'last_login',
+  'audit_notes',
 ]);
 
 export async function saveClientStorefrontContent(
@@ -76,6 +83,10 @@ export async function saveClientStorefrontContent(
     if (!PROTECTED_STOREFRONT_COLUMNS.has(key) && value !== undefined) {
       sanitizedUpdates[key] = value;
     }
+  }
+
+  if (Object.keys(sanitizedUpdates).length === 0) {
+    return { success: true };
   }
 
   const { error: updateError } = await supabase

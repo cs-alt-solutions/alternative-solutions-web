@@ -4,6 +4,7 @@
 import { render } from '@react-email/components';
 import { Resend } from 'resend';
 import { createClient } from '@/utils/supabase/server';
+import { isAdminEmail } from '@/utils/portal';
 import { EmailPreviewId } from '@/config/dashboard/broadcast';
 import { EmailPreviewPersona, FAKE_PREVIEW_PERSONAS } from '@/config/dashboard/broadcastPersonas';
 import { buildEmailPreview } from '@/lib/emailPreviewRegistry';
@@ -19,7 +20,9 @@ export async function renderEmailPreviewHtml(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: 'Unauthorized session.' };
+    if (!user || !isAdminEmail(user.email)) {
+      return { success: false, error: 'Unauthorized: Admin clearance required.' };
+    }
 
     const built = buildEmailPreview(templateId, persona);
     if (!built) return { success: false, error: 'Template not found.' };
@@ -42,7 +45,9 @@ export async function sendTestPreviewEmail(
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: 'Unauthorized session.' };
+    if (!user || !isAdminEmail(user.email)) {
+      return { success: false, error: 'Unauthorized: Admin clearance required.' };
+    }
 
     const built = buildEmailPreview(templateId, persona);
     if (!built) return { success: false, error: 'Template not found.' };

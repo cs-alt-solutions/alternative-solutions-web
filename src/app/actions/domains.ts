@@ -3,6 +3,25 @@
 
 import { verifyBillingAccess } from './billing/security';
 
+const DOMAIN_REGEX =
+  /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+const MULTI_PART_TLDS = new Set([
+  'co.uk',
+  'org.uk',
+  'ac.uk',
+  'gov.uk',
+  'com.au',
+  'net.au',
+  'org.au',
+  'co.nz',
+  'co.za',
+  'com.br',
+  'com.mx',
+  'co.jp',
+  'co.in',
+]);
+
 function getVercelConfig() {
   const projectId = process.env.STOREFRONT_VERCEL_PROJECT_ID?.trim();
   const authToken = process.env.VERCEL_AUTH_TOKEN?.trim();
@@ -17,33 +36,80 @@ function getVercelConfig() {
 }
 
 function normalizeDomain(domain: string) {
-  return domain
+  return String(domain || '')
     .trim()
     .replace(/^https?:\/\//i, '')
     .replace(/^www\./i, '')
     .replace(/\/.*$/, '')
+    .replace(/:\d+$/, '')
+    .replace(/\.$/, '')
     .toLowerCase();
 }
 
+function assertValidDomain(cleanDomain: string) {
+  if (!cleanDomain || !DOMAIN_REGEX.test(cleanDomain)) {
+    throw new Error('Please enter a valid domain name (e.g., mybrand.com).');
+  }
+  if (
+    cleanDomain === 'alternativesolutions.io' ||
+    cleanDomain.endsWith('.alternativesolutions.io') ||
+    cleanDomain.endsWith('.vercel.app')
+  ) {
+    throw new Error('Platform-reserved domains cannot be attached as custom domains.');
+  }
+}
+
 function isApexDomain(domain: string) {
-  // True for root domains like "divisionbakeryco.com", false for subdomains like "shop.divisionbakeryco.com"
-  return domain.split('.').length === 2;
+  const parts = domain.split('.');
+  if (parts.length === 2) return true;
+  if (parts.length === 3 && MULTI_PART_TLDS.has(parts.slice(-2).join('.'))) return true;
+  return false;
+}
+
+function isProPlan(planTier?: string | null) {
+  return String(planTier || '').toLowerCase().includes('pro');
 }
 
 export async function addCustomDomainToVercel(clientId: string, domain: string) {
   try {
-    const { supabase } = await verifyBillingAccess({ storefrontId: clientId });
+    const { supabase, isAdmin } = await verifyBillingAccess({ storefrontId: clientId });
     const { projectId, authToken, teamId } = getVercelConfig();
     const cleanDomain = normalizeDomain(domain);
-    const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
+    assertValidDomain(cleanDomain);
 
-    if (!cleanDomain || !cleanDomain.includes('.')) {
-      throw new Error('Please enter a valid domain name (e.g., mybrand.com).');
+    const { data: currentStore, error: storeErr } = await supabase
+      .from('storefronts')
+      .select('id, plan_tier, custom_domain')
+      .eq('id', clientId)
+      .single();
+
+    if (storeErr || !currentStore) {
+      throw new Error('Storefront not found.');
     }
+
+    if (!isAdmin && !isProPlan(currentStore.plan_tier)) {
+      throw new Error('Custom domains require an active Professional plan.');
+    }
+
+    // Prevent attaching a domain already owned by another storefront
+    const { data: existingOwner } = await supabase
+      .from('storefronts')
+      .select('id')
+      .eq('custom_domain', cleanDomain)
+      .neq('id', clientId)
+      .maybeSingle();
+
+    if (existingOwner) {
+      throw new Error('This domain is already connected to another storefront.');
+    }
+
+    const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
+    const alreadyOwnedByThisStore =
+      currentStore.custom_domain?.toLowerCase() === cleanDomain;
 
     // 1. Attach the root domain to Vercel (Production)
     const rootRes = await fetch(
-      `https://api.vercel.com/v10/projects/${projectId}/domains${teamQuery}`,
+      `https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/domains${teamQuery}`,
       {
         method: 'POST',
         headers: {
@@ -56,10 +122,15 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
 
     const rootData = await rootRes.json().catch(() => ({}));
 
-    if (!rootRes.ok && rootData?.error?.code !== 'domain_already_in_use') {
-      throw new Error(
-        rootData?.error?.message || 'Failed to attach domain to Vercel network.'
-      );
+    if (!rootRes.ok) {
+      const isAlreadyInUse = rootData?.error?.code === 'domain_already_in_use';
+      if (!isAlreadyInUse || (!isAdmin && !alreadyOwnedByThisStore)) {
+        throw new Error(
+          isAlreadyInUse
+            ? 'This domain is already in use on the network. Please contact support.'
+            : rootData?.error?.message || 'Failed to attach domain to Vercel network.'
+        );
+      }
     }
 
     // 2. Automatically attach www. with a 308 redirect to the root domain
@@ -67,7 +138,7 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
     if (attachWww) {
       const wwwDomain = `www.${cleanDomain}`;
       const wwwRes = await fetch(
-        `https://api.vercel.com/v10/projects/${projectId}/domains${teamQuery}`,
+        `https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/domains${teamQuery}`,
         {
           method: 'POST',
           headers: {
@@ -84,11 +155,14 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
 
       const wwwData = await wwwRes.json().catch(() => ({}));
 
-      if (!wwwRes.ok && wwwData?.error?.code !== 'domain_already_in_use') {
-        throw new Error(
-          wwwData?.error?.message ||
-            `Attached ${cleanDomain}, but failed to attach ${wwwDomain}.`
-        );
+      if (!wwwRes.ok) {
+        const isAlreadyInUse = wwwData?.error?.code === 'domain_already_in_use';
+        if (!isAlreadyInUse || (!isAdmin && !alreadyOwnedByThisStore)) {
+          throw new Error(
+            wwwData?.error?.message ||
+              `Attached ${cleanDomain}, but failed to attach ${wwwDomain}.`
+          );
+        }
       }
     }
 
@@ -116,16 +190,36 @@ export async function addCustomDomainToVercel(clientId: string, domain: string) 
 
 export async function verifyCustomDomainOnVercel(clientId: string, domain: string) {
   try {
-    await verifyBillingAccess({ storefrontId: clientId });
+    const { supabase, isAdmin } = await verifyBillingAccess({ storefrontId: clientId });
     const { projectId, authToken, teamId } = getVercelConfig();
     const cleanDomain = normalizeDomain(domain);
+    assertValidDomain(cleanDomain);
+
+    if (!isAdmin) {
+      const { data: currentStore } = await supabase
+        .from('storefronts')
+        .select('custom_domain')
+        .eq('id', clientId)
+        .single();
+
+      if (currentStore?.custom_domain?.toLowerCase() !== cleanDomain) {
+        return {
+          success: false,
+          error: 'Unauthorized: You can only verify the custom domain connected to your storefront.',
+        };
+      }
+    }
+
     const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
 
     const fetchProjectDomain = async (target: string) =>
-      fetch(`https://api.vercel.com/v9/projects/${projectId}/domains/${target}${teamQuery}`, {
-        headers: { Authorization: `Bearer ${authToken}` },
-        cache: 'no-store',
-      });
+      fetch(
+        `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(target)}${teamQuery}`,
+        {
+          headers: { Authorization: `Bearer ${authToken}` },
+          cache: 'no-store',
+        }
+      );
 
     let matchedDomain = cleanDomain;
     let domainRes = await fetchProjectDomain(cleanDomain);
@@ -147,7 +241,7 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
         matchedDomain = altDomain;
       } else if (altRes.status === 404) {
         const projRes = await fetch(
-          `https://api.vercel.com/v9/projects/${projectId}${teamQuery}`,
+          `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}${teamQuery}`,
           { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }
         );
 
@@ -182,7 +276,7 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
       };
     }
 
-    const configUrl = `https://api.vercel.com/v6/domains/${matchedDomain}/config?projectIdOrName=${encodeURIComponent(projectId)}${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`;
+    const configUrl = `https://api.vercel.com/v6/domains/${encodeURIComponent(matchedDomain)}/config?projectIdOrName=${encodeURIComponent(projectId)}${teamId ? `&teamId=${encodeURIComponent(teamId)}` : ''}`;
     const configRes = await fetch(configUrl, {
       headers: { Authorization: `Bearer ${authToken}` },
       cache: 'no-store',
@@ -212,9 +306,15 @@ export async function verifyCustomDomainOnVercel(clientId: string, domain: strin
 
 export async function removeCustomDomainFromVercel(clientId: string, domain: string) {
   try {
-    const { supabase } = await verifyBillingAccess({ storefrontId: clientId });
+    // STRICTLY ADMIN ONLY — clients cannot disconnect domains on their own
+    const { supabase } = await verifyBillingAccess({
+      storefrontId: clientId,
+      adminOnly: true,
+    });
     const { projectId, authToken, teamId } = getVercelConfig();
     const cleanDomain = normalizeDomain(domain);
+    assertValidDomain(cleanDomain);
+
     const teamQuery = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
 
     // Delete www. first so Vercel doesn't leave an orphaned redirect or reject removing the target
@@ -224,7 +324,7 @@ export async function removeCustomDomainFromVercel(clientId: string, domain: str
 
     for (const target of domainsToRemove) {
       const response = await fetch(
-        `https://api.vercel.com/v9/projects/${projectId}/domains/${target}${teamQuery}`,
+        `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(target)}${teamQuery}`,
         {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${authToken}` },

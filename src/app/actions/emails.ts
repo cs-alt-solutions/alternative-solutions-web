@@ -3,6 +3,8 @@
 
 import { Resend } from 'resend';
 import React from 'react';
+import { createClient } from '@/utils/supabase/server';
+import { isAdminEmail } from '@/utils/portal';
 
 import StagingReviewEmail from '@/components/emails/StagingReviewEmail';
 import StagingAuditReceiptEmail from '@/components/emails/StagingAuditReceiptEmail';
@@ -16,6 +18,40 @@ import CashPassReceiptEmail from '@/components/emails/CashPassReceiptEmail';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const SENDER_IDENTITY = 'Courtney | Alternative Solutions <hello@alternativesolutions.io>';
+
+const ALLOWED_CHECKOUT_HOSTS = new Set([
+  'checkout.stripe.com',
+  'billing.stripe.com',
+  'alternativesolutions.io',
+  'www.alternativesolutions.io',
+]);
+
+async function requireAdmin() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user?.email || !isAdminEmail(user.email)) {
+    throw new Error('Unauthorized: Admin clearance required to dispatch system emails.');
+  }
+}
+
+function sanitizeSubject(value: string): string {
+  return String(value || '').replace(/[\r\n]/g, '').trim().slice(0, 160);
+}
+
+function isTrustedCheckoutUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (process.env.NODE_ENV === 'development' && parsed.hostname === 'localhost') {
+      return true;
+    }
+    return parsed.protocol === 'https:' && ALLOWED_CHECKOUT_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
 
 type EmailType =
   | 'STAGING_REVIEW'
@@ -36,6 +72,8 @@ interface DispatchPayload {
 
 export async function dispatchSystemEmail({ to, subject, type, data }: DispatchPayload) {
   try {
+    await requireAdmin();
+
     let emailComponent: React.ReactElement;
 
     const isLocal = process.env.NODE_ENV === 'development';
@@ -71,10 +109,11 @@ export async function dispatchSystemEmail({ to, subject, type, data }: DispatchP
         throw new Error('Invalid email template type requested.');
     }
 
+    const cleanSubject = sanitizeSubject(subject);
     const { data: resendData, error } = await resend.emails.send({
       from: SENDER_IDENTITY,
       to: finalRecipient,
-      subject: isLocal ? `[TEST] ${subject}` : subject,
+      subject: isLocal ? `[TEST] ${cleanSubject}` : cleanSubject,
       react: emailComponent,
     });
 
@@ -97,6 +136,12 @@ export async function sendCheckoutEmail(
   checkoutUrl: string
 ) {
   try {
+    await requireAdmin();
+
+    if (!isTrustedCheckoutUrl(checkoutUrl)) {
+      return { success: false, error: 'Untrusted checkout URL rejected.' };
+    }
+
     const isLocal = process.env.NODE_ENV === 'development';
     const testEmail = process.env.LOCAL_TEST_EMAIL;
     const finalRecipient = isLocal && testEmail ? testEmail : email;

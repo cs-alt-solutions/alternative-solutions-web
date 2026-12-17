@@ -5,6 +5,19 @@ import { Resend } from 'resend';
 
 export const DEFAULT_HANDOFF_DAYS = 7;
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeSubject(value: string): string {
+  return value.replace(/[\r\n]/g, '').trim().slice(0, 140);
+}
+
 export function getAppOrigin(): string {
   if (process.env.NODE_ENV === 'development') {
     return 'http://localhost:3000';
@@ -69,16 +82,24 @@ export async function sendAdminCashPassAlert(params: {
         ? process.env.LOCAL_TEST_EMAIL
         : process.env.ADMIN_EMAIL || 'courtney@alternativesolutions.io';
 
+    const safeBusinessName = escapeHtml(String(params.businessName || 'Client'));
+    const safeEmail = escapeHtml(String(params.contactEmail || 'no email'));
+    const safePlanTier = escapeHtml(String(params.planTier || 'Standard'));
+    const safeNextStatus = escapeHtml(String(params.nextStatus || 'PENDING_BUILD'));
+    const safeDueDate = escapeHtml(formatReadableDate(params.dueDateIso));
+
     await resend.emails.send({
       from: 'Courtney | Alternative Solutions <hello@alternativesolutions.io>',
       to: [adminTarget],
-      subject: `💵 Cash Pass Accepted: ${params.businessName} (${params.termMonths} mo • $${params.totalAmount})`,
+      subject: sanitizeSubject(
+        `💵 Cash Pass Accepted: ${params.businessName} (${params.termMonths} mo • $${params.totalAmount})`
+      ),
       html: `
         <div style="font-family: sans-serif; background-color: #09090b; color: #ffffff; padding: 28px; border-radius: 12px; border: 1px solid #10b981;">
           <h2 style="color: #34d399; margin-top: 0;">Cash Pass Accepted!</h2>
-          <p style="color: #d4d4d8;"><strong>${params.businessName}</strong> (${params.contactEmail || 'no email'}) just accepted the <strong>${params.termMonths}-Month ${params.planTier} Cash Pass ($${params.totalAmount})</strong>.</p>
-          <p style="color: #a1a1aa;">• Portal unlocked &amp; moved to <strong>${params.nextStatus}</strong><br/>• 7-Day Cash Handoff Window open through <strong>${formatReadableDate(params.dueDateIso)}</strong></p>
-          <a href="${getAppOrigin()}/dashboard/storefronts/${params.storefrontId}" style="display: inline-block; margin-top: 16px; background-color: #10b981; color: #000000; font-weight: bold; padding: 12px 22px; border-radius: 8px; text-decoration: none;">Open Storefront in HQ</a>
+          <p style="color: #d4d4d8;"><strong>${safeBusinessName}</strong> (${safeEmail}) just accepted the <strong>${params.termMonths}-Month ${safePlanTier} Cash Pass ($${params.totalAmount})</strong>.</p>
+          <p style="color: #a1a1aa;">• Portal unlocked &amp; moved to <strong>${safeNextStatus}</strong><br/>• 7-Day Cash Handoff Window open through <strong>${safeDueDate}</strong></p>
+          <a href="${getAppOrigin()}/dashboard/storefronts/${encodeURIComponent(params.storefrontId)}" style="display: inline-block; margin-top: 16px; background-color: #10b981; color: #000000; font-weight: bold; padding: 12px 22px; border-radius: 8px; text-decoration: none;">Open Storefront in HQ</a>
         </div>
       `,
     });

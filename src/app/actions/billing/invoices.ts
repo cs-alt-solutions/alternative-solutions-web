@@ -2,7 +2,7 @@
 'use server';
 
 import Stripe from 'stripe';
-import { stripe, verifyBillingAccess } from './security';
+import { stripe, verifyBillingAccess, extractStripeCustomerId } from './security';
 
 const formatShortDate = (unixTs: number) =>
   new Date(unixTs * 1000).toLocaleDateString('en-US', {
@@ -13,10 +13,11 @@ const formatShortDate = (unixTs: number) =>
 
 export async function getClientInvoices(customerId: string) {
   try {
-    if (!customerId) return { success: false, error: 'No Customer ID provided.' };
-    await verifyBillingAccess({ customerId });
+    const cleanCustomerId = customerId?.trim();
+    if (!cleanCustomerId) return { success: false, error: 'No Customer ID provided.' };
+    await verifyBillingAccess({ customerId: cleanCustomerId });
 
-    const invoices = await stripe.invoices.list({ customer: customerId, limit: 12 });
+    const invoices = await stripe.invoices.list({ customer: cleanCustomerId, limit: 12 });
 
     const formattedInvoices = invoices.data.map((inv) => {
       const displayCents = inv.status === 'paid' ? inv.amount_paid : inv.amount_due;
@@ -41,12 +42,22 @@ export async function getClientInvoices(customerId: string) {
 
 export async function getUpcomingInvoice(customerId: string, subscriptionId?: string) {
   try {
-    if (!customerId) return { success: false, error: 'No Customer ID provided.' };
-    await verifyBillingAccess({ customerId });
+    const cleanCustomerId = customerId?.trim();
+    if (!cleanCustomerId) return { success: false, error: 'No Customer ID provided.' };
+    await verifyBillingAccess({ customerId: cleanCustomerId });
+
+    let verifiedSubscriptionId: string | undefined;
+    if (subscriptionId?.trim()) {
+      const sub = await stripe.subscriptions.retrieve(subscriptionId.trim());
+      if (extractStripeCustomerId(sub.customer) !== cleanCustomerId) {
+        return { success: false, error: 'Unauthorized: Subscription does not belong to this customer.' };
+      }
+      verifiedSubscriptionId = sub.id;
+    }
 
     const upcoming = await stripe.invoices.createPreview({
-      customer: customerId,
-      ...(subscriptionId ? { subscription: subscriptionId } : {}),
+      customer: cleanCustomerId,
+      ...(verifiedSubscriptionId ? { subscription: verifiedSubscriptionId } : {}),
     });
 
     const targetDate = upcoming.next_payment_attempt || upcoming.period_end || upcoming.created;
@@ -65,9 +76,12 @@ export async function getClientBillingOverview(
   subscriptionId?: string | null
 ) {
   try {
-    await verifyBillingAccess({ customerId: customerId || undefined, adminOnly: !customerId });
+    const cleanCustomerId = customerId?.trim() || undefined;
+    const cleanSubId = subscriptionId?.trim() || undefined;
 
-    if (!customerId && !subscriptionId) {
+    await verifyBillingAccess({ customerId: cleanCustomerId, adminOnly: !cleanCustomerId });
+
+    if (!cleanCustomerId && !cleanSubId) {
       return {
         success: true,
         hasBilling: false,
@@ -79,24 +93,35 @@ export async function getClientBillingOverview(
     }
 
     let sub: Stripe.Subscription | null = null;
-    if (subscriptionId) {
+    if (cleanSubId) {
       try {
-        sub = await stripe.subscriptions.retrieve(subscriptionId);
+        const fetched = await stripe.subscriptions.retrieve(cleanSubId);
+        if (cleanCustomerId && extractStripeCustomerId(fetched.customer) !== cleanCustomerId) {
+          return {
+            success: false,
+            error: 'Unauthorized: Subscription does not belong to this customer.',
+          };
+        }
+        sub = fetched;
       } catch {
         sub = null;
       }
     }
 
-    if (!sub && customerId) {
-      const subList = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 1 });
+    if (!sub && cleanCustomerId) {
+      const subList = await stripe.subscriptions.list({
+        customer: cleanCustomerId,
+        status: 'all',
+        limit: 1,
+      });
       sub = subList.data[0] || null;
     }
 
     let lastInvoice = null;
     let upcomingInvoice = null;
 
-    if (customerId) {
-      const invoices = await stripe.invoices.list({ customer: customerId, limit: 3 });
+    if (cleanCustomerId) {
+      const invoices = await stripe.invoices.list({ customer: cleanCustomerId, limit: 3 });
       const latest = invoices.data[0];
       if (latest) {
         lastInvoice = {
@@ -113,7 +138,7 @@ export async function getClientBillingOverview(
       if (sub && ['active', 'trialing', 'past_due'].includes(sub.status)) {
         try {
           const preview = await stripe.invoices.createPreview({
-            customer: customerId,
+            customer: cleanCustomerId,
             subscription: sub.id,
           });
           const targetTs = preview.next_payment_attempt || preview.period_end || preview.created;

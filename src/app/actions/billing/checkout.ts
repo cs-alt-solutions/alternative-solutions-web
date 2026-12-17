@@ -3,7 +3,12 @@
 
 import Stripe from 'stripe';
 import { revalidatePath } from 'next/cache';
-import { stripe, verifyBillingAccess, resolveAppOrigin } from './security';
+import {
+  stripe,
+  verifyBillingAccess,
+  resolveAppOrigin,
+  extractStripeCustomerId,
+} from './security';
 
 export async function createStorefrontCheckout(
   storefrontId: string,
@@ -11,12 +16,21 @@ export async function createStorefrontCheckout(
   existingCustomerId?: string
 ) {
   try {
-    await verifyBillingAccess({ storefrontId });
+    const { isAdmin, store } = await verifyBillingAccess({ storefrontId });
+    if (!store) throw new Error('Storefront not found.');
 
     const priceId = process.env.STRIPE_PRICE_ID_FOUNDATION;
     if (!priceId) throw new Error('Missing STRIPE_PRICE_ID_FOUNDATION environment variable.');
 
     const origin = await resolveAppOrigin();
+    const verifiedCustomerId = store.stripe_customer_id || undefined;
+    const verifiedEmail =
+      store.contact_email || (isAdmin ? customerEmail?.trim() : undefined) || undefined;
+
+    if (existingCustomerId && verifiedCustomerId && existingCustomerId !== verifiedCustomerId) {
+      throw new Error('Unauthorized: Stripe customer ID does not match this storefront.');
+    }
+
     const sessionConfig: Stripe.Checkout.SessionCreateParams = {
       client_reference_id: storefrontId,
       metadata: { storefront_id: storefrontId, tier: 'FOUNDATION' },
@@ -30,10 +44,10 @@ export async function createStorefrontCheckout(
       allow_promotion_codes: true,
     };
 
-    if (existingCustomerId) {
-      sessionConfig.customer = existingCustomerId;
+    if (verifiedCustomerId) {
+      sessionConfig.customer = verifiedCustomerId;
     } else {
-      sessionConfig.customer_email = customerEmail || undefined;
+      sessionConfig.customer_email = verifiedEmail;
     }
 
     const session = await stripe.checkout.sessions.create(sessionConfig);
@@ -50,18 +64,29 @@ export async function createProTierCheckout(
   existingCustomerId?: string
 ) {
   try {
-    await verifyBillingAccess({ storefrontId });
+    const { isAdmin, store } = await verifyBillingAccess({ storefrontId });
+    if (!store) throw new Error('Storefront not found.');
 
     const priceId = process.env.STRIPE_PRICE_ID_PROFESSIONAL;
     if (!priceId) throw new Error('Missing STRIPE_PRICE_ID_PROFESSIONAL environment variable.');
 
     const origin = await resolveAppOrigin();
+    const verifiedCustomerId = store.stripe_customer_id || undefined;
+    const verifiedEmail =
+      store.contact_email || (isAdmin ? customerEmail?.trim() : undefined) || undefined;
+
+    if (existingCustomerId && verifiedCustomerId && existingCustomerId !== verifiedCustomerId) {
+      throw new Error('Unauthorized: Stripe customer ID does not match this storefront.');
+    }
+
+    const safeDomain = String(customDomain || '').trim().slice(0, 253);
+
     const sessionConfig: Stripe.Checkout.SessionCreateParams = {
       client_reference_id: storefrontId,
       metadata: {
         storefront_id: storefrontId,
         tier: 'PROFESSIONAL',
-        custom_domain: customDomain || '',
+        custom_domain: safeDomain,
       },
       line_items: [{ price: priceId, quantity: 1 }],
       mode: 'subscription',
@@ -69,7 +94,7 @@ export async function createProTierCheckout(
         metadata: {
           storefront_id: storefrontId,
           tier: 'PROFESSIONAL',
-          custom_domain: customDomain || '',
+          custom_domain: safeDomain,
         },
       },
       success_url: `${origin}/portal/${storefrontId}?payment=success`,
@@ -77,10 +102,10 @@ export async function createProTierCheckout(
       allow_promotion_codes: true,
     };
 
-    if (existingCustomerId) {
-      sessionConfig.customer = existingCustomerId;
+    if (verifiedCustomerId) {
+      sessionConfig.customer = verifiedCustomerId;
     } else {
-      sessionConfig.customer_email = customerEmail || undefined;
+      sessionConfig.customer_email = verifiedEmail;
     }
 
     const session = await stripe.checkout.sessions.create(sessionConfig);
@@ -92,11 +117,15 @@ export async function createProTierCheckout(
 
 export async function createCustomerPortalSession(customerId: string, storefrontId: string) {
   try {
-    await verifyBillingAccess({ storefrontId, customerId });
+    const { store } = await verifyBillingAccess({ storefrontId, customerId });
+    if (!store?.stripe_customer_id || store.stripe_customer_id !== customerId) {
+      throw new Error('Unauthorized: Billing customer mismatch.');
+    }
+
     const origin = await resolveAppOrigin();
 
     const session = await stripe.billingPortal.sessions.create({
-      customer: customerId,
+      customer: store.stripe_customer_id,
       return_url: `${origin}/portal/${storefrontId}/billing`,
     });
 
@@ -116,22 +145,31 @@ export async function createProUpgradeLink(
   storefrontId: string
 ) {
   try {
-    await verifyBillingAccess({ storefrontId, customerId });
+    const { store } = await verifyBillingAccess({ storefrontId, customerId });
+    if (!store?.stripe_customer_id || store.stripe_customer_id !== customerId) {
+      throw new Error('Unauthorized: Billing customer mismatch.');
+    }
+
+    const sub = await stripe.subscriptions.retrieve(subscriptionId);
+    if (extractStripeCustomerId(sub.customer) !== store.stripe_customer_id) {
+      throw new Error('Unauthorized: Subscription does not belong to this customer.');
+    }
+
     const origin = await resolveAppOrigin();
 
     try {
       const session = await stripe.billingPortal.sessions.create({
-        customer: customerId,
+        customer: store.stripe_customer_id,
         return_url: `${origin}/portal/${storefrontId}/billing`,
         flow_data: {
           type: 'subscription_update',
-          subscription_update: { subscription: subscriptionId },
+          subscription_update: { subscription: sub.id },
         },
       });
       return { url: session.url };
     } catch {
       const fallback = await stripe.billingPortal.sessions.create({
-        customer: customerId,
+        customer: store.stripe_customer_id,
         return_url: `${origin}/portal/${storefrontId}/billing`,
       });
       return { url: fallback.url };
@@ -147,12 +185,20 @@ export async function createProUpgradeLink(
  */
 export async function upgradeSubscriptionToPro(storefrontId: string, subscriptionId: string) {
   try {
-    const { supabase } = await verifyBillingAccess({ storefrontId, adminOnly: true });
+    const { supabase, store } = await verifyBillingAccess({ storefrontId, adminOnly: true });
+    if (!store) throw new Error('Storefront not found.');
 
     const proPriceId = process.env.STRIPE_PRICE_ID_PROFESSIONAL;
     if (!proPriceId) throw new Error('Missing STRIPE_PRICE_ID_PROFESSIONAL environment variable.');
 
     const sub = await stripe.subscriptions.retrieve(subscriptionId);
+    if (
+      store.stripe_customer_id &&
+      extractStripeCustomerId(sub.customer) !== store.stripe_customer_id
+    ) {
+      throw new Error('Subscription does not belong to this storefront.');
+    }
+
     const currentItem = sub.items.data[0];
     if (!currentItem) throw new Error('No active subscription item found.');
 
@@ -177,7 +223,8 @@ export async function upgradeSubscriptionToPro(storefrontId: string, subscriptio
       timestamp: new Date().toISOString(),
       author: 'SYSTEM',
       type: 'TIER_UPGRADED',
-      message: 'Subscription upgraded from Standard ($5/mo) to Professional ($15/mo). Prorated difference applied to next invoice.',
+      message:
+        'Subscription upgraded from Standard ($5/mo) to Professional ($15/mo). Prorated difference applied to next invoice.',
     };
 
     await supabase

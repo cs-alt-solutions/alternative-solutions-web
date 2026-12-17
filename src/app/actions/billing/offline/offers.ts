@@ -4,7 +4,7 @@
 import { verifyBillingAccess } from '../security';
 import { dispatchSystemEmail } from '@/app/actions/emails';
 import { signCashPassToken, verifyCashPassToken } from '@/utils/cash-pass-token';
-import type { BillingMethod, CashPassStatus, CashPassTerm } from '@/utils/portal';
+import { isAdminEmail, type BillingMethod, type CashPassStatus, type CashPassTerm } from '@/utils/portal';
 import {
   DEFAULT_HANDOFF_DAYS,
   addDaysIsoDate,
@@ -16,6 +16,9 @@ import {
   sendAdminCashPassAlert,
 } from './helpers';
 
+const VALID_PLANS = new Set(['Standard', 'Professional']);
+const VALID_TERMS = new Set<number>([3, 6, 12]);
+
 export async function sendCashPassOffer(input: {
   storefrontId: string;
   planTier: 'Standard' | 'Professional';
@@ -24,6 +27,10 @@ export async function sendCashPassOffer(input: {
 }) {
   try {
     const { supabase } = await verifyBillingAccess({ adminOnly: true });
+
+    if (!VALID_PLANS.has(input.planTier) || !VALID_TERMS.has(Number(input.recommendedTerm))) {
+      return { success: false as const, error: 'Invalid Cash Pass plan tier or term.' };
+    }
 
     const { data: store, error } = await supabase
       .from('storefronts')
@@ -123,6 +130,10 @@ export async function acceptCashPassOffer(input: {
   token: string;
 }) {
   try {
+    if (!VALID_PLANS.has(input.planTier) || !VALID_TERMS.has(Number(input.selectedTerm))) {
+      return { success: false as const, error: 'Invalid Cash Pass plan or term selected.' };
+    }
+
     if (!verifyCashPassToken(input.storefrontId, input.planTier, input.token)) {
       return { success: false as const, error: 'This Cash Pass link is invalid or expired.' };
     }
@@ -136,6 +147,13 @@ export async function acceptCashPassOffer(input: {
 
     if (error) return { success: false as const, error: `Database error: ${error.message}` };
     if (!store) return { success: false as const, error: 'Storefront workspace not found.' };
+
+    if (String(store.cash_pass_status || '').toUpperCase() === 'PAID') {
+      return {
+        success: false as const,
+        error: 'This Cash Pass has already been paid and activated.',
+      };
+    }
 
     const now = new Date();
     const nowIso = now.toISOString();
@@ -162,8 +180,8 @@ export async function acceptCashPassOffer(input: {
         billing_method: 'CASH',
         plan_tier: input.planTier,
         cash_pass_term: input.selectedTerm,
-        cash_pass_status: store.cash_pass_status === 'PAID' ? 'PAID' : 'PLEDGED_UNPAID',
-        cash_payment_due_date: store.cash_pass_status === 'PAID' ? null : dueDateIso,
+        cash_pass_status: 'PLEDGED_UNPAID',
+        cash_payment_due_date: dueDateIso,
         status: nextStatus,
         audit_notes: [...existingLogs, logEntry],
         updated_at: nowIso,
@@ -194,10 +212,15 @@ export async function acceptCashPassOffer(input: {
       });
 
       if (!linkErr && linkData?.properties?.hashed_token) {
-        if (linkData.user?.id) {
-          await supabaseAdmin
+        if (linkData.user?.id && !isAdminEmail(store.contact_email)) {
+          const { data: existingProfile } = await supabaseAdmin
             .from('profiles')
-            .upsert(
+            .select('role')
+            .eq('id', linkData.user.id)
+            .maybeSingle();
+
+          if (!existingProfile || !['ADMIN', 'STAFF'].includes(existingProfile.role)) {
+            await supabaseAdmin.from('profiles').upsert(
               {
                 id: linkData.user.id,
                 email: store.contact_email,
@@ -207,8 +230,8 @@ export async function acceptCashPassOffer(input: {
                 status: 'ACTIVE',
               },
               { onConflict: 'id' }
-            )
-            .then();
+            );
+          }
         }
         redirectUrl = `${origin}/api/auth/callback?token_hash=${encodeURIComponent(
           linkData.properties.hashed_token
