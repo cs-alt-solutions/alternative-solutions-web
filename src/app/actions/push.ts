@@ -1,9 +1,38 @@
 /* src/app/actions/push.ts */
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { createClient } from '@/utils/supabase/server';
 import { isAdminEmail } from '@/utils/portal';
-import { sendPushToStorefront, sendPushToUser } from '@/lib/push';
+import {
+  sendPushToStorefront,
+  sendPushToSubscriptionId,
+  sendPushToUser,
+} from '@/lib/push';
+import type {
+  AdminNotificationEvent,
+  AdminNotificationSettings,
+} from '@/config/dashboard/settings';
+
+const ALLOWED_TRIGGER_KEYS = new Set<AdminNotificationEvent>([
+  'support_messages',
+  'new_leads',
+  'new_applications',
+  'billing_events',
+]);
+
+async function requireAdminClient() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user?.id || !user?.email || !isAdminEmail(user.email)) {
+    throw new Error('Unauthorized: Admin clearance required.');
+  }
+
+  return { supabase, user };
+}
 
 export async function savePushSubscription(input: {
   endpoint: string;
@@ -50,6 +79,10 @@ export async function savePushSubscription(input: {
       return { success: false, error: error.message };
     }
 
+    if (role === 'ADMIN') {
+      revalidatePath('/dashboard/settings');
+    }
+
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to save push subscription.' };
@@ -79,6 +112,11 @@ export async function removePushSubscription(
       .eq('endpoint', cleanEndpoint);
 
     if (error) return { success: false, error: error.message };
+
+    if (isAdminEmail(user.email)) {
+      revalidatePath('/dashboard/settings');
+    }
+
     return { success: true };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Failed to remove push subscription.' };
@@ -104,9 +142,9 @@ export async function sendTestPushToSelf(): Promise<{
     const result = await sendPushToUser(user.id, {
       title: 'Lock-Screen Alerts Active',
       body: isAdmin
-        ? 'HQ push alerts are live. New client messages will ping this device instantly.'
+        ? 'HQ push alerts are live. New client activity will ping this device instantly.'
         : 'Portal alerts are live! Replies from Courtney will ping your device right here.',
-      url: isAdmin ? '/dashboard/support-desk' : '/portal',
+      url: isAdmin ? '/dashboard/settings' : '/portal',
       tag: 'alt-solutions-test',
     });
 
@@ -120,6 +158,115 @@ export async function sendTestPushToSelf(): Promise<{
     return { success: true, sent: result.sent };
   } catch (err: any) {
     return { success: false, error: err?.message || 'Test ping failed.' };
+  }
+}
+
+export async function listAdminPushSubscriptions(): Promise<{
+  success: boolean;
+  devices?: Array<{
+    id: string;
+    user_email: string;
+    endpoint: string;
+    user_agent: string | null;
+    updated_at: string;
+  }>;
+  error?: string;
+}> {
+  try {
+    const { supabase } = await requireAdminClient();
+    const { data, error } = await supabase
+      .from('push_subscriptions')
+      .select('id, user_email, endpoint, user_agent, updated_at')
+      .eq('role', 'ADMIN')
+      .order('updated_at', { ascending: false });
+
+    if (error) return { success: false, error: error.message };
+    return { success: true, devices: data || [] };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to load devices.' };
+  }
+}
+
+export async function sendTestPushToDevice(
+  subscriptionId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    await requireAdminClient();
+    const cleanId = String(subscriptionId || '').trim();
+    if (!cleanId) return { success: false, error: 'Missing device ID.' };
+
+    const result = await sendPushToSubscriptionId(cleanId, {
+      title: 'Device Ping Verified',
+      body: 'This specific device is receiving HQ lock-screen alerts cleanly.',
+      url: '/dashboard/settings',
+      tag: `device-test-${cleanId.slice(0, 8)}`,
+    });
+
+    if (result.sent === 0) {
+      return {
+        success: false,
+        error: 'Device did not accept the push (it may have expired and been pruned).',
+      };
+    }
+
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to ping device.' };
+  }
+}
+
+export async function deleteAdminPushSubscription(
+  subscriptionId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { supabase } = await requireAdminClient();
+    const cleanId = String(subscriptionId || '').trim();
+    if (!cleanId) return { success: false, error: 'Missing device ID.' };
+
+    const { error } = await supabase
+      .from('push_subscriptions')
+      .delete()
+      .eq('id', cleanId)
+      .eq('role', 'ADMIN');
+
+    if (error) return { success: false, error: error.message };
+
+    revalidatePath('/dashboard/settings');
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to remove device.' };
+  }
+}
+
+export async function updateAdminNotificationSettings(
+  patch: Partial<Pick<AdminNotificationSettings, AdminNotificationEvent>>
+): Promise<{ success: boolean; settings?: AdminNotificationSettings; error?: string }> {
+  try {
+    const { supabase } = await requireAdminClient();
+
+    const sanitized: Record<string, boolean | string> = {
+      id: 'global',
+      updated_at: new Date().toISOString(),
+    };
+
+    for (const [key, value] of Object.entries(patch || {})) {
+      if (ALLOWED_TRIGGER_KEYS.has(key as AdminNotificationEvent) && typeof value === 'boolean') {
+        sanitized[key] = value;
+      }
+    }
+
+    const { data, error } = await supabase
+      .from('admin_notification_settings')
+      .upsert(sanitized, { onConflict: 'id' })
+      .select('support_messages, new_leads, new_applications, billing_events, updated_at')
+      .single();
+
+    if (error) return { success: false, error: error.message };
+
+    revalidatePath('/dashboard/settings');
+    return { success: true, settings: data as AdminNotificationSettings };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Failed to save notification settings.' };
   }
 }
 

@@ -1,6 +1,7 @@
 /* src/lib/push.ts */
 import { createRequire } from 'node:module';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
+import type { AdminNotificationEvent } from '@/config/dashboard/settings';
 
 const require = createRequire(import.meta.url);
 const webpush = require('web-push');
@@ -95,10 +96,26 @@ async function dispatchToRows(
   return { sent, failed };
 }
 
-export async function sendPushToAdmins(payload: PushNotificationPayload) {
+export async function sendPushToAdmins(
+  payload: PushNotificationPayload,
+  eventKey?: AdminNotificationEvent
+) {
   try {
     if (!ensureVapidConfigured()) return { sent: 0, failed: 0 };
     const supabaseAdmin = getAdminSupabase();
+
+    if (eventKey) {
+      const { data: prefs } = await supabaseAdmin
+        .from('admin_notification_settings')
+        .select(eventKey)
+        .eq('id', 'global')
+        .maybeSingle();
+
+      if (prefs && (prefs as Record<string, boolean>)[eventKey] === false) {
+        return { sent: 0, failed: 0 };
+      }
+    }
+
     const { data } = await supabaseAdmin
       .from('push_subscriptions')
       .select('id, endpoint, p256dh, auth')
@@ -107,6 +124,27 @@ export async function sendPushToAdmins(payload: PushNotificationPayload) {
     return dispatchToRows((data || []) as StoredPushSubscription[], payload);
   } catch (err) {
     console.error('sendPushToAdmins failed (non-blocking):', err);
+    return { sent: 0, failed: 0 };
+  }
+}
+
+export async function sendPushToSubscriptionId(
+  subscriptionId: string,
+  payload: PushNotificationPayload
+) {
+  try {
+    if (!ensureVapidConfigured() || !subscriptionId) return { sent: 0, failed: 0 };
+    const supabaseAdmin = getAdminSupabase();
+    const { data } = await supabaseAdmin
+      .from('push_subscriptions')
+      .select('id, endpoint, p256dh, auth')
+      .eq('id', subscriptionId)
+      .maybeSingle();
+
+    if (!data) return { sent: 0, failed: 0 };
+    return dispatchToRows([data as StoredPushSubscription], payload);
+  } catch (err) {
+    console.error('sendPushToSubscriptionId failed (non-blocking):', err);
     return { sent: 0, failed: 0 };
   }
 }
@@ -133,10 +171,7 @@ export async function sendPushToStorefront(
 
     const recipientEmails = Array.from(
       new Set(
-        [
-          store?.contact_email,
-          ...(members || []).map((m) => m.member_email),
-        ]
+        [store?.contact_email, ...(members || []).map((m) => m.member_email)]
           .filter((e): e is string => Boolean(e && e.trim()))
           .map((e) => e.trim().toLowerCase())
       )
