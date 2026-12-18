@@ -7,8 +7,8 @@ import { hasPortalAccess } from '@/config/lifecycle';
 import { ROUTES } from '@/config/routes';
 import { isAdminEmail } from '@/utils/portal';
 import { userHasStorefrontAccess } from '@/utils/portal-server';
+import { sendPushToAdmins } from '@/lib/push';
 
-// Columns clients are strictly forbidden from mutating through the portal editor
 const PROTECTED_STOREFRONT_COLUMNS = new Set([
   'id',
   'created_at',
@@ -217,6 +217,16 @@ export async function requestStorefrontAddition(
     console.error('requestStorefrontAddition error:', insertError);
     return { success: false, error: insertError.message };
   }
+
+  sendPushToAdmins(
+    {
+      title: `${store.business_name || 'Client'} • New ${cleanType} Request`,
+      body: cleanParent ? `${cleanTitle} (in ${cleanParent})` : cleanTitle,
+      url: ROUTES.DASHBOARD.SUPPORT_DESK,
+      tag: `addition-${clientId}`,
+    },
+    'support_messages'
+  ).catch(() => {});
 
   revalidatePath(ROUTES.DASHBOARD.HOME);
   revalidatePath(ROUTES.DASHBOARD.SUPPORT_DESK);
