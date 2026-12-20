@@ -1,116 +1,206 @@
 /* src/components/dashboard/support-desk/TriageSidebar.tsx */
+'use client';
+
 import React from 'react';
-import { Store } from 'lucide-react';
+import { Search, Store, LayoutGrid, MessageSquare, Layers } from 'lucide-react';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
-import { ticketNeedsAdminAction } from './triageHelpers';
+import { SUPPORT_DESK_V2_COPY } from '@/config/dashboard/supportDesk';
+import {
+  getCategoryConfig,
+  getSLA,
+  parseSupportThread,
+  ticketNeedsAdminAction,
+} from './triageHelpers';
 
 interface TriageSidebarProps {
-  sortedClients: string[];
   tickets: any[];
-  selectedClientId: string | null;
-  setSelectedClientId: (id: string) => void;
-  setExpandedTicketId: (id: string | null) => void;
+  workspaces: Array<{ id: string; name: string; count: number }>;
+  selectedClientFilter: string;
+  onSelectClientFilter: (clientId: string) => void;
+  boardView: 'ALL' | 'COMMS' | 'ASSETS';
+  onChangeBoardView: (view: 'ALL' | 'COMMS' | 'ASSETS') => void;
+  search: string;
+  onSearchChange: (val: string) => void;
+  selectedTicketId: string | null;
+  onSelectTicket: (ticket: any) => void;
 }
 
 export default function TriageSidebar({
-  sortedClients,
   tickets,
-  selectedClientId,
-  setSelectedClientId,
-  setExpandedTicketId,
+  workspaces,
+  selectedClientFilter,
+  onSelectClientFilter,
+  boardView,
+  onChangeBoardView,
+  search,
+  onSearchChange,
+  selectedTicketId,
+  onSelectTicket,
 }: TriageSidebarProps) {
-  return (
-    <div className="lg:col-span-4 flex flex-col gap-2">
-      <h3 className={`${DASHBOARD_UI.TEXT.EYEBROW} mb-1 pl-2`}>Active Workspaces</h3>
+  const copy = SUPPORT_DESK_V2_COPY;
 
-      <div className="flex items-center gap-3 px-2 mb-2">
-        <div className="flex items-center gap-1.5" title="You need to reply">
-          <div className="w-2 h-2 rounded-full bg-rose-500 border border-rose-500/50" />
-          <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">
-            Needs Action
-          </span>
+  return (
+    <div className={`${DASHBOARD_UI.PANEL_FLUSH} flex flex-col lg:h-[calc(100vh-235px)] lg:min-h-130`}>
+      {/* SEARCH + FILTERS */}
+      <div className="p-3.5 border-b border-zinc-800/70 space-y-2.5 bg-zinc-950/80">
+        <div className="relative">
+          <Search
+            size={13}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder={copy.LABELS.SEARCH_PLACEHOLDER}
+            className="w-full bg-zinc-900/70 border border-zinc-800 focus:border-cyan-500/50 rounded-lg pl-8 pr-3 py-2 text-xs text-white placeholder:text-zinc-600 outline-none transition-colors"
+          />
         </div>
-        <div className="flex items-center gap-1.5" title="Waiting on client">
-          <div className="w-2 h-2 rounded-full bg-cyan-400 border border-cyan-500/50" />
-          <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">
-            Pending
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5" title="Issue closed">
-          <div className="w-2 h-2 rounded-full bg-emerald-500 border border-emerald-500/50" />
-          <span className="text-[9px] text-zinc-500 font-bold uppercase tracking-widest">
-            Closed
-          </span>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedClientFilter}
+            onChange={(e) => onSelectClientFilter(e.target.value)}
+            className="flex-1 min-w-36 bg-zinc-900/80 border border-zinc-800 focus:border-cyan-500/50 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-zinc-200 outline-none cursor-pointer"
+          >
+            <option value="ALL">{copy.LABELS.ALL_WORKSPACES}</option>
+            {workspaces.map((ws) => (
+              <option key={ws.id} value={ws.id}>
+                {ws.name} ({ws.count})
+              </option>
+            ))}
+          </select>
+
+          <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-zinc-900 border border-zinc-800 shrink-0">
+            {(
+              [
+                { id: 'ALL', label: copy.VIEWS.ALL, icon: Layers },
+                { id: 'COMMS', label: copy.VIEWS.COMMS, icon: MessageSquare },
+                { id: 'ASSETS', label: copy.VIEWS.ASSETS, icon: LayoutGrid },
+              ] as const
+            ).map((opt) => {
+              const Icon = opt.icon;
+              const active = boardView === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChangeBoardView(opt.id)}
+                  className={`flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-mono uppercase tracking-wider transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-cyan-500/15 text-cyan-400 font-bold'
+                      : 'text-zinc-500 hover:text-zinc-200'
+                  }`}
+                >
+                  <Icon size={10} />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {sortedClients.map((clientId) => {
-        const clientName = tickets.find((t) => t.storefront_id === clientId)?.business_name;
-        const clientTickets = tickets.filter((t) => t.storefront_id === clientId);
+      {/* FLAT TICKET LIST */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar divide-y divide-zinc-800/60">
+        {tickets.length === 0 ? (
+          <div className="p-8 text-center text-xs font-mono text-zinc-500 uppercase tracking-widest">
+            {copy.LABELS.EMPTY_FILTERED}
+          </div>
+        ) : (
+          tickets.map((ticket) => {
+            const isSelected = selectedTicketId === ticket.id;
+            const isMediaDrop = String(ticket.topic || '').startsWith('Media Drop:');
+            const displayCategory = isMediaDrop
+              ? 'Asset Deliveries'
+              : ticket.category || 'General';
+            const catConfig = getCategoryConfig(displayCategory);
+            const needsAction = ticketNeedsAdminAction(ticket);
+            const msgs = parseSupportThread(ticket.admin_reply, ticket.created_at);
+            const hasUnreadClientReply = msgs.some(
+              (m) => m.sender === 'client' && !m.adminRead
+            );
 
-        const needsActionCount = clientTickets.filter((t) => ticketNeedsAdminAction(t)).length;
-        const pendingCount = clientTickets.filter(
-          (t) => t.status === 'OPEN' && !ticketNeedsAdminAction(t)
-        ).length;
-        const resolvedCount = clientTickets.filter((t) => t.status === 'RESOLVED').length;
+            const lastPreview =
+              msgs.length > 0
+                ? msgs[msgs.length - 1].text
+                : ticket.details || '';
 
-        return (
-          <button
-            type="button"
-            key={clientId}
-            onClick={() => {
-              setSelectedClientId(clientId);
-              setExpandedTicketId(null);
-            }}
-            className={`flex items-center justify-between p-4 rounded-xl border text-left transition-all cursor-pointer ${
-              selectedClientId === clientId
-                ? 'bg-zinc-900 border-zinc-700 shadow-md'
-                : 'bg-zinc-950/60 border-zinc-800/70 hover:border-zinc-700 hover:bg-zinc-900/50'
-            }`}
-          >
-            <div className="flex items-center gap-3 truncate">
-              <Store
-                size={16}
-                className={selectedClientId === clientId ? 'text-cyan-400' : 'text-zinc-600'}
-              />
-              <span
-                className={`text-sm font-bold truncate ${
-                  selectedClientId === clientId ? 'text-white' : 'text-zinc-400'
+            return (
+              <button
+                key={ticket.id}
+                type="button"
+                onClick={() => onSelectTicket(ticket)}
+                className={`w-full text-left px-4 py-3.5 transition-colors cursor-pointer flex flex-col gap-1.5 border-l-2 ${
+                  isSelected
+                    ? 'bg-zinc-900/90 border-l-cyan-400'
+                    : needsAction
+                      ? 'bg-zinc-950/40 hover:bg-zinc-900/50 border-l-rose-500/70'
+                      : 'bg-transparent hover:bg-zinc-900/40 border-l-transparent'
                 }`}
               >
-                {clientName}
-              </span>
-            </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {ticket.status === 'OPEN' && (
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          needsAction ? 'bg-rose-500 animate-pulse' : 'bg-cyan-400/70'
+                        }`}
+                      />
+                    )}
+                    <Store size={11} className="text-zinc-500 shrink-0" />
+                    <span className="text-[11px] font-bold text-zinc-300 truncate">
+                      {ticket.business_name}
+                    </span>
+                  </div>
 
-            <div className="flex items-center gap-1.5 shrink-0 ml-3">
-              {needsActionCount > 0 && (
-                <span
-                  className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-rose-500/20 text-rose-400 text-[9px] font-black border border-rose-500/30"
-                  title={`${needsActionCount} Needs Action`}
+                  <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                    {getSLA(ticket.created_at, ticket.resolved_at)}
+                  </span>
+                </div>
+
+                <p
+                  className={`text-xs font-bold truncate ${
+                    ticket.status === 'CANCELED'
+                      ? 'text-zinc-500 line-through'
+                      : isSelected
+                        ? 'text-white'
+                        : 'text-zinc-100'
+                  }`}
                 >
-                  {needsActionCount}
-                </span>
-              )}
-              {pendingCount > 0 && (
-                <span
-                  className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-cyan-500/20 text-cyan-400 text-[9px] font-black border border-cyan-500/30"
-                  title={`${pendingCount} Pending`}
-                >
-                  {pendingCount}
-                </span>
-              )}
-              {resolvedCount > 0 && (
-                <span
-                  className="flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-emerald-500/10 text-emerald-500 text-[9px] font-black border border-emerald-500/20"
-                  title={`${resolvedCount} Closed`}
-                >
-                  {resolvedCount}
-                </span>
-              )}
-            </div>
-          </button>
-        );
-      })}
+                  {ticket.topic}
+                </p>
+
+                {lastPreview && (
+                  <p className="text-[11px] text-zinc-500 truncate">{lastPreview}</p>
+                )}
+
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border ${catConfig.bg} ${catConfig.text} ${catConfig.border}`}
+                  >
+                    <catConfig.icon size={10} />
+                    <span>{displayCategory}</span>
+                  </span>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {hasUnreadClientReply && (
+                      <span className="px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/30 text-[8px] font-black uppercase tracking-widest text-rose-400">
+                        {copy.LABELS.NEW_REPLY_BADGE}
+                      </span>
+                    )}
+                    {msgs.length > 0 && (
+                      <span className="text-[10px] font-mono text-zinc-600">
+                        {msgs.length + (ticket.details?.trim() ? 1 : 0)} msg
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }

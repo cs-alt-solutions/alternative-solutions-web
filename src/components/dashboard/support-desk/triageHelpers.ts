@@ -9,24 +9,53 @@ import {
   Image as ImageIcon,
   ClipboardCheck,
   Store,
+  Send,
+  CreditCard,
 } from 'lucide-react';
 import { parseSupportThread, ticketNeedsAdminAction } from '@/lib/support-thread';
 
 export { parseSupportThread, ticketNeedsAdminAction };
 export const parseAdminReplies = parseSupportThread;
 
-export const getSLA = (createdAt: string, resolvedAt?: string) => {
+export const getLastActivityTimestamp = (ticket: {
+  created_at: string;
+  admin_reply?: string | null;
+}): number => {
+  const messages = parseSupportThread(ticket.admin_reply, ticket.created_at);
+  if (messages.length > 0) {
+    const lastDate = new Date(messages[messages.length - 1].date).getTime();
+    if (!Number.isNaN(lastDate)) return lastDate;
+  }
+  return new Date(ticket.created_at).getTime() || 0;
+};
+
+export const getSLA = (createdAt: string, resolvedAt?: string | null) => {
   const start = new Date(createdAt).getTime();
-  const end = resolvedAt ? new Date(resolvedAt).getTime() : new Date().getTime();
-  const diffHours = Math.floor(Math.abs(end - start) / (1000 * 60 * 60));
-  if (diffHours < 1) return 'Less than 1 hr';
-  if (diffHours < 24) return `${diffHours} Hr${diffHours === 1 ? '' : 's'}`;
+  const end = resolvedAt ? new Date(resolvedAt).getTime() : Date.now();
+  const diffMins = Math.floor(Math.abs(end - start) / (1000 * 60));
+  if (diffMins < 60) return diffMins <= 1 ? 'Just now' : `${diffMins}m`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h`;
   const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays} Day${diffDays === 1 ? '' : 's'}`;
+  return `${diffDays}d`;
 };
 
 export const getCategoryConfig = (category: string) => {
   switch (category) {
+    case 'Direct Message':
+      return {
+        bg: 'bg-cyan-500/10',
+        text: 'text-cyan-300',
+        border: 'border-cyan-500/30',
+        icon: Send,
+      };
+    case 'Billing & Account':
+      return {
+        bg: 'bg-emerald-500/10',
+        text: 'text-emerald-300',
+        border: 'border-emerald-500/30',
+        icon: CreditCard,
+      };
     case 'Storefront Update':
       return {
         bg: 'bg-cyan-500/10',

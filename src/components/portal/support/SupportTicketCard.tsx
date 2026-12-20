@@ -28,6 +28,7 @@ export default function SupportTicketCard({
 }: SupportTicketCardProps) {
   const [draft, setDraft] = useState('');
 
+  const hasInitialDetails = Boolean(ticket.details && ticket.details.trim());
   const threadMessages =
     ticket.admin_reply && ticket.status !== 'CANCELED'
       ? parseSupportThread(ticket.admin_reply, ticket.created_at)
@@ -47,7 +48,10 @@ export default function SupportTicketCard({
         isExpanded ? 'border-white/20 shadow-xl' : 'border-white/5 hover:border-white/10'
       }`}
     >
-      <div onClick={onToggle} className="p-4 sm:p-5 flex justify-between items-center cursor-pointer group">
+      <div
+        onClick={onToggle}
+        className="p-4 sm:p-5 flex justify-between items-center cursor-pointer group"
+      >
         <div className="pr-4 min-w-0">
           <span className={`text-[9px] font-black uppercase tracking-widest ${currentTheme.text}`}>
             {ticket.category}
@@ -65,7 +69,7 @@ export default function SupportTicketCard({
                 : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
             }`}
           >
-            {ticket.status === 'OPEN' ? 'In Review' : 'Resolved'}
+            {ticket.status === 'OPEN' ? 'Open' : 'Completed'}
           </span>
           {isExpanded ? (
             <ChevronUp size={16} className="text-zinc-500" />
@@ -80,21 +84,23 @@ export default function SupportTicketCard({
 
       {isExpanded && (
         <div className="p-4 sm:p-5 border-t border-white/5 bg-zinc-950/50 flex flex-col gap-3.5 animate-in fade-in duration-300">
-          {/* INITIAL CLIENT MESSAGE */}
-          <div className="flex justify-end">
-            <div className="bg-zinc-800 border border-zinc-700 rounded-2xl rounded-tr-sm p-3.5 sm:p-4 max-w-[92%] md:max-w-[80%] shadow-md">
-              <p className="text-[13px] text-zinc-200 whitespace-pre-wrap leading-relaxed">
-                {ticket.details}
-              </p>
-              <span className="text-[9px] text-zinc-500 font-mono mt-2 block text-right uppercase tracking-widest">
-                You • {new Date(ticket.created_at).toLocaleDateString()} at{' '}
-                {new Date(ticket.created_at).toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </span>
+          {/* INITIAL CLIENT MESSAGE (SKIPPED IF COURTNEY INITIATED THE THREAD) */}
+          {hasInitialDetails && (
+            <div className="flex justify-end">
+              <div className="bg-zinc-800 border border-zinc-700 rounded-2xl rounded-tr-sm p-3.5 sm:p-4 max-w-[92%] md:max-w-[80%] shadow-md">
+                <p className="text-[13px] text-zinc-200 whitespace-pre-wrap leading-relaxed">
+                  {ticket.details}
+                </p>
+                <span className="text-[9px] text-zinc-500 font-mono mt-2 block text-right uppercase tracking-widest">
+                  You • {new Date(ticket.created_at).toLocaleDateString()} at{' '}
+                  {new Date(ticket.created_at).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           {ticket.status === 'CANCELED' && ticket.cancel_reason && (
             <div className="flex justify-start">
@@ -103,7 +109,7 @@ export default function SupportTicketCard({
                   &ldquo;{ticket.cancel_reason}&rdquo;
                 </p>
                 <span className="text-[9px] text-rose-500/60 font-mono mt-2 block uppercase tracking-widest">
-                  System Auto-Reply
+                  System Note
                 </span>
               </div>
             </div>
@@ -158,7 +164,7 @@ export default function SupportTicketCard({
                         onClick={() => onResolve(ticket.id)}
                         className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors w-full sm:w-auto justify-center cursor-pointer"
                       >
-                        <CheckCircle2 size={14} /> Yes, Resolve Ticket
+                        <CheckCircle2 size={14} /> Yes, Mark Complete
                       </button>
                     </div>
                   </div>
@@ -167,7 +173,7 @@ export default function SupportTicketCard({
             );
           })}
 
-          {/* CLIENT FOLLOW-UP REPLY COMPOSER (OPEN THREADS ONLY) */}
+          {/* CLIENT FOLLOW-UP REPLY COMPOSER */}
           {ticket.status === 'OPEN' && (
             <form
               onSubmit={handleSendReply}
@@ -182,7 +188,7 @@ export default function SupportTicketCard({
                     handleSendReply(e);
                   }
                 }}
-                placeholder="Write a follow-up reply in this thread..."
+                placeholder="Write a reply in this conversation..."
                 className="flex-1 bg-black/50 border border-white/10 focus:border-cyan-500/50 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-zinc-600 focus:outline-none resize-none transition-colors"
               />
               <button

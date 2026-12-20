@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Bell, MessageSquare } from 'lucide-react';
+import { AlertTriangle, Bell, Clock, MessageSquare, Plus } from 'lucide-react';
 import { PORTAL_COPY } from '@/config/clients/portal';
 import { supabase } from '@/utils/supabase';
 import { isAdminEmail } from '@/utils/portal';
@@ -22,9 +22,12 @@ import {
 
 export default function SupportModule({ clientId }: { clientId: string }) {
   const currentTheme = getPortalTheme(clientId);
+  const copy = PORTAL_COPY.support;
+
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
-  const [priority, setPriority] = useState(PORTAL_COPY.support.categories[0].label);
+  const [priority, setPriority] = useState(copy.categories[0].label);
+  const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isSent, setIsSent] = useState(false);
 
@@ -68,8 +71,9 @@ export default function SupportModule({ clientId }: { clientId: string }) {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const topicParam = params.get('topic');
-    if (topicParam && PORTAL_COPY.support.topics.includes(topicParam)) {
+    if (topicParam && copy.topics.includes(topicParam)) {
       setSubject(topicParam);
+      setIsComposeOpen(true);
     }
 
     fetchTickets();
@@ -93,7 +97,7 @@ export default function SupportModule({ clientId }: { clientId: string }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [clientId, fetchTickets]);
+  }, [clientId, fetchTickets, copy.topics]);
 
   const handleSendTicket = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,7 +125,10 @@ export default function SupportModule({ clientId }: { clientId: string }) {
       setActiveTab('OPEN');
       setExpandedTicketId(res.ticket.id);
 
-      setTimeout(() => setIsSent(false), 5000);
+      setTimeout(() => {
+        setIsSent(false);
+        setIsComposeOpen(false);
+      }, 900);
     } catch (error: any) {
       console.error('Failed to send ticket:', error);
       alert(error?.message || 'Transmission failed. Please check your connection and try again.');
@@ -169,51 +176,96 @@ export default function SupportModule({ clientId }: { clientId: string }) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto animate-in fade-in duration-500 pb-12 flex flex-col">
+    <div className="max-w-5xl mx-auto animate-in fade-in duration-500 pb-12 flex flex-col gap-5">
       <PortalPageHeader
         icon={MessageSquare}
-        title={PORTAL_COPY.support.title}
-        subtitle={PORTAL_COPY.support.subtitle}
+        title={copy.title}
+        subtitle={copy.subtitle}
         accent="cyan"
       />
 
-      {/* COMPACT CLIENT PUSH ALERTS OPT-IN STRIP */}
-      <div className="mb-6 bg-zinc-950/70 border border-white/5 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-zinc-300">
-          <Bell size={14} className="text-cyan-400 shrink-0" />
-          <span className="text-xs text-zinc-400">
-            Want instant alerts when Courtney replies to your messages?
-          </span>
+      {/* ACTION + ALERTS BAR */}
+      <div className="bg-zinc-950/70 border border-white/5 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsComposeOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] font-black uppercase tracking-widest transition-all cursor-pointer"
+          >
+            <Plus size={14} /> New Message
+          </button>
+
+          <div className="hidden md:flex items-center gap-2 text-zinc-400">
+            <Bell size={13} className="text-cyan-400 shrink-0" />
+            <span className="text-xs">Turn on alerts for instant replies</span>
+          </div>
         </div>
+
         <PushAlertToggle compact />
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
-        <SupportComposeForm
-          currentTheme={currentTheme}
-          priority={priority}
-          subject={subject}
-          message={message}
-          isSending={isSending}
-          isSent={isSent}
-          onPriorityChange={setPriority}
-          onSubjectChange={setSubject}
-          onMessageChange={setMessage}
-          onSubmit={handleSendTicket}
-        />
+      {/* FULL-WIDTH CONVERSATION INBOX */}
+      <SupportTicketInbox
+        tickets={tickets}
+        activeTab={activeTab}
+        expandedTicketId={expandedTicketId}
+        replyingTicketId={replyingTicketId}
+        currentTheme={currentTheme}
+        onTabChange={handleTabChange}
+        onToggleExpand={setExpandedTicketId}
+        onReply={handleClientReply}
+        onResolve={handleClientResolve}
+      />
 
-        <SupportTicketInbox
-          tickets={tickets}
-          activeTab={activeTab}
-          expandedTicketId={expandedTicketId}
-          replyingTicketId={replyingTicketId}
-          currentTheme={currentTheme}
-          onTabChange={handleTabChange}
-          onToggleExpand={setExpandedTicketId}
-          onReply={handleClientReply}
-          onResolve={handleClientResolve}
-        />
+      {/* COMPACT EXPECTATIONS FOOTER */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-zinc-950/70 border border-white/5 rounded-2xl p-5">
+          <div className="flex items-center gap-2.5 mb-2">
+            <div
+              className={`p-1.5 ${currentTheme.bg} border ${currentTheme.border} rounded-md ${currentTheme.text}`}
+            >
+              <Clock size={13} />
+            </div>
+            <h3 className="text-xs font-bold text-white uppercase tracking-widest">
+              {copy.expectTitle}
+            </h3>
+          </div>
+          <p className="text-[11px] text-zinc-400 leading-relaxed">{copy.expectBody}</p>
+        </div>
+
+        <div className="bg-rose-950/10 border border-rose-500/15 rounded-2xl p-5">
+          <div className="flex items-center gap-2.5 mb-2">
+            <div className="p-1.5 bg-rose-500/10 border border-rose-500/20 rounded-md text-rose-400">
+              <AlertTriangle size={13} />
+            </div>
+            <h3 className="text-xs font-bold text-white uppercase tracking-widest">
+              {copy.emergencyTitle}
+            </h3>
+          </div>
+          <p className="text-[11px] text-zinc-400 leading-relaxed">{copy.emergencyBody}</p>
+        </div>
       </div>
+
+      {/* NEW MESSAGE MODAL */}
+      {isComposeOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <SupportComposeForm
+              currentTheme={currentTheme}
+              priority={priority}
+              subject={subject}
+              message={message}
+              isSending={isSending}
+              isSent={isSent}
+              onPriorityChange={setPriority}
+              onSubjectChange={setSubject}
+              onMessageChange={setMessage}
+              onSubmit={handleSendTicket}
+              onClose={() => setIsComposeOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

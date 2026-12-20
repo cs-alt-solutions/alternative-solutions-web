@@ -106,6 +106,79 @@ export async function createClientSupportTicket(
   return { success: true, ticket: inserted };
 }
 
+export async function createAdminSupportTicket(input: {
+  storefrontId: string;
+  category: string;
+  topic: string;
+  message: string;
+}): Promise<{ success: boolean; ticket?: any; error?: string }> {
+  const ctx = await verifyAdminAccess();
+  if ('error' in ctx) return { success: false, error: ctx.error };
+
+  const storefrontId = String(input?.storefrontId || '').trim();
+  const category = String(input?.category || 'Direct Message').trim().slice(0, 80);
+  const topic = String(input?.topic || '').trim().slice(0, 140);
+  const message = String(input?.message || '').trim().slice(0, 4000);
+
+  if (!storefrontId) return { success: false, error: 'Please select a client workspace.' };
+  if (!topic) return { success: false, error: 'Please enter a subject.' };
+  if (!message) return { success: false, error: 'Please enter a message.' };
+
+  const { data: store } = await ctx.supabase
+    .from('storefronts')
+    .select('id, business_name')
+    .eq('id', storefrontId)
+    .single();
+
+  if (!store) return { success: false, error: 'Storefront not found.' };
+
+  const openingMsg: SupportThreadMessage = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    sender: 'admin',
+    text: message,
+    date: new Date().toISOString(),
+    read: false,
+    adminRead: true,
+    isResolutionRequest: false,
+  };
+
+  // Keep details empty so UI renders the opening message strictly as an HQ bubble
+  const { data: inserted, error } = await ctx.supabase
+    .from('support_tickets')
+    .insert([
+      {
+        storefront_id: storefrontId,
+        category,
+        topic,
+        details: '',
+        admin_reply: JSON.stringify([openingMsg]),
+        status: 'OPEN',
+      },
+    ])
+    .select('*')
+    .single();
+
+  if (error || !inserted) {
+    return { success: false, error: error?.message || 'Could not send message.' };
+  }
+
+  sendPushToStorefront(storefrontId, {
+    title: `Message from Courtney: ${topic}`,
+    body: message,
+    url: ROUTES.PORTAL.SUPPORT(storefrontId),
+    tag: `support-${storefrontId}`,
+  }).catch(() => {});
+
+  revalidatePath(ROUTES.DASHBOARD.SUPPORT_DESK);
+  revalidatePath(ROUTES.PORTAL.SUPPORT(storefrontId));
+  revalidatePath(ROUTES.PORTAL.OVERVIEW(storefrontId));
+
+  return {
+    success: true,
+    ticket: { ...inserted, business_name: store.business_name },
+  };
+}
+
 export async function replyToSupportTicketAsClient(
   clientId: string,
   ticketId: string,
@@ -202,8 +275,7 @@ export async function resolveSupportTicketAsClient(
 
 export async function replyToSupportTicketAsAdmin(
   ticketId: string,
-  messageText: string,
-  options?: { isResolutionRequest?: boolean }
+  messageText: string
 ): Promise<{ success: boolean; adminReply?: string; error?: string }> {
   const ctx = await verifyAdminAccess();
   if ('error' in ctx) return { success: false, error: ctx.error };
@@ -227,7 +299,6 @@ export async function replyToSupportTicketAsAdmin(
     m.sender === 'client' ? { ...m, adminRead: true } : m
   );
 
-  const isResolutionRequest = Boolean(options?.isResolutionRequest);
   const nextMsg: SupportThreadMessage = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     sender: 'admin',
@@ -235,7 +306,7 @@ export async function replyToSupportTicketAsAdmin(
     date: new Date().toISOString(),
     read: false,
     adminRead: true,
-    isResolutionRequest,
+    isResolutionRequest: false,
   };
 
   const payloadString = JSON.stringify([...existing, nextMsg]);
@@ -251,9 +322,7 @@ export async function replyToSupportTicketAsAdmin(
 
   if (ticket.storefront_id) {
     sendPushToStorefront(ticket.storefront_id, {
-      title: isResolutionRequest
-        ? `Ready to Close: ${ticket.topic}`
-        : `Reply: ${ticket.topic || 'Support Desk'}`,
+      title: `Reply: ${ticket.topic || 'Support Desk'}`,
       body: cleanText,
       url: ROUTES.PORTAL.SUPPORT(ticket.storefront_id),
       tag: `support-${ticket.storefront_id}`,
@@ -308,13 +377,30 @@ export async function updateTicketStatusAsAdmin(
   const ctx = await verifyAdminAccess();
   if ('error' in ctx) return { success: false, error: ctx.error };
 
+  const { data: ticket } = await ctx.supabase
+    .from('support_tickets')
+    .select('id, storefront_id, admin_reply, created_at')
+    .eq('id', ticketId)
+    .single();
+
   const resolvedAt = new Date().toISOString();
   const updatePayload: Record<string, unknown> = {
     status,
     resolved_at: resolvedAt,
   };
+
   if (status === 'CANCELED') {
     updatePayload.cancel_reason = String(cancelReason || 'Admin Override').trim().slice(0, 240);
+  }
+
+  // Mark any client replies as read when completing/closing
+  if (ticket?.admin_reply) {
+    const msgs = parseSupportThread(ticket.admin_reply, ticket.created_at);
+    if (msgs.some((m) => m.sender === 'client' && !m.adminRead)) {
+      updatePayload.admin_reply = JSON.stringify(
+        msgs.map((m) => (m.sender === 'client' ? { ...m, adminRead: true } : m))
+      );
+    }
   }
 
   const { error } = await ctx.supabase
@@ -325,7 +411,68 @@ export async function updateTicketStatusAsAdmin(
   if (error) return { success: false, error: error.message };
 
   revalidatePath(ROUTES.DASHBOARD.SUPPORT_DESK);
+  if (ticket?.storefront_id) {
+    revalidatePath(ROUTES.PORTAL.SUPPORT(ticket.storefront_id));
+    revalidatePath(ROUTES.PORTAL.OVERVIEW(ticket.storefront_id));
+  }
+
   return { success: true, resolvedAt };
+}
+
+export async function reopenSupportTicketAsAdmin(
+  ticketId: string
+): Promise<{ success: boolean; error?: string }> {
+  const ctx = await verifyAdminAccess();
+  if ('error' in ctx) return { success: false, error: ctx.error };
+
+  const { data: ticket } = await ctx.supabase
+    .from('support_tickets')
+    .select('storefront_id')
+    .eq('id', ticketId)
+    .maybeSingle();
+
+  const { error } = await ctx.supabase
+    .from('support_tickets')
+    .update({ status: 'OPEN', resolved_at: null, cancel_reason: null })
+    .eq('id', ticketId);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath(ROUTES.DASHBOARD.SUPPORT_DESK);
+  if (ticket?.storefront_id) {
+    revalidatePath(ROUTES.PORTAL.SUPPORT(ticket.storefront_id));
+    revalidatePath(ROUTES.PORTAL.OVERVIEW(ticket.storefront_id));
+  }
+
+  return { success: true };
+}
+
+export async function deleteSupportTicketAsAdmin(
+  ticketId: string
+): Promise<{ success: boolean; error?: string }> {
+  const ctx = await verifyAdminAccess();
+  if ('error' in ctx) return { success: false, error: ctx.error };
+
+  const { data: ticket } = await ctx.supabase
+    .from('support_tickets')
+    .select('storefront_id')
+    .eq('id', ticketId)
+    .maybeSingle();
+
+  const { error } = await ctx.supabase
+    .from('support_tickets')
+    .delete()
+    .eq('id', ticketId);
+
+  if (error) return { success: false, error: error.message };
+
+  revalidatePath(ROUTES.DASHBOARD.SUPPORT_DESK);
+  if (ticket?.storefront_id) {
+    revalidatePath(ROUTES.PORTAL.SUPPORT(ticket.storefront_id));
+    revalidatePath(ROUTES.PORTAL.OVERVIEW(ticket.storefront_id));
+  }
+
+  return { success: true };
 }
 
 export async function markSupportThreadRead(

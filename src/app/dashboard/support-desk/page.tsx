@@ -1,29 +1,34 @@
 /* src/app/dashboard/support-desk/page.tsx */
 import React from 'react';
-import { LifeBuoy } from 'lucide-react';
+import { createClient } from '@/utils/supabase/server';
+import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
+import { SUPPORT_DESK_V2_COPY } from '@/config/dashboard/supportDesk';
 import GlobalTriage from '@/components/dashboard/support-desk/GlobalTriage';
 
+export const dynamic = 'force-dynamic';
+
 export default async function SupportDeskPage() {
+  const supabase = await createClient();
+
+  const { data: storefronts } = await supabase
+    .from('storefronts')
+    .select('id, business_name, status')
+    .eq('is_template', false)
+    .not('status', 'in', '("PENDING","CANCELED")')
+    .order('business_name', { ascending: true });
+
   return (
-    // STRIPPED: max-w-7xl mx-auto and hardcoded p-8. Added responsive padding and w-full.
-    <div className="p-4 md:p-6 lg:p-8 w-full animate-in fade-in duration-500">
-      
-      {/* Header */}
-      <div className="flex items-center justify-between mb-8 pb-6 border-b border-white/10">
+    <div className={DASHBOARD_UI.PAGE}>
+      <div className={DASHBOARD_UI.PAGE_HEADER}>
         <div>
-          <h1 className="text-2xl font-black text-white uppercase tracking-widest flex items-center gap-3">
-            <LifeBuoy className="text-cyan-400" />
-            Support Desk
-          </h1>
-          <p className="text-xs text-slate-400 font-mono mt-1 uppercase tracking-widest">
-            Global Triage & Client Requests
+          <h1 className={DASHBOARD_UI.TEXT.PAGE_TITLE}>{SUPPORT_DESK_V2_COPY.HEADER.TITLE}</h1>
+          <p className={DASHBOARD_UI.TEXT.PAGE_SUBTITLE}>
+            {SUPPORT_DESK_V2_COPY.HEADER.SUBTITLE}
           </p>
         </div>
       </div>
 
-      {/* 🚀 The Engine */}
-      <GlobalTriage />
-
+      <GlobalTriage storefronts={storefronts || []} />
     </div>
   );
 }
