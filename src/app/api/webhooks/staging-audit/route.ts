@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import * as React from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { sendPushToAdmins } from '@/lib/push';
 import StagingAuditReceiptEmail, {
   StagingAuditReceiptEmailProps,
 } from '@/components/emails/StagingAuditReceiptEmail';
@@ -106,7 +107,6 @@ export async function POST(req: Request) {
       ? 'CHANGES_REQUESTED'
       : 'APPROVED';
 
-    // Map cleanly to valid STOREFRONT_LIFECYCLE statuses
     const requestedStage = trail?.next_stage as string | undefined;
     const targetLifecycleStatus = hasNotes
       ? 'BUILDING_CORE'
@@ -127,7 +127,6 @@ export async function POST(req: Request) {
       ? formatTweakSummary(trailNotes, sectionLabels, rawNotes)
       : '';
 
-    // 1. SYNC STOREFRONTS TABLE & TIMELINE LEDGER
     const supabaseAdmin = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -177,7 +176,6 @@ export async function POST(req: Request) {
         })
         .eq('id', storeData.id);
 
-      // 2. AUTO-OPEN SUPPORT DESK TICKET ON TWEAKS (lights up Homepage Radar + Support Desk)
       if (hasNotes) {
         const { error: ticketError } = await supabaseAdmin.from('support_tickets').insert([
           {
@@ -194,7 +192,6 @@ export async function POST(req: Request) {
       }
     }
 
-    // 3. SEND RECEIPT + ADMIN ALERT
     const sectionNotes: Record<number, string> =
       Object.keys(trailNotes).length > 0 ? trailNotes : hasNotes ? { 0: rawNotes } : {};
 
@@ -215,6 +212,12 @@ export async function POST(req: Request) {
     const fromEmail = process.env.RESEND_FROM_EMAIL || 'staging@alternativesolutions.io';
     const adminEmail = process.env.ADMIN_EMAIL || fromEmail;
 
+    const pushUrl = hasNotes
+      ? '/dashboard/support-desk'
+      : storeData?.id
+        ? `/dashboard/storefronts/${storeData.id}`
+        : '/dashboard/storefronts';
+
     const [clientResult, adminResult] = await Promise.all([
       resend.emails.send({
         from: fromEmail,
@@ -234,6 +237,17 @@ export async function POST(req: Request) {
           recipientType: 'admin',
         }),
       }),
+      sendPushToAdmins(
+        {
+          title: hasNotes
+            ? `Staging Tweaks: ${projectLabel}`
+            : `Staging Approved: ${projectLabel}`,
+          body: hasNotes ? formattedTweaks : statusLabel,
+          url: pushUrl,
+          tag: `staging-${record.id || projectLabel}`,
+        },
+        'support_messages'
+      ),
     ]);
 
     if (clientResult.error || adminResult.error) {

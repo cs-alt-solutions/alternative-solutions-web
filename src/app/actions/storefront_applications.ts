@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { Resend } from 'resend';
 import { isAdminEmail } from '@/utils/portal';
+import { sendPushToAdmins } from '@/lib/push';
 import StorefrontConfirmationEmail from '@/components/emails/StorefrontConfirmationEmail';
 import AdminIntakeEmail from '@/components/emails/AdminIntakeEmail';
 
@@ -66,7 +67,6 @@ async function resolveTrustedOrigin(): Promise<string> {
   return fallback;
 }
 
-// Strict Admin gate for Service-Role pipeline actions
 async function requireAdmin() {
   const supabase = await createClient();
   const {
@@ -80,7 +80,6 @@ async function requireAdmin() {
   return user;
 }
 
-// Helper to get the Service Role client so RLS never blocks admin pipeline actions
 function getAdminSupabase() {
   return createAdminClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL as string,
@@ -197,8 +196,20 @@ export async function submitStorefrontApplication(formData: FormData) {
       throw error;
     }
 
-    try {
-      if (process.env.RESEND_API_KEY) {
+    const applicantLabel = payload.applicant_name || payload.applicant_email;
+
+    await Promise.allSettled([
+      sendPushToAdmins(
+        {
+          title: `New Application: ${payload.business_name}`,
+          body: `${applicantLabel} applied (${payload.selected_plan}${payload.is_priority ? ' • Priority' : ''}).`,
+          url: '/dashboard',
+          tag: `application-${safeProjectPrefix.slice(0, 32)}`,
+        },
+        'new_applications'
+      ),
+      (async () => {
+        if (!process.env.RESEND_API_KEY) return;
         await resend.emails.send({
           from: 'Courtney <hello@alternativesolutions.io>',
           to: payload.applicant_email,
@@ -220,10 +231,8 @@ export async function submitStorefrontApplication(formData: FormData) {
             businessName: payload.business_name,
           }),
         });
-      }
-    } catch (emailDispatchError) {
-      console.error('EMAIL DISPATCH FAILED:', emailDispatchError);
-    }
+      })(),
+    ]);
 
     revalidatePath('/dashboard/storefronts');
     revalidatePath('/dashboard');
@@ -234,7 +243,6 @@ export async function submitStorefrontApplication(formData: FormData) {
   }
 }
 
-// Helper to reliably flip application status out of PENDING
 async function markApplicationProcessed(
   supabaseAdmin: ReturnType<typeof getAdminSupabase>,
   id: string,
@@ -269,7 +277,6 @@ async function markApplicationProcessed(
   await supabaseAdmin.from('storefront_applications').delete().eq('id', id);
 }
 
-// 🚀 Approves application, provisions Storefront in ONBOARDING, and sends Brain Dump Magic Link
 export async function approveAndSendCheckout(id: string, overrides?: any) {
   try {
     await requireAdmin();
@@ -485,7 +492,6 @@ export async function approveAndSendCheckout(id: string, overrides?: any) {
   }
 }
 
-// 🚀 REJECT/CANCEL FALLBACK
 export async function updateApplicationStatus(id: string, newStatus: 'CANCELED') {
   try {
     await requireAdmin();
@@ -502,13 +508,11 @@ export async function updateApplicationStatus(id: string, newStatus: 'CANCELED')
   }
 }
 
-// 🚀 THE PORTAL LOGIN NUDGE
 export async function sendPortalNudge(id: string, contactEmail: string, businessName: string) {
   try {
     await requireAdmin();
     const supabaseAdmin = getAdminSupabase();
 
-    // Always resolve authoritative recipient & business name from DB
     const { data: storeData, error: storeError } = await supabaseAdmin
       .from('storefronts')
       .select('id, contact_email, business_name, audit_notes')

@@ -46,34 +46,39 @@ export const SETTINGS_COPY = {
   },
   TRIGGERS: {
     TITLE: 'Global Event Triggers',
-    SUBTITLE: 'Choose which HQ events send lock-screen push notifications to your registered devices.',
+    SUBTITLE:
+      'Choose which HQ events send lock-screen push notifications to your registered devices.',
     SAVED_BADGE: 'Saved',
     STATUS_LIVE: 'Wired',
     STATUS_READY: 'Ready',
     ITEMS: [
       {
         key: 'support_messages' as AdminNotificationEvent,
-        label: 'Support Desk & Addition Requests',
-        description: 'New client tickets, thread replies, and storefront addition requests.',
-        status: 'ready' as const,
+        label: 'Support Desk, Staging & Addition Requests',
+        description:
+          'New client tickets, thread replies, staging reviews, and storefront addition requests.',
+        status: 'live' as const,
       },
       {
         key: 'new_leads' as AdminNotificationEvent,
         label: 'New Storefront Leads',
-        description: 'Customer inquiries and quote requests submitted through live client storefronts.',
-        status: 'ready' as const,
+        description:
+          'Customer inquiries and quote requests submitted through live client storefronts.',
+        status: 'live' as const,
       },
       {
         key: 'new_applications' as AdminNotificationEvent,
         label: 'New Storefront Applications',
-        description: 'Prospective business owners submitting a new storefront intake application.',
-        status: 'ready' as const,
+        description:
+          'Prospective business owners submitting a new storefront intake application.',
+        status: 'live' as const,
       },
       {
         key: 'billing_events' as AdminNotificationEvent,
         label: 'Billing & Cash Pass Updates',
-        description: 'Cash Pass acceptances, renewal requests, and subscription status alerts.',
-        status: 'ready' as const,
+        description:
+          'Stripe paid intakes, plan changes, failed/recovered payments, and Cash Pass updates.',
+        status: 'live' as const,
       },
     ],
   },
