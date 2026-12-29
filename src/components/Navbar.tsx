@@ -60,13 +60,6 @@ export default function Navbar() {
             </Link>
 
             <Link
-              href={ROUTES.PUBLIC.PRICING}
-              className="text-slate-300 hover:text-emerald-400 hover:drop-shadow-[0_0_8px_rgba(16,185,129,0.6)] transition-all duration-300 uppercase tracking-widest"
-            >
-              {WEBSITE_COPY.NAV.PRICING}
-            </Link>
-
-            <Link
               href={ROUTES.PUBLIC.FOUNDER}
               className={`transition-all duration-300 uppercase tracking-widest ${
                 isAboutActive

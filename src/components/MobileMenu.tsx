@@ -3,14 +3,20 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { WEBSITE_COPY, ROUTES } from '@/utils/glossary';
 import { Menu, X, User } from 'lucide-react';
 
 export default function MobileMenu() {
   const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
 
   const toggleMenu = () => setIsOpen(!isOpen);
   const closeMenu = () => setIsOpen(false);
+
+  const isClientSitesActive = pathname === ROUTES.PUBLIC.STOREFRONTS.ROOT;
+  const isAboutActive = pathname === ROUTES.PUBLIC.FOUNDER;
+  const isApplyActive = pathname === ROUTES.PUBLIC.STOREFRONTS.APPLY;
 
   return (
     <div className="flex md:hidden items-center gap-4 shrink-0 relative z-50">
@@ -37,38 +43,38 @@ export default function MobileMenu() {
       {/* Slide-Down Dropdown */}
       <div
         className={`fixed top-20 left-0 w-full bg-black/95 backdrop-blur-2xl border-b border-white/10 transition-all duration-300 overflow-hidden ${
-          isOpen ? 'max-h-125 py-8 opacity-100' : 'max-h-0 py-0 opacity-0 pointer-events-none'
+          isOpen ? 'max-h-96 py-8 opacity-100' : 'max-h-0 py-0 opacity-0 pointer-events-none'
         }`}
       >
         <div className="flex flex-col items-center gap-6 px-6">
           <Link
-            href={ROUTES.PUBLIC.START}
+            href={ROUTES.PUBLIC.STOREFRONTS.APPLY}
             onClick={closeMenu}
-            className="px-6 py-3 rounded-full border border-cyan-400/50 bg-cyan-500/15 text-cyan-400 text-base font-black transition-all uppercase tracking-widest w-full text-center shadow-[0_0_20px_rgba(34,211,238,0.15)]"
+            className={`px-6 py-3 rounded-full border text-base font-black transition-all uppercase tracking-widest w-full text-center ${
+              isApplyActive
+                ? 'border-cyan-400 bg-cyan-400 text-zinc-950 shadow-[0_0_20px_rgba(34,211,238,0.4)]'
+                : 'border-cyan-400/50 bg-cyan-500/15 text-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.15)]'
+            }`}
           >
             {WEBSITE_COPY.NAV.START}
           </Link>
 
           <Link
-            href={ROUTES.PUBLIC.LIVE_WORK}
+            href={ROUTES.PUBLIC.STOREFRONTS.ROOT}
             onClick={closeMenu}
-            className="text-base font-black text-slate-200 hover:text-cyan-400 transition-all uppercase tracking-widest w-full text-center"
+            className={`text-base font-black transition-all uppercase tracking-widest w-full text-center ${
+              isClientSitesActive ? 'text-cyan-400' : 'text-slate-200 hover:text-cyan-400'
+            }`}
           >
             {WEBSITE_COPY.NAV.LIVE_WORK}
           </Link>
 
           <Link
-            href={ROUTES.PUBLIC.PRICING}
+            href={ROUTES.PUBLIC.FOUNDER}
             onClick={closeMenu}
-            className="text-base font-black text-slate-200 hover:text-emerald-400 transition-all uppercase tracking-widest w-full text-center"
-          >
-            {WEBSITE_COPY.NAV.PRICING}
-          </Link>
-
-          <Link
-            href={ROUTES.PUBLIC.ABOUT}
-            onClick={closeMenu}
-            className="text-base font-black text-slate-200 hover:text-fuchsia-400 transition-all uppercase tracking-widest w-full text-center"
+            className={`text-base font-black transition-all uppercase tracking-widest w-full text-center ${
+              isAboutActive ? 'text-fuchsia-400' : 'text-slate-200 hover:text-fuchsia-400'
+            }`}
           >
             {WEBSITE_COPY.NAV.ABOUT}
           </Link>
