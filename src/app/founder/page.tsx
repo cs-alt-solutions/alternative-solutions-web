@@ -8,7 +8,7 @@ import FounderCloser from '@/components/founder/FounderCloser';
 export const metadata = {
   title: 'About | Alternative Solutions',
   description:
-    'Meet Courtney—the human behind Alternative Solutions. Built slowly and independently around real-world sense and human behavior.',
+    'Meet Courtney—one real human building clean, connected $5/mo websites powered by real-world experience, sarcasm, and zero corporate BS.',
 };
 
 export default function FounderPage() {

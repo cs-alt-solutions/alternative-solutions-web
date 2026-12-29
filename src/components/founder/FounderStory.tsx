@@ -2,6 +2,12 @@
 import React from 'react';
 import { WEBSITE_COPY } from '@/utils/glossary';
 
+const EYEBROW_COLORS = {
+  cyan: 'text-cyan-400',
+  fuchsia: 'text-fuchsia-400',
+  emerald: 'text-emerald-400',
+} as const;
+
 export default function FounderStory() {
   const copy = WEBSITE_COPY.FOUNDER.ABOUT;
 
@@ -11,25 +17,30 @@ export default function FounderStory() {
         
         <div className="lg:col-span-8 space-y-12">
           {copy.PILLARS.map((pillar) => (
-            <article key={pillar.id} className="space-y-3">
-              <p
-                className={`text-xs font-mono font-semibold uppercase tracking-widest ${
-                  pillar.accent === 'cyan' ? 'text-cyan-400' : 'text-fuchsia-400'
-                }`}
-              >
-                {pillar.eyebrow}
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                {pillar.title}
-              </h2>
-              <p className="text-base text-zinc-300 leading-relaxed">
-                {pillar.body}
-              </p>
+            <article key={pillar.id} className="space-y-4">
+              <div className="space-y-2">
+                <p
+                  className={`text-xs font-mono font-semibold uppercase tracking-widest ${EYEBROW_COLORS[pillar.accent]}`}
+                >
+                  {pillar.eyebrow}
+                </p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  {pillar.title}
+                </h2>
+              </div>
+
+              <div className="space-y-4">
+                {pillar.paragraphs.map((paragraph, idx) => (
+                  <p key={idx} className="text-base text-zinc-300 leading-relaxed">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
             </article>
           ))}
         </div>
 
-        <aside className="lg:col-span-4 rounded-2xl bg-[#07080a] border border-white/10 p-6 sm:p-7">
+        <aside className="lg:col-span-4 lg:sticky lg:top-28 rounded-2xl bg-[#07080a] border border-white/10 p-6 sm:p-7">
           <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-400 mb-6">
             {copy.SNAPSHOT.EYEBROW}
           </p>

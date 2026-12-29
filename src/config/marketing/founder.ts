@@ -4,40 +4,76 @@ import { ROUTES } from '../routes';
 export const FOUNDER = {
   ABOUT: {
     EYEBROW: 'About · One real human',
-    TITLE_1: 'Built slowly and independently',
-    TITLE_2: 'on purpose.',
+    TITLE_1: 'Spoiler alert: running a business doesn’t have to feel like',
+    TITLE_2: 'permanent survival mode.',
     INTRO:
-      'There is no venture-backed boardroom or corporate phone tree behind Alternative Solutions—just me, Courtney, building clean digital foundations for everyday business owners who are tired of getting overcharged or ignored.',
+      'Look, shit happens. Running your own thing is messy, unpredictable, and definitely comes with days where you want to slam your laptop shut and pretend none of it exists until tomorrow. That part is normal.',
     PILLARS: [
       {
-        id: 'knowledge',
+        id: 'connected',
         accent: 'cyan' as const,
-        eyebrow: 'Knowledge is power — not money',
-        title: 'Real-world sense beats investor theory.',
-        body: 'Look at how most big tech platforms actually get built: someone with a pile of cash throws money at a problem, and investors who have never lived the day-to-day reality make the final calls. That is why so much business software feels completely disconnected from the humans forced to use it. I did not take the traditional college-to-tech pipeline—growing up, my brain never fit the standard classroom box, and instead of anyone saying "let’s look at this from a different angle," it was treated like I wasn’t getting it. Learning on my own terms taught me that real-world experience beats theory every single time.',
+        eyebrow: 'The real problem',
+        title: 'Most of the chaos isn’t your fault.',
+        paragraphs: [
+          'Everybody is so busy just trying to survive the daily grind that nobody notices how connected everything already is. Smart tools, clean workflows, and common-sense ideas from totally different industries are sitting right next to each other, ready to work together.',
+          'Instead, big tech hands you six disconnected apps, charges you $30+ a month, and leaves you arguing with a support chat at midnight. Yeah, hard pass.',
+        ],
       },
       {
-        id: 'behavior',
+        id: 'human-nerd',
         accent: 'fuchsia' as const,
-        eyebrow: 'Human behavior over hype',
-        title: 'My real obsession isn’t code—it’s people.',
-        body: 'I pay attention to how humans actually think, why we make the choices we do, and how industries that look completely separate on the surface run on the exact same fundamentals. I take that curiosity, pair it with real-world grit, and build adaptable websites and tools that make sense to everyday owners—so you can actually understand your own systems, own your corner of the internet, and stop handing your reach over to platforms that don’t know you exist.',
+        eyebrow: 'Human-behavior nerd',
+        title: 'I never fit in just one lane.',
+        paragraphs: [
+          '(Side note: yes, I say "human" instead of "people." It’s just a Courtney thing—I genuinely like the word better.)',
+          'Standard classrooms and my differently wired brain were never best friends—and honestly, rigid 9-to-5s weren’t much different. I’d step into a role, learn the entire operation fast, and immediately spot five cleaner ways to fix the broken processes slowing everyone down. When a workplace insists on doing things the hard way "just because that’s how it’s always been done" and refuses to adapt, I don’t stay stuck—I take everything I mastered and put it to work somewhere better.',
+          'Working across so many different industries gave me a front-row education in what actually holds up under real pressure—and what completely falls apart. 90% of what I build, and how I build it, comes straight from that lived, real-world experience. Knowledge is power, and finally understanding how my brain operates turned all of those paths into the exact reason I can step into almost any business, spot the connections everyone else misses, and build systems that actually make life easier.',
+        ],
+      },
+      {
+        id: 'one-human',
+        accent: 'emerald' as const,
+        eyebrow: 'Zero corporate BS',
+        title: 'One real human in your corner.',
+        paragraphs: [
+          'Alternative Solutions is just me—Courtney—building independently on coffee, sarcasm, and an unapologetic belief that running a business should actually feel good.',
+          'No outside investors calling shots from a boardroom they’ve never left, no endless phone trees, and no pretending a solid website has to cost $3,000 just to look legitimate. Just clean, connected tools that grow with you—so you can step out of survival mode and actually enjoy what you’re building.',
+        ],
       },
     ],
-    BOUNDARY: {
-      EYEBROW: 'The hard boundary',
-      TITLE: 'Respect and integrity are the baseline.',
-      QUOTE:
-        '“I don’t care if you hand me a $55,000 check. If you treat your people like garbage, I will not build for you. I’d rather struggle than empower a bad leader.”',
-      NOTE: 'Good tools should amplify good humans—never bad ones.',
-    },
     SNAPSHOT: {
       EYEBROW: 'The short version',
       ITEMS: [
         { label: 'Founder', value: 'Courtney' },
         { label: 'Funding', value: '100% independent · Zero VC money' },
+        { label: 'Primary fuel', value: 'Coffee, curiosity & sarcasm' },
         { label: 'Approach', value: 'Barebones custom code · Zero agency bloat' },
         { label: 'Office crew', value: '5 cats & one opinionated kid' },
+      ],
+    },
+    BOUNDARY: {
+      EYEBROW: 'The ground rules',
+      TITLE: 'Three non-negotiables.',
+      SUBHEAD: 'Keep it honest, keep it human, and nobody gets locked into anything they hate.',
+      BUBBLES: [
+        {
+          id: 'good-humans',
+          accent: 'fuchsia' as const,
+          title: 'Good humans only',
+          desc: 'Respect and integrity are the baseline. If you treat your team or your customers like garbage, I’m not the builder for you—good tools should amplify good humans.',
+        },
+        {
+          id: 'zero-hostage',
+          accent: 'cyan' as const,
+          title: 'Zero gatekeeping or hostage tech',
+          desc: 'No holding your domain hostage, no hiding behind confusing tech jargon to keep you dependent, and no contracts trapping you if you ever want to walk away.',
+        },
+        {
+          id: 'human-pace',
+          accent: 'emerald' as const,
+          title: 'Real-human pace',
+          desc: 'Built around real life—not 24/7 hustle-culture guilt. Honest communication, clean systems you actually understand, and tools meant to make your day lighter.',
+        },
       ],
     },
     CLOSER: {
@@ -53,15 +89,15 @@ export const FOUNDER = {
   HEADER: { TAG: 'ABOUT', TITLE_1: 'BUILT BY', TITLE_2: 'A HUMAN.' },
   CONTENT: {
     INTRO:
-      'There is no venture-backed boardroom behind Alternative Solutions—just one human building clean, adaptable tools for everyday business owners.',
+      'Running a business doesn’t have to feel like permanent survival mode.',
     THE_HYBRID:
-      'I build slowly and independently on purpose—focusing on human behavior, real-world grit, and clean foundational systems.',
-    BOX_TAG: 'THE HARD BOUNDARY',
+      'I build clean, connected websites independently—powered by lived real-world experience, curiosity, and zero corporate nonsense.',
+    BOX_TAG: 'GOOD HUMANS ONLY',
     BOX_QUOTE:
-      '"I don\'t care if you hand me a $55,000 check. If you treat your people like garbage, I will not build for you. I\'d rather struggle than empower a bad leader."',
+      'Respect and integrity are the baseline. Good tools should amplify good humans.',
     P3: 'No venture capital, no 12-month traps, and no corporate phone trees.',
-    THE_MINDSET_TITLE: 'KNOWLEDGE OVER MONEY',
-    THE_MINDSET: 'Real-world experience beats theory every single time.',
+    THE_MINDSET_TITLE: 'KNOWLEDGE IS POWER',
+    THE_MINDSET: 'Real-world experience beats investor theory every single time.',
     NEURO_LINK_TEXT: '',
     NEURO_LINK_URL: '',
   },

@@ -7,7 +7,7 @@ export const revalidate = 0;
 export const metadata = {
   title: 'Client Sites | Alternative Solutions',
   description:
-    'Browse real small business websites running live on the Alternative Solutions barebones engine.',
+    'Meet the real small businesses running on the Alternative Solutions engine—featured by permission so you can go support them.',
 };
 
 export default function StorefrontsPage() {
