@@ -3,8 +3,10 @@ export const ROUTES = {
   // PUBLIC MARKETING & FRONTEND
   PUBLIC: {
     HOME: '/',
-    LOGIN: '/login',
     FOUNDER: '/founder',
+    UNDER_THE_HOOD: '/under-the-hood',
+    PRICING: '/#pricing',
+    LOGIN: '/login',
     STOREFRONTS: {
       ROOT: '/storefronts',
       APPLY: '/storefronts/apply',
@@ -13,6 +15,11 @@ export const ROUTES = {
       ROOT: '/products',
       SHIFT_STUDIO: '/products/shift-studio',
     },
+
+    // Clean aliases mapped directly to your real folders (zero redirects)
+    LIVE_WORK: '/storefronts',
+    ABOUT: '/founder',
+    START: '/storefronts/apply',
   },
 
   // COMMAND CENTER (INTERNAL DASHBOARD)

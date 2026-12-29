@@ -15,53 +15,72 @@ export default function MobileMenu() {
   return (
     <div className="flex md:hidden items-center gap-4 shrink-0 relative z-50">
       
-      {/* Mobile Portal Link */}
-      <Link 
-        href={ROUTES.PUBLIC.LOGIN} 
-        onClick={closeMenu} 
+      {/* Quick Portal Link */}
+      <Link
+        href={ROUTES.PUBLIC.LOGIN}
+        onClick={closeMenu}
         className="text-[10px] font-bold text-slate-400 hover:text-white transition-colors flex items-center gap-1 uppercase tracking-widest shrink-0"
       >
-        <User size={12} /> <span className="hidden sm:inline">Portal</span>
+        <User size={12} /> <span className="hidden sm:inline">{WEBSITE_COPY.NAV.PORTAL}</span>
       </Link>
 
       {/* Hamburger Toggle Button */}
-      <button 
-        onClick={toggleMenu} 
-        className="text-slate-300 hover:text-white transition-colors p-2 -mr-2 shrink-0" 
+      <button
+        type="button"
+        onClick={toggleMenu}
+        className="text-slate-300 hover:text-white transition-colors p-2 -mr-2 shrink-0 cursor-pointer"
         aria-label="Toggle menu"
       >
         {isOpen ? <X size={28} /> : <Menu size={28} />}
       </button>
 
-      {/* Slide-Down Dropdown (Fixed to always span viewport) */}
-      <div 
+      {/* Slide-Down Dropdown */}
+      <div
         className={`fixed top-20 left-0 w-full bg-black/95 backdrop-blur-2xl border-b border-white/10 transition-all duration-300 overflow-hidden ${
-          isOpen ? 'max-h-125 py-6 opacity-100' : 'max-h-0 py-0 opacity-0 pointer-events-none'
+          isOpen ? 'max-h-125 py-8 opacity-100' : 'max-h-0 py-0 opacity-0 pointer-events-none'
         }`}
       >
         <div className="flex flex-col items-center gap-6 px-6">
-          <Link 
-            href="https://storefronts.alternativesolutions.io" 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            onClick={closeMenu} 
-            className="px-6 py-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-lg font-black transition-all uppercase tracking-widest w-full text-center"
+          <Link
+            href={ROUTES.PUBLIC.START}
+            onClick={closeMenu}
+            className="px-6 py-3 rounded-full border border-cyan-400/50 bg-cyan-500/15 text-cyan-400 text-base font-black transition-all uppercase tracking-widest w-full text-center shadow-[0_0_20px_rgba(34,211,238,0.15)]"
           >
-            {WEBSITE_COPY.NAV.STOREFRONTS}
+            {WEBSITE_COPY.NAV.START}
           </Link>
-          <Link 
-            href={ROUTES.PUBLIC.PRODUCTS.ROOT} 
-            onClick={closeMenu} 
-            className="text-lg font-black text-slate-300 hover:text-amber-400 transition-all uppercase tracking-widest w-full text-center"
+
+          <Link
+            href={ROUTES.PUBLIC.LIVE_WORK}
+            onClick={closeMenu}
+            className="text-base font-black text-slate-200 hover:text-cyan-400 transition-all uppercase tracking-widest w-full text-center"
           >
-            {WEBSITE_COPY.NAV.ECOSYSTEM}
+            {WEBSITE_COPY.NAV.LIVE_WORK}
           </Link>
-          <Link 
-            href={ROUTES.PUBLIC.FOUNDER} 
-            onClick={closeMenu} 
-            className="text-lg font-black text-slate-300 hover:text-fuchsia-400 transition-all uppercase tracking-widest w-full text-center"
+
+          <Link
+            href={ROUTES.PUBLIC.PRICING}
+            onClick={closeMenu}
+            className="text-base font-black text-slate-200 hover:text-emerald-400 transition-all uppercase tracking-widest w-full text-center"
           >
-            {WEBSITE_COPY.NAV.STORY}
+            {WEBSITE_COPY.NAV.PRICING}
+          </Link>
+
+          <Link
+            href={ROUTES.PUBLIC.ABOUT}
+            onClick={closeMenu}
+            className="text-base font-black text-slate-200 hover:text-fuchsia-400 transition-all uppercase tracking-widest w-full text-center"
+          >
+            {WEBSITE_COPY.NAV.ABOUT}
+          </Link>
+
+          <div className="w-12 h-px bg-white/10 my-1" />
+
+          <Link
+            href={ROUTES.PUBLIC.LOGIN}
+            onClick={closeMenu}
+            className="flex items-center justify-center gap-2 text-xs font-bold text-slate-400 hover:text-white transition-all uppercase tracking-widest w-full"
+          >
+            <User size={14} /> {WEBSITE_COPY.NAV.WORKSPACE}
           </Link>
         </div>
       </div>

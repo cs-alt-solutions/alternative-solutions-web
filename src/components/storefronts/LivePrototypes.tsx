@@ -1,8 +1,9 @@
 /* src/components/storefronts/LivePrototypes.tsx */
 import React from 'react';
-import { TerminalSquare } from 'lucide-react';
+import Link from 'next/link';
+import { TerminalSquare, ArrowRight } from 'lucide-react';
 import { createClient } from '@/utils/supabase/server';
-import { STOREFRONTS } from '@/config/marketing/storefronts';
+import { WEBSITE_COPY } from '@/utils/glossary';
 import PrototypeGrid, { ShowcaseStorefront } from './PrototypeGrid';
 
 export const revalidate = 0;
@@ -57,7 +58,7 @@ function isShowcaseVisible(site: ShowcaseQueryRow): boolean {
   return !isUnpaidCashOffer;
 }
 
-export default async function LivePrototypes() {
+export async function fetchPublicShowcaseBuilds(): Promise<ShowcaseStorefront[]> {
   const supabase = await createClient();
 
   const { data: rows, error } = await supabase
@@ -68,43 +69,68 @@ export default async function LivePrototypes() {
   if (error) console.error('Supabase Error ->', error.message);
 
   // Strip internal billing check fields before serializing to Client Components
-  const visibleBuilds: ShowcaseStorefront[] = ((rows || []) as unknown as ShowcaseQueryRow[])
+  return ((rows || []) as unknown as ShowcaseQueryRow[])
     .filter(isShowcaseVisible)
     .map(({ billing_method: _bm, cash_pass_status: _cps, ...publicFields }) => publicFields);
+}
 
-  const { GALLERY } = STOREFRONTS;
+interface LivePrototypesProps {
+  initialBuilds?: ShowcaseStorefront[];
+}
+
+export default async function LivePrototypes({ initialBuilds }: LivePrototypesProps) {
+  const visibleBuilds = initialBuilds ?? (await fetchPublicShowcaseBuilds());
+  const copy = WEBSITE_COPY.PUBLIC_SITE.HOME.LIVE_WORK;
 
   return (
-    <div className="w-full mt-20 mb-24 relative z-20" id="industry-builds">
-      <div className="max-w-screen-2xl mx-auto px-6 text-center mb-12">
-        <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter text-white mb-6">
-          {GALLERY.TITLE_1}{' '}
-          <span className="text-transparent bg-clip-text bg-[linear-gradient(to_right,#22d3ee,#d946ef,#67e8f9)] animate-text-gradient drop-shadow-[0_0_20px_rgba(34,211,238,0.4)]">
-            {GALLERY.TITLE_2}
-          </span>
-        </h2>
+    <section
+      className="w-full py-20 md:py-28 relative z-20 scroll-mt-24 bg-[#0d1017] text-white border-y border-white/8"
+      id="live-work"
+    >
+      <div className="max-w-7xl mx-auto px-6">
+        
+        {/* EDITORIAL HEADER WITH CHAMELEON ACCENT */}
+        <div className="max-w-2xl mb-12">
+          <p className="text-xs font-mono font-semibold uppercase tracking-widest text-cyan-400 mb-3">
+            {copy.TAG}
+          </p>
 
-        <div className="max-w-2xl mx-auto text-zinc-400 font-light text-base md:text-lg leading-relaxed">
-          <p>
-            <span className="text-white font-medium">{GALLERY.PITCH_BOLD}</span>{' '}
-            {GALLERY.PITCH_REST}
+          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] text-white mb-4">
+            {copy.TITLE_1}{' '}
+            <span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-400 via-fuchsia-400 to-emerald-300">
+              {copy.TITLE_2}
+            </span>
+          </h2>
+
+          <p className="text-base sm:text-lg text-zinc-400 leading-relaxed">
+            <span className="font-semibold text-white">{copy.SUBHEAD_BOLD}</span>{' '}
+            {copy.SUBHEAD_REST}
           </p>
         </div>
+
+        {visibleBuilds.length === 0 ? (
+          <div className="p-12 rounded-2xl border border-white/10 bg-[#07080a] flex flex-col items-center justify-center text-center">
+            <TerminalSquare size={40} className="mb-4 text-cyan-400" />
+            <h3 className="font-bold text-base mb-1">{copy.EMPTY_TITLE}</h3>
+            <p className="text-xs font-mono text-zinc-400">{copy.EMPTY_DESC}</p>
+          </div>
+        ) : (
+          <PrototypeGrid prototypes={visibleBuilds} />
+        )}
+
+        {/* CLEAN BOTTOM INVITE */}
+        <div className="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <p className="text-sm sm:text-base text-zinc-300">{copy.INVITE_PROMPT}</p>
+          <Link
+            href={copy.INVITE_LINK}
+            className="inline-flex items-center gap-2 text-sm font-bold text-cyan-400 hover:text-fuchsia-300 shrink-0 transition-colors"
+          >
+            {copy.INVITE_CTA}
+            <ArrowRight size={15} />
+          </Link>
+        </div>
+
       </div>
-
-      {visibleBuilds.length === 0 ? (
-        <div className="w-full max-w-3xl mx-auto p-12 rounded-3xl border border-zinc-800 flex flex-col items-center justify-center text-center bg-zinc-950 shadow-[0_20px_50px_rgba(0,0,0,0.9)]">
-          <TerminalSquare size={48} className="text-cyan-400 mb-6 animate-pulse" />
-          <h3 className="text-white font-black uppercase tracking-widest text-sm mb-2">
-            {GALLERY.EMPTY_TITLE}
-          </h3>
-          <p className="text-zinc-500 text-xs font-mono uppercase tracking-wider">
-            {GALLERY.EMPTY_DESC}
-          </p>
-        </div>
-      ) : (
-        <PrototypeGrid prototypes={visibleBuilds} />
-      )}
-    </div>
+    </section>
   );
 }

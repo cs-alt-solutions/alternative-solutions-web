@@ -1,105 +1,157 @@
 /* src/components/home/StorefrontOffer.tsx */
 import React from 'react';
 import Link from 'next/link';
-import { WEBSITE_COPY } from '@/utils/glossary';
-import { SubscriptionPlan } from '@/config/plans';
-import { Zap, ArrowRight, Handshake } from 'lucide-react';
+import { WEBSITE_COPY, SUBSCRIPTION_PLANS } from '@/utils/glossary';
+import type { SubscriptionPlan } from '@/config/plans';
+import { Check, ArrowRight, ShieldCheck, Lock, Sparkles, Terminal, Compass } from 'lucide-react';
+
+function getPerkIcon(id: string) {
+  switch (id) {
+    case 'zero-traps':
+      return <ShieldCheck size={18} className="text-emerald-400 shrink-0" />;
+    case 'rate-lock':
+      return <Lock size={18} className="text-cyan-400 shrink-0" />;
+    case 'founding-crew':
+    default:
+      return <Sparkles size={18} className="text-fuchsia-400 shrink-0" />;
+  }
+}
 
 export default function StorefrontOffer() {
-  const offer = WEBSITE_COPY.STOREFRONTS.STOREFRONT_OFFER;
+  const copy = WEBSITE_COPY.PUBLIC_SITE.HOME.PRICING;
 
   return (
-    <section className="mb-20 scroll-mt-32 relative z-20" id="funding-options">
-      <div className="text-center mb-12">
-        <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tight text-white mb-4">
-          {offer.TITLE}
-        </h2>
-        <p className="text-slate-400 font-light max-w-xl mx-auto text-lg">
-          {offer.SUBTITLE}
-        </p>
-      </div>
+    <section
+      className="relative z-20 w-full bg-[#0d1017] border-t border-white/8 py-20 md:py-28 scroll-mt-24"
+      id="pricing"
+    >
+      <div className="max-w-6xl mx-auto px-6">
+        <div className="max-w-2xl mx-auto text-center mb-12">
+          <p className="text-xs font-mono font-semibold uppercase tracking-widest text-emerald-400 mb-3">
+            {copy.TAG}
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.08] mb-3">
+            {copy.TITLE}
+          </h2>
+          <p className="text-base md:text-lg text-zinc-400">{copy.SUBHEAD}</p>
+        </div>
 
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-bg-app border border-cyan-500/35 hover:border-cyan-400/60 rounded-3xl p-8 md:p-10 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_50px_rgba(34,211,238,0.1)] transition-all duration-500 relative flex flex-col h-full group overflow-hidden">
-          <div className="absolute top-0 left-0 w-full h-1 bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-60" />
+        <div className="relative rounded-3xl bg-[#07080a] border border-white/12 overflow-hidden shadow-[0_28px_80px_rgba(0,0,0,0.7)] mb-12">
+          <div className="h-1 w-full bg-linear-to-r from-cyan-400 via-fuchsia-400 to-emerald-400" />
 
-          {/* TAG & HEADLINE */}
-          <div className="flex flex-col text-center mb-8">
-            <div className="inline-flex justify-center mb-4">
-              <span className="px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 rounded-full text-[10px] font-mono text-cyan-400 uppercase tracking-widest">
-                {offer.TAG}
-              </span>
-            </div>
-            <h3 className="text-3xl md:text-4xl font-black uppercase tracking-tighter mb-4 text-white">
-              {offer.OFFER_TITLE}
-            </h3>
-            <p className="text-sm md:text-base text-slate-300 font-light max-w-2xl mx-auto leading-relaxed">
-              {offer.DESC}
-            </p>
-          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/10">
+            {SUBSCRIPTION_PLANS.map((tier: SubscriptionPlan) => {
+              const isHighlighted = Boolean(tier.highlight);
 
-          {/* BARTER CALLOUT STRIP */}
-          <div className="mb-8 p-4 md:p-5 rounded-2xl bg-[#121017] border border-fuchsia-500/30 flex flex-col sm:flex-row items-start sm:items-center gap-4 text-left">
-            <div className="w-10 h-10 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/35 flex items-center justify-center text-fuchsia-400 shrink-0">
-              <Handshake size={20} />
-            </div>
-            <div>
-              <p className="text-[10px] font-mono font-bold text-fuchsia-400 uppercase tracking-widest mb-1">
-                {offer.BARTER_NOTE_LABEL}
-              </p>
-              <p className="text-xs md:text-sm text-slate-200 font-light leading-relaxed">
-                {offer.BARTER_NOTE_BODY}
-              </p>
-            </div>
-          </div>
+              return (
+                <div key={tier.id} className="p-8 sm:p-10 flex flex-col">
+                  <div className="flex items-center justify-between gap-3 mb-5">
+                    <h3 className="text-xl font-bold text-white tracking-tight">
+                      {tier.name}
+                    </h3>
+                    {tier.badge && (
+                      <span
+                        className={`text-[11px] font-mono font-bold uppercase tracking-widest ${
+                          isHighlighted ? 'text-cyan-400' : 'text-fuchsia-400'
+                        }`}
+                      >
+                        {tier.badge}
+                      </span>
+                    )}
+                  </div>
 
-          {/* THE MONTHLY TIERS */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            {offer.TIERS.map((tier: SubscriptionPlan) => (
-              <div
-                key={tier.id}
-                className="bg-[#111216] border border-zinc-800 hover:border-cyan-400/40 rounded-2xl p-6 md:p-8 flex flex-col text-left transition-colors duration-300"
-              >
-                <div className="flex items-baseline gap-1 mb-2">
-                  <span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-400 to-teal-400 font-black text-3xl">
-                    {tier.price}
-                  </span>
-                  {tier.period && (
-                    <span className="text-xs font-mono text-slate-400 uppercase tracking-widest">
-                      {tier.period}
+                  <div className="flex items-baseline gap-1.5 mb-3">
+                    <span
+                      className={`text-5xl font-extrabold tracking-tight ${
+                        isHighlighted
+                          ? 'text-transparent bg-clip-text bg-linear-to-r from-cyan-400 to-emerald-300'
+                          : 'text-white'
+                      }`}
+                    >
+                      {tier.price}
                     </span>
-                  )}
-                </div>
+                    {tier.period && (
+                      <span className="text-sm font-mono text-zinc-400">{tier.period}</span>
+                    )}
+                  </div>
 
-                <div className="text-sm font-bold text-white uppercase tracking-wider mb-3">
-                  {tier.name}
-                </div>
-                <p className="text-xs text-slate-400 font-light leading-relaxed mb-6 pb-4 border-b border-zinc-800">
-                  {tier.description}
-                </p>
+                  <p className="text-sm text-zinc-400 leading-relaxed mb-7 pb-6 border-b border-white/10">
+                    {tier.description}
+                  </p>
 
-                <ul className="space-y-4 flex-1">
-                  {tier.features.map((feature: string, fIdx: number) => (
-                    <li key={fIdx} className="text-sm text-slate-200 flex items-start gap-3 font-light leading-snug">
-                      <Zap size={16} className="text-cyan-400 shrink-0 mt-0.5" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+                  <ul className="space-y-3.5 flex-1">
+                    {tier.features.map((feature: string) => (
+                      <li
+                        key={feature}
+                        className="flex items-start gap-3 text-sm text-zinc-200 leading-snug"
+                      >
+                        <Check
+                          size={16}
+                          strokeWidth={3}
+                          className={`shrink-0 mt-0.5 ${
+                            isHighlighted ? 'text-cyan-400' : 'text-fuchsia-400'
+                          }`}
+                        />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
 
-          {/* ACTION BUTTON */}
-          <div className="mt-auto max-w-md mx-auto w-full">
+          <div className="px-8 sm:px-10 py-7 bg-white/3 border-t border-white/10 flex flex-col items-center text-center gap-3">
             <Link
-              href={offer.LINK}
-              className="flex items-center justify-center gap-3 w-full py-5 text-sm font-black font-mono uppercase tracking-widest rounded-xl bg-linear-to-r from-cyan-400 to-teal-400 text-black shadow-[0_0_20px_rgba(34,211,238,0.3)] hover:shadow-[0_0_40px_rgba(34,211,238,0.6)] hover:scale-[1.02] transition-all duration-300"
+              href={copy.CTA_LINK}
+              className="group inline-flex items-center justify-center gap-2.5 w-full sm:w-auto px-9 py-4 rounded-xl text-sm font-bold bg-linear-to-r from-cyan-400 via-teal-300 to-emerald-300 text-zinc-950 shadow-[0_0_28px_rgba(34,211,238,0.28)] hover:shadow-[0_0_40px_rgba(34,211,238,0.5)] hover:scale-[1.01] transition-all duration-300"
             >
-              {offer.BTN_TEXT}
-              <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform shrink-0" />
+              {copy.CTA_LABEL}
+              <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform shrink-0" />
             </Link>
+            <p className="text-xs text-zinc-400">{copy.CTA_NOTE}</p>
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0 md:divide-x divide-white/10 pb-10 border-b border-white/10">
+          {copy.PERKS.map((perk, idx) => (
+            <div
+              key={perk.id}
+              className={idx === 0 ? 'md:pr-8' : idx === 1 ? 'md:px-8' : 'md:pl-8'}
+            >
+              <div className="flex items-center gap-2.5 mb-2">
+                {getPerkIcon(perk.id)}
+                <h4 className="text-base font-bold text-white">{perk.title}</h4>
+              </div>
+              <p className="text-sm text-zinc-300 leading-relaxed">{perk.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="pt-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+          <Link
+            href={copy.WALKTHROUGH.LINK}
+            className="group inline-flex flex-wrap items-center gap-2.5 text-sm text-zinc-300 hover:text-white transition-colors"
+          >
+            <Compass size={17} className="text-emerald-400 shrink-0" />
+            <span>{copy.WALKTHROUGH.PROMPT}</span>
+            <span className="inline-flex items-center gap-1 font-bold text-emerald-400 group-hover:translate-x-0.5 transition-transform">
+              {copy.WALKTHROUGH.CTA}
+              <ArrowRight size={14} />
+            </span>
+          </Link>
+
+          <Link
+            href={copy.TECH_FRIEND.LINK}
+            className="group inline-flex flex-wrap items-center gap-2.5 text-sm text-zinc-300 hover:text-white transition-colors"
+          >
+            <Terminal size={17} className="text-cyan-400 shrink-0" />
+            <span>{copy.TECH_FRIEND.PROMPT}</span>
+            <span className="inline-flex items-center gap-1 font-bold text-cyan-400 group-hover:translate-x-0.5 transition-transform">
+              {copy.TECH_FRIEND.CTA}
+              <ArrowRight size={14} />
+            </span>
+          </Link>
         </div>
       </div>
     </section>

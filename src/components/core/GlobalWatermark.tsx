@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 /* src/components/core/GlobalWatermark.tsx */
 'use client';
 
@@ -7,32 +8,25 @@ import { usePathname } from 'next/navigation';
 export default function GlobalWatermark() {
   const pathname = usePathname();
 
-  // 🚀 FIXED: Removed the dead '/sandbox' route to match reality
+  // Hide in command environments
   if (
-    pathname.startsWith('/dashboard') || 
-    pathname.startsWith('/login') || 
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/sandbox') ||
     pathname.startsWith('/portal')
   ) {
     return null;
   }
 
   return (
-    // z-10 pulls it above the background but below content. 
-    // pointer-events-none, select-none, and touch-none ensure it acts like a true static sticker.
-    <div className="fixed inset-0 pointer-events-none select-none touch-none z-10 flex items-center justify-center overflow-hidden">
-      
-      {/* 
-         FIX: Replaced invalid w-200 classes with hardcoded pixel locks (w-[800px] & w-[1200px]). 
-         This mathematically prevents the browser from scaling the image on scroll.
-      */}
-      <div className="relative w-200 h-200 md:w-300 md:h-300 opacity-15">
-        <img 
-          src="/logo.png" 
-          alt="Watermark" 
-          className="w-full h-full object-contain" 
+    <div className="fixed inset-0 pointer-events-none select-none touch-none z-0 flex items-center justify-center overflow-hidden">
+      <div className="relative w-[76vw] max-w-170 aspect-square opacity-[0.09]">
+        <img
+          src="/logo.png"
+          alt=""
+          className="w-full h-full object-contain"
         />
       </div>
-      
     </div>
   );
 }

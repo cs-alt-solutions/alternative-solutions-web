@@ -2,8 +2,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ArrowRight, Globe, FlaskConical } from 'lucide-react';
+import { Globe, FlaskConical, ChevronDown } from 'lucide-react';
+import { WEBSITE_COPY } from '@/utils/glossary';
 import { STOREFRONTS } from '@/config/marketing/storefronts';
 import ShowcaseCard from './ShowcaseCard';
 
@@ -32,142 +32,191 @@ export interface ShowcaseStorefront {
 
 const ALL_KEY = 'ALL';
 
-export default function PrototypeGrid({ prototypes }: { prototypes: ShowcaseStorefront[] }) {
+export default function PrototypeGrid({
+  prototypes,
+  surface = 'dark',
+}: {
+  prototypes: ShowcaseStorefront[];
+  surface?: 'light' | 'dark';
+}) {
   const { GALLERY } = STOREFRONTS;
+  const homeCopy = WEBSITE_COPY.PUBLIC_SITE.HOME.LIVE_WORK;
+  const isLight = surface === 'light';
+
   const [activeIndustry, setActiveIndustry] = useState<string>(ALL_KEY);
+  const [showConcepts, setShowConcepts] = useState<boolean>(false);
 
   const engineUrl =
     process.env.NEXT_PUBLIC_STOREFRONTS_URL ||
     process.env.NEXT_PUBLIC_ENGINE_URL ||
     'https://storefronts.alternativesolutions.io';
 
+  const allLiveClients = useMemo(
+    () => prototypes.filter((site) => !site.is_template),
+    [prototypes]
+  );
+
+  const allConceptDemos = useMemo(
+    () => prototypes.filter((site) => Boolean(site.is_template)),
+    [prototypes]
+  );
+
   const industries = useMemo(() => {
+    const source = allLiveClients.length > 0 ? allLiveClients : prototypes;
     const unique = Array.from(
       new Set(
-        prototypes
+        source
           .map((site) => (site.industry_tag || GALLERY.DEFAULT_INDUSTRY).trim())
           .filter(Boolean)
       )
     ).sort((a, b) => a.localeCompare(b));
 
     return [ALL_KEY, ...unique];
-  }, [prototypes, GALLERY.DEFAULT_INDUSTRY]);
+  }, [allLiveClients, prototypes, GALLERY.DEFAULT_INDUSTRY]);
 
-  const filteredBuilds = useMemo(() => {
-    if (activeIndustry === ALL_KEY) return prototypes;
-    return prototypes.filter(
+  const filteredLiveClients = useMemo(() => {
+    if (activeIndustry === ALL_KEY) return allLiveClients;
+    return allLiveClients.filter(
       (site) => (site.industry_tag || GALLERY.DEFAULT_INDUSTRY).trim() === activeIndustry
     );
-  }, [prototypes, activeIndustry, GALLERY.DEFAULT_INDUSTRY]);
+  }, [allLiveClients, activeIndustry, GALLERY.DEFAULT_INDUSTRY]);
 
-  const liveClients = useMemo(
-    () => filteredBuilds.filter((site) => !site.is_template),
-    [filteredBuilds]
-  );
-
-  const conceptDemos = useMemo(
-    () => filteredBuilds.filter((site) => Boolean(site.is_template)),
-    [filteredBuilds]
-  );
+  const liveGridCols =
+    filteredLiveClients.length === 2 || filteredLiveClients.length === 4
+      ? 'grid-cols-1 md:grid-cols-2'
+      : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
 
   return (
-    <div className="w-full max-w-7xl mx-auto flex flex-col gap-12 px-6">
-      {/* TOP INDUSTRY FILTER BAR */}
-      <div className="w-full border-y border-white/10 py-3">
-        <div className="flex items-center justify-start md:justify-center gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] px-1">
-          {industries.map((industry) => {
-            const isActive = activeIndustry === industry;
-            const label = industry === ALL_KEY ? GALLERY.ALL_LABEL : industry;
+    <div className="w-full flex flex-col gap-8">
+      
+      {/* INDUSTRY FILTER BAR */}
+      {industries.length > 2 && (
+        <div
+          className={`w-full border-y py-3 ${
+            isLight ? 'border-zinc-900/10' : 'border-white/10'
+          }`}
+        >
+          <div className="flex items-center justify-start gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+            {industries.map((industry) => {
+              const isActive = activeIndustry === industry;
+              const label = industry === ALL_KEY ? GALLERY.ALL_LABEL : industry;
 
-            return (
-              <button
-                key={industry}
-                type="button"
-                onClick={() => setActiveIndustry(industry)}
-                className={`shrink-0 px-4 py-2 rounded-lg text-[11px] font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer border ${
-                  isActive
-                    ? 'bg-cyan-400 text-black border-cyan-300 shadow-[0_0_18px_rgba(34,211,238,0.35)]'
-                    : 'bg-zinc-950/90 text-zinc-400 border-zinc-800 hover:border-zinc-600 hover:text-white'
+              return (
+                <button
+                  key={industry}
+                  type="button"
+                  onClick={() => setActiveIndustry(industry)}
+                  className={`shrink-0 px-4 py-2 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer border ${
+                    isLight
+                      ? isActive
+                        ? 'bg-zinc-950 text-white border-zinc-950'
+                        : 'bg-transparent text-zinc-600 border-zinc-900/15 hover:border-zinc-950 hover:text-zinc-950'
+                      : isActive
+                        ? 'bg-white text-zinc-950 border-white'
+                        : 'bg-transparent text-zinc-400 border-white/10 hover:border-white/30 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* LIVE CLIENT WEBSITES */}
+      {filteredLiveClients.length > 0 && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5">
+              <Globe
+                className={`w-4 h-4 ${isLight ? 'text-teal-700' : 'text-emerald-400'}`}
+              />
+              <h3
+                className={`text-xs font-mono font-bold uppercase tracking-widest ${
+                  isLight ? 'text-zinc-900' : 'text-white'
                 }`}
               >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* SHELF 1: LIVE CLIENT STOREFRONTS */}
-      {liveClients.length > 0 && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-emerald-500/20">
-            <div>
-              <div className="flex items-center gap-2.5 mb-1">
-                <Globe className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-sm font-black uppercase tracking-widest text-white">
-                  {GALLERY.LIVE_SECTION_TITLE}
-                </h3>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-mono font-bold text-emerald-300">
-                  {liveClients.length}
-                </span>
-              </div>
-              <p className="text-xs text-zinc-400 font-light">{GALLERY.LIVE_SECTION_SUB}</p>
+                {homeCopy.LIVE_SECTION_TITLE} ({filteredLiveClients.length})
+              </h3>
             </div>
+            <p className={`hidden sm:block text-xs ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
+              {homeCopy.LIVE_SECTION_SUB}
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {liveClients.map((site) => (
+          <div className={`grid gap-7 ${liveGridCols}`}>
+            {filteredLiveClients.map((site) => (
               <ShowcaseCard key={site.id} site={site} engineUrl={engineUrl} />
             ))}
           </div>
         </div>
       )}
 
-      {/* SHELF 2: INTERACTIVE CONCEPT DEMOS */}
-      {conceptDemos.length > 0 && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-4 border-b border-fuchsia-500/20">
-            <div>
-              <div className="flex items-center gap-2.5 mb-1">
-                <FlaskConical className="w-4 h-4 text-fuchsia-400" />
-                <h3 className="text-sm font-black uppercase tracking-widest text-white">
-                  {GALLERY.CONCEPT_SECTION_TITLE}
-                </h3>
-                <span className="px-2 py-0.5 rounded-full bg-fuchsia-500/15 border border-fuchsia-500/30 text-[10px] font-mono font-bold text-fuchsia-300">
-                  {conceptDemos.length}
-                </span>
-              </div>
-              <p className="text-xs text-zinc-400 font-light">{GALLERY.CONCEPT_SECTION_SUB}</p>
-            </div>
-          </div>
+      {/* COLLAPSIBLE EXPERIMENTAL CONCEPT DEMOS */}
+      {allConceptDemos.length > 0 && (
+        <div className="pt-2">
+          <button
+            type="button"
+            onClick={() => setShowConcepts((prev) => !prev)}
+            className={`inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+              isLight
+                ? 'border-zinc-900/15 text-zinc-700 hover:border-zinc-950 hover:text-zinc-950'
+                : 'border-white/15 text-zinc-300 hover:border-white/40 hover:text-white'
+            }`}
+          >
+            <FlaskConical
+              size={14}
+              className={isLight ? 'text-fuchsia-700' : 'text-fuchsia-400'}
+            />
+            <span>
+              {showConcepts
+                ? homeCopy.CONCEPT_TOGGLE_HIDE
+                : `${homeCopy.CONCEPT_TOGGLE_SHOW} (${allConceptDemos.length})`}
+            </span>
+            <ChevronDown
+              size={14}
+              className={`transition-transform duration-300 ${showConcepts ? 'rotate-180' : ''}`}
+            />
+          </button>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {conceptDemos.map((site) => (
-              <ShowcaseCard key={site.id} site={site} engineUrl={engineUrl} />
-            ))}
-          </div>
+          {showConcepts && (
+            <div className="mt-8 space-y-5 animate-in fade-in slide-in-from-top-3 duration-300">
+              <div>
+                <h3
+                  className={`text-xs font-mono font-bold uppercase tracking-widest mb-1 ${
+                    isLight ? 'text-fuchsia-700' : 'text-fuchsia-300'
+                  }`}
+                >
+                  {homeCopy.CONCEPT_SECTION_TITLE}
+                </h3>
+                <p className={`text-xs ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
+                  {homeCopy.CONCEPT_SECTION_SUB}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+                {allConceptDemos.map((site) => (
+                  <ShowcaseCard key={site.id} site={site} engineUrl={engineUrl} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Empty Filter State */}
-      {filteredBuilds.length === 0 && (
-        <div className="text-center py-16 border border-dashed border-zinc-800/80 rounded-2xl bg-zinc-950/90">
-          <p className="text-zinc-500 font-mono text-xs uppercase tracking-widest">
+      {/* EMPTY FILTER STATE */}
+      {filteredLiveClients.length === 0 && !showConcepts && (
+        <div
+          className={`text-center py-14 border-y ${
+            isLight ? 'border-zinc-900/10' : 'border-white/10'
+          }`}
+        >
+          <p className={`font-mono text-xs uppercase tracking-widest ${isLight ? 'text-zinc-500' : 'text-zinc-400'}`}>
             {GALLERY.SECTOR_EMPTY_PRE} {activeIndustry} {GALLERY.SECTOR_EMPTY_POST}
           </p>
         </div>
       )}
-
-      {/* Open Invite Strip */}
-      <div className="mt-2 flex flex-col sm:flex-row items-center justify-center gap-3 text-center text-xs text-zinc-400">
-        <span>{GALLERY.INVITE_PROMPT}</span>
-        <Link
-          href={GALLERY.INVITE_LINK}
-          className="inline-flex items-center gap-1.5 font-mono font-bold uppercase tracking-widest text-cyan-400 hover:text-cyan-300 transition-colors"
-        >
-          {GALLERY.INVITE_CTA} <ArrowRight size={13} />
-        </Link>
-      </div>
     </div>
   );
 }
