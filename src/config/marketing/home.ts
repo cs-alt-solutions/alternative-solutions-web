@@ -32,8 +32,8 @@ export const PUBLIC_SITE = {
       SUBHEAD_LEAD: 'Algorithms change overnight.',
       SUBHEAD_BODY:
         'I build fast, custom websites from clean foundational code—and hand you your own easy Client Portal—for $5 a month. No contracts, no DIY headaches, just one real human.',
-      CTA_PRIMARY: 'Start your build',
-      CTA_PRIMARY_LINK: ROUTES.PUBLIC.STOREFRONTS.APPLY,
+      CTA_PRIMARY: 'See pricing',
+CTA_PRIMARY_LINK: ROUTES.PUBLIC.PRICING,
       CTA_SECONDARY: 'See client sites',
       CTA_SECONDARY_LINK: ROUTES.PUBLIC.STOREFRONTS.ROOT,
       MICRO_COPY: 'No contracts · $0 due to apply · Built by Courtney',

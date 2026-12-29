@@ -35,14 +35,7 @@ export default function Step1Basics() {
             <label className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest block pl-1">
               <User className="w-3 h-3 inline mr-1 mb-0.5" /> {copy.LABELS?.NAME || 'Name'}
             </label>
-            <input
-              type="text" required
-              value={formData.name || ''}
-              onChange={(e) => updateForm({ name: e.target.value })}
-              className="w-full bg-zinc-900/40 border border-zinc-800/80 rounded-xl px-4 py-4 text-white focus:border-cyan-500/50 outline-none transition-all shadow-inner text-lg"
-              placeholder={copy.PLACEHOLDERS?.NAME || 'John Doe'}
-              autoFocus
-            />
+            
           </div>
 
           <div className="space-y-2 text-left">
