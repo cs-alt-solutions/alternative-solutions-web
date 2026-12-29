@@ -1,17 +1,87 @@
-/* Repo A (alternative-solutions-web): src/components/core/PublicAnalytics.tsx */
+/* src/components/core/PublicAnalytics.tsx */
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { Analytics } from '@vercel/analytics/react';
+import { supabase } from '@/utils/supabase';
+
+const IGNORED_PREFIXES = ['/dashboard', '/portal', '/sandbox'];
+export const IGNORE_HQ_TRAFFIC_KEY = 'as_ignore_hq_traffic';
+
+function normalizePath(rawPath: string): string {
+  if (!rawPath || rawPath === '/') return '/';
+  return rawPath.replace(/\/+$/, '');
+}
+
+function extractReferrerHost(): string {
+  if (typeof document === 'undefined' || !document.referrer) return 'Direct';
+  try {
+    const refUrl = new URL(document.referrer);
+    if (refUrl.hostname === window.location.hostname) return 'Internal';
+    return refUrl.hostname.replace(/^www\./, '');
+  } catch {
+    return 'Direct';
+  }
+}
 
 export default function PublicAnalytics() {
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !pathname) return;
+
+    const cleanPath = normalizePath(pathname);
+
+    // Never count admin dashboard, client portal, or sandbox routes
+    if (IGNORED_PREFIXES.some((prefix) => cleanPath.startsWith(prefix))) return;
+
+    // Optional browser-level exclusion toggle controlled from your Live Traffic dashboard
+    if (localStorage.getItem(IGNORE_HQ_TRAFFIC_KEY) === '1') return;
+
+    // Deduplicate refreshes per route within the same browser session
+    const sessionKey = `as_hq_viewed_${cleanPath}`;
+    if (sessionStorage.getItem(sessionKey)) return;
+    sessionStorage.setItem(sessionKey, '1');
+
+    // Reuse anonymous visitor hash for unique visitor counting
+    let visitorHash = localStorage.getItem('as_visitor_hash');
+    if (!visitorHash) {
+      visitorHash = `v_${Math.random().toString(36).substring(2, 12)}_${Date.now()}`;
+      localStorage.setItem('as_visitor_hash', visitorHash);
+    }
+
+    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const deviceType = isMobile ? 'mobile' : 'desktop';
+    const referrer = extractReferrerHost();
+
+    supabase
+      .from('hq_page_analytics')
+      .insert([
+        {
+          path: cleanPath,
+          visitor_hash: visitorHash,
+          referrer,
+          device_type: deviceType,
+        },
+      ])
+      .then(({ error }) => {
+        if (error) console.error('HQ analytics beacon error:', error.message);
+      });
+  }, [pathname]);
+
   return (
     <Analytics
       beforeSend={(event) => {
         try {
           const url = new URL(event.url);
-          // Exclude your own admin dashboard & client portal clicks from public marketing stats
-          if (url.pathname.startsWith('/dashboard') || url.pathname.startsWith('/portal')) {
+          if (IGNORED_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
+            return null;
+          }
+          if (
+            typeof window !== 'undefined' &&
+            localStorage.getItem(IGNORE_HQ_TRAFFIC_KEY) === '1'
+          ) {
             return null;
           }
         } catch {
