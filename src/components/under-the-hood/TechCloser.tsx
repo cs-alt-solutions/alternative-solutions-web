@@ -11,7 +11,7 @@ export default function TechCloser() {
     <section className="bg-[#0d1017] py-16 md:py-20">
       <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row md:items-center justify-between gap-8">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white mb-2">
             {CLOSER.TITLE}
           </h2>
           <p className="text-sm sm:text-base text-zinc-400">

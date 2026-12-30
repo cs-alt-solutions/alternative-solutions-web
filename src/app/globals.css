@@ -63,6 +63,23 @@ body {
   .shadow-brutal-teal {
     box-shadow: 4px 4px 0px 0px rgba(20, 184, 166, 1);
   }
+  /* Softly feathers a hard right-cropped transparent graphic into the dark canvas */
+  .mask-feather-right {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 1) 68%,
+      rgba(0, 0, 0, 0.55) 84%,
+      rgba(0, 0, 0, 0) 99%
+    );
+    mask-image: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 1) 0%,
+      rgba(0, 0, 0, 1) 68%,
+      rgba(0, 0, 0, 0.55) 84%,
+      rgba(0, 0, 0, 0) 99%
+    );
+  }
 }
 
 /* --- ANIMATION KEYFRAMES --- */

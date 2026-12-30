@@ -25,12 +25,9 @@ export default function Footer() {
     <footer className="relative z-20 w-full pt-14 pb-10 px-6 border-t border-white/10 bg-bg-app text-center flex flex-col items-center">
       
       {/* Primary Public Utility Row */}
-      <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs font-bold tracking-widest uppercase text-zinc-300 mb-7">
+      <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs font-semibold tracking-widest uppercase text-zinc-300 mb-7">
         <Link href={ROUTES.PUBLIC.START} className="hover:text-cyan-400 transition-colors duration-200">
           {LINKS.START}
-        </Link>
-        <Link href={ROUTES.PUBLIC.ABOUT} className="hover:text-fuchsia-400 transition-colors duration-200">
-          {LINKS.ABOUT}
         </Link>
         <Link href={ROUTES.PUBLIC.UNDER_THE_HOOD} className="text-cyan-400 hover:text-cyan-300 transition-colors duration-200">
           {LINKS.UNDER_THE_HOOD}
@@ -41,7 +38,7 @@ export default function Footer() {
       </div>
 
       {/* Legal Navigation Row */}
-      <div className="flex flex-wrap items-center justify-center gap-6 text-[10px] font-bold tracking-widest uppercase text-white/40 mb-5">
+      <div className="flex flex-wrap items-center justify-center gap-6 text-[10px] font-semibold tracking-widest uppercase text-white/40 mb-5">
         <Link href="/legal/terms" className="hover:text-cyan-400 transition-colors duration-200">
           {LINKS.TERMS}
         </Link>

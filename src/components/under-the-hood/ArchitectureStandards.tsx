@@ -14,13 +14,18 @@ export default function ArchitectureStandards() {
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
-          {copy.STANDARDS.map((std) => (
+          {copy.STANDARDS.map((std, idx) => (
             <div key={std.title} className="pt-5 border-t border-white/10">
-              <div className="flex items-center gap-2.5 mb-2">
-                <Check size={16} strokeWidth={3} className="text-cyan-400 shrink-0" />
-                <h3 className="text-lg font-bold text-white tracking-tight">
-                  {std.title}
-                </h3>
+              <div className="flex items-center justify-between gap-3 mb-2.5">
+                <div className="flex items-center gap-2.5">
+                  <Check size={16} strokeWidth={3} className="text-cyan-400 shrink-0" />
+                  <h3 className="text-lg font-semibold text-white tracking-tight">
+                    {std.title}
+                  </h3>
+                </div>
+                <span className="text-[11px] font-mono text-zinc-600 shrink-0">
+                  0{idx + 1}
+                </span>
               </div>
               <p className="text-sm text-zinc-400 leading-relaxed pl-6.5">
                 {std.desc}

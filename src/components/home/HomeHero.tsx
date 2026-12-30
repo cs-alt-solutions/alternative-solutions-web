@@ -45,7 +45,7 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           
           {/* LEFT COLUMN: HOOK & ACTIONS (5 COLS) */}
-          <div className="lg:col-span-5 text-left">
+          <div className="lg:col-span-5 text-left min-w-0">
             <p className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-cyan-400 tracking-wide mb-5">
               <span className="w-2 h-2 rounded-full bg-linear-to-r from-cyan-400 to-fuchsia-400 animate-pulse" />
               {HERO.TAG}
@@ -85,16 +85,16 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
 
           {/* RIGHT COLUMN: CMS-READY INDUSTRY SPOTLIGHT CROSSFADER (7 COLS) */}
           <div
-            className="lg:col-span-7 w-full"
+            className="lg:col-span-7 w-full min-w-0"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
           >
             {slides.length > 0 ? (
-              <div className="relative">
+              <div className="relative w-full">
                 {/* Soft multi-color halo */}
                 <div className="absolute -inset-px rounded-3xl bg-linear-to-br from-cyan-400/40 via-fuchsia-500/30 to-emerald-400/35 blur-xs opacity-70 pointer-events-none" />
 
-                <div className="relative rounded-3xl overflow-hidden bg-zinc-950 border border-white/10 shadow-[0_30px_90px_rgba(0,0,0,0.85)] aspect-16/10 min-h-72 sm:min-h-96 lg:min-h-112">
+                <div className="relative w-full rounded-3xl overflow-hidden bg-zinc-950 border border-white/10 shadow-[0_30px_90px_rgba(0,0,0,0.85)] h-84 sm:h-auto sm:aspect-16/10 sm:min-h-96 lg:min-h-112">
                   {slides.map((slide, idx) => {
                     const isActive = idx === safeIndex;
                     const hasImage = Boolean(slide.imageUrl && slide.imageUrl.trim());
@@ -121,27 +121,27 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
                           <div className="w-full h-full bg-linear-to-br from-cyan-950/60 via-zinc-950 to-fuchsia-950/50" />
                         )}
 
-                        <div className="absolute inset-0 bg-linear-to-t from-[#07080a] via-[#07080a]/55 to-[#07080a]/20" />
+                        <div className="absolute inset-0 bg-linear-to-t from-[#07080a] via-[#07080a]/60 to-[#07080a]/25" />
 
                         {/* TOP BAR: INDUSTRY LABEL + INTERNAL LIVE WORK LINK */}
-                        <div className="absolute top-5 inset-x-6 z-20 flex items-center justify-between gap-3">
-                          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] font-mono font-bold uppercase tracking-widest text-cyan-300">
-                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                        <div className="absolute top-4 sm:top-5 inset-x-4 sm:inset-x-6 z-20 flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider sm:tracking-widest text-cyan-300">
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
                             {slide.industry}
                           </span>
 
-                          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-xs font-semibold text-white group-hover:bg-cyan-400 group-hover:text-zinc-950 group-hover:border-cyan-400 transition-colors">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-semibold text-white group-hover:bg-cyan-400 group-hover:text-zinc-950 group-hover:border-cyan-400 transition-colors shrink-0">
                             <span>{HERO.PREVIEW_CTA}</span>
                             <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
                           </span>
                         </div>
 
                         {/* BOTTOM EDITORIAL CAPTION */}
-                        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 z-20">
-                          <p className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-2">
+                        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 z-20">
+                          <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-1.5 sm:mb-2">
                             {HERO.PREVIEW_LABEL}
                           </p>
-                          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight mb-2 max-w-xl">
+                          <h2 className="text-xl sm:text-3xl font-bold tracking-tight text-white leading-snug sm:leading-tight mb-1.5 sm:mb-2 max-w-xl">
                             {slide.title}
                           </h2>
                           <p className="text-xs sm:text-sm text-zinc-300 max-w-lg leading-relaxed">
