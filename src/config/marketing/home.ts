@@ -111,6 +111,8 @@ export const PUBLIC_SITE = {
     PORTAL_SHOWCASE: {
       TAG: 'Your private client portal · Included with every build',
       TITLE: 'You don’t just get a website. You get your own Client Portal.',
+      TITLE_1: 'You don’t just get a website.',
+      TITLE_2: 'You get your own Client Portal.',
       SUBHEAD:
         'Log in from your phone or computer anytime to update your site, drop fresh photos, grab branded QR codes, check your traffic, or message me directly—zero tech degree required.',
       CARDS: [
@@ -158,6 +160,8 @@ export const PUBLIC_SITE = {
     PRICING: {
       TAG: 'No agency bloat · No 12-month traps',
       TITLE: 'Two simple plans. Zero surprises.',
+      TITLE_1: 'Two simple plans.',
+      TITLE_2: 'Zero surprises.',
       SUBHEAD: 'You only pick your tier after we approve your build.',
       CTA_LABEL: 'Apply to Start Your Build — $0 Due Today',
       CTA_NOTE: 'Nothing is charged when you apply. Cancel anytime once you’re live.',
@@ -194,6 +198,8 @@ export const PUBLIC_SITE = {
     FOUNDER_TEASER: {
       TAG: 'One human · Zero corporate BS',
       TITLE: 'Plot twist: there’s no billion-dollar tech empire here.',
+      TITLE_1: 'Plot twist:',
+      TITLE_2: 'there’s no billion-dollar tech empire here.',
       BODY: 'Just me—Courtney. No investors, no 12-month traps, and zero "please hold while I transfer you to someone who also can\'t help." Running your own business should feel exciting, not like a hostage situation—and fighting a website at midnight definitely shouldn\'t be the reason you scream into a pillow. I built this so real business owners get clean, custom tech from one human who actually gives a damn.',
       CTA: 'Meet the human behind it',
       LINK: ROUTES.PUBLIC.FOUNDER,

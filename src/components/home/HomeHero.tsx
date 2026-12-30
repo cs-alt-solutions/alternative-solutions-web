@@ -51,9 +51,9 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
               {HERO.TAG}
             </p>
 
-            <h1 className="text-white text-4xl sm:text-5xl xl:text-[3.35rem] font-extrabold tracking-tight leading-[1.06] mb-6">
-              {HERO.TITLE_1}{' '}
-              <span className="text-transparent bg-clip-text bg-linear-to-r from-cyan-400 via-fuchsia-400 to-emerald-300 animate-text-gradient">
+            <h1 className="text-4xl sm:text-5xl xl:text-[3.35rem] tracking-tight leading-[1.08] mb-6">
+              <span className="font-light text-zinc-200">{HERO.TITLE_1}</span>{' '}
+              <span className="font-extrabold text-transparent bg-clip-text bg-linear-to-r from-cyan-400 via-fuchsia-400 to-emerald-300 animate-text-gradient">
                 {HERO.TITLE_2}
               </span>
             </h1>
@@ -141,7 +141,7 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
                           <p className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-2">
                             {HERO.PREVIEW_LABEL}
                           </p>
-                          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight mb-2 max-w-xl">
+                          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight mb-2 max-w-xl">
                             {slide.title}
                           </h2>
                           <p className="text-xs sm:text-sm text-zinc-300 max-w-lg leading-relaxed">

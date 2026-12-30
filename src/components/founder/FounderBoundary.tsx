@@ -40,12 +40,13 @@ export default function FounderBoundary() {
     <section className="bg-[#07080a] py-16 md:py-24 border-b border-white/8">
       <div className="max-w-5xl mx-auto px-6">
         
-        <div className="max-w-2xl mb-12">
+        <div className="max-w-2xl mx-auto text-center mb-12">
           <p className="text-xs font-mono font-semibold uppercase tracking-widest text-fuchsia-400 mb-3">
             {BOUNDARY.EYEBROW}
           </p>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
-            {BOUNDARY.TITLE}
+          <h2 className="text-3xl sm:text-4xl tracking-tight mb-3">
+            <span className="font-light text-zinc-300">{BOUNDARY.TITLE_1}</span>{' '}
+            <span className="font-bold text-white">{BOUNDARY.TITLE_2}</span>
           </h2>
           <p className="text-base text-zinc-400 leading-relaxed">
             {BOUNDARY.SUBHEAD}
@@ -69,7 +70,7 @@ export default function FounderBoundary() {
                   {renderBubbleIcon(bubble.id)}
                 </div>
 
-                <h3 className="text-lg font-bold text-white tracking-tight mb-2.5">
+                <h3 className="text-lg font-semibold text-white tracking-tight mb-2.5">
                   {bubble.title}
                 </h3>
 

@@ -3,7 +3,7 @@ import React from 'react';
 import Link from 'next/link';
 import { WEBSITE_COPY, SUBSCRIPTION_PLANS } from '@/utils/glossary';
 import type { SubscriptionPlan } from '@/config/plans';
-import { Check, ArrowRight, ShieldCheck, Lock, Sparkles, Terminal, Compass } from 'lucide-react';
+import { Check, ArrowRight, ShieldCheck, Lock, Sparkles, Wrench, Compass } from 'lucide-react';
 
 function getPerkIcon(id: string) {
   switch (id) {
@@ -30,8 +30,9 @@ export default function StorefrontOffer() {
           <p className="text-xs font-mono font-semibold uppercase tracking-widest text-emerald-400 mb-3">
             {copy.TAG}
           </p>
-          <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.08] mb-3">
-            {copy.TITLE}
+          <h2 className="text-3xl sm:text-5xl tracking-tight leading-[1.08] mb-3">
+            <span className="font-light text-zinc-300">{copy.TITLE_1}</span>{' '}
+            <span className="font-bold text-white">{copy.TITLE_2}</span>
           </h2>
           <p className="text-base md:text-lg text-zinc-400">{copy.SUBHEAD}</p>
         </div>
@@ -46,7 +47,7 @@ export default function StorefrontOffer() {
               return (
                 <div key={tier.id} className="p-8 sm:p-10 flex flex-col">
                   <div className="flex items-center justify-between gap-3 mb-5">
-                    <h3 className="text-xl font-bold text-white tracking-tight">
+                    <h3 className="text-xl font-semibold text-white tracking-tight">
                       {tier.name}
                     </h3>
                     {tier.badge && (
@@ -121,7 +122,7 @@ export default function StorefrontOffer() {
             >
               <div className="flex items-center gap-2.5 mb-2">
                 {getPerkIcon(perk.id)}
-                <h4 className="text-base font-bold text-white">{perk.title}</h4>
+                <h4 className="text-base font-semibold text-white">{perk.title}</h4>
               </div>
               <p className="text-sm text-zinc-300 leading-relaxed">{perk.desc}</p>
             </div>
@@ -145,7 +146,7 @@ export default function StorefrontOffer() {
             href={copy.TECH_FRIEND.LINK}
             className="group inline-flex flex-wrap items-center gap-2.5 text-sm text-zinc-300 hover:text-white transition-colors"
           >
-            <Terminal size={17} className="text-cyan-400 shrink-0" />
+            <Wrench size={17} className="text-cyan-400 shrink-0" />
             <span>{copy.TECH_FRIEND.PROMPT}</span>
             <span className="inline-flex items-center gap-1 font-bold text-cyan-400 group-hover:translate-x-0.5 transition-transform">
               {copy.TECH_FRIEND.CTA}

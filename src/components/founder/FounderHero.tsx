@@ -15,9 +15,9 @@ export default function FounderHero() {
           {copy.EYEBROW}
         </p>
 
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.06] text-white mb-6 max-w-4xl">
-          {copy.TITLE_1}{' '}
-          <span className="text-transparent bg-clip-text bg-linear-to-r from-fuchsia-400 via-cyan-400 to-emerald-300">
+        <h1 className="text-4xl sm:text-5xl md:text-6xl tracking-tight leading-[1.08] mb-6 max-w-4xl">
+          <span className="font-light text-zinc-200">{copy.TITLE_1}</span>{' '}
+          <span className="font-extrabold text-transparent bg-clip-text bg-linear-to-r from-fuchsia-400 via-cyan-400 to-emerald-300">
             {copy.TITLE_2}
           </span>
         </h1>

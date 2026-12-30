@@ -1,6 +1,20 @@
 /* src/config/marketing/founder.ts */
 import { ROUTES } from '../routes';
 
+export interface FounderPillar {
+  id: string;
+  number: string;
+  accent: 'cyan' | 'fuchsia' | 'emerald';
+  eyebrow: string;
+  title: string;
+  asideNote?: string;
+  paragraphs: string[];
+  steps?: { label: string; detail: string }[];
+  statHighlight?: { value: string; text: string };
+  chips?: string[];
+  closingLine?: string;
+}
+
 export const FOUNDER = {
   ABOUT: {
     EYEBROW: 'About · One real human',
@@ -11,7 +25,8 @@ export const FOUNDER = {
     PILLARS: [
       {
         id: 'connected',
-        accent: 'cyan' as const,
+        number: '01',
+        accent: 'cyan',
         eyebrow: 'The real problem',
         title: 'Most of the chaos isn’t your fault.',
         paragraphs: [
@@ -21,28 +36,48 @@ export const FOUNDER = {
       },
       {
         id: 'human-nerd',
-        accent: 'fuchsia' as const,
+        number: '02',
+        accent: 'fuchsia',
         eyebrow: 'Human-behavior nerd',
         title: 'I never fit in just one lane.',
+        asideNote:
+          'Side note: yes, I say "human" instead of "people." It’s just a Courtney thing—I genuinely like the word better.',
         paragraphs: [
-          '(Side note: yes, I say "human" instead of "people." It’s just a Courtney thing—I genuinely like the word better.)',
-          'Standard classrooms and my differently wired brain were never best friends—and honestly, rigid 9-to-5s weren’t much different. I’d step into a role, learn the entire operation fast, and immediately spot five cleaner ways to fix the broken processes slowing everyone down. When a workplace insists on doing things the hard way "just because that’s how it’s always been done" and refuses to adapt, I don’t stay stuck—I take everything I mastered and put it to work somewhere better.',
-          'Working across so many different industries gave me a front-row education in what actually holds up under real pressure—and what completely falls apart. 90% of what I build, and how I build it, comes straight from that lived, real-world experience. Knowledge is power, and finally understanding how my brain operates turned all of those paths into the exact reason I can step into almost any business, spot the connections everyone else misses, and build systems that actually make life easier.',
+          'Standard classrooms and my differently wired brain were never best friends—and honestly, rigid 9-to-5s weren’t much different. When a workplace insists on doing things the hard way "just because that’s how it’s always been done" and refuses to adapt, I don’t stay stuck.',
         ],
+        steps: [
+          { label: 'Learn fast', detail: 'Step into an operation and map how every piece actually moves.' },
+          { label: 'Spot the friction', detail: 'Find five cleaner ways to fix the broken bottlenecks slowing everyone down.' },
+          { label: 'Carry it forward', detail: 'Take everything I mastered and put it to work somewhere better.' },
+        ],
+        statHighlight: {
+          value: '90%',
+          text: 'of what I build—and how I build it—comes straight from lived, real-world experience across industries.',
+        },
+        closingLine:
+          'Knowledge is power, and finally understanding how my brain operates turned all of those paths into the exact reason I can step into almost any business, spot the connections everyone else misses, and build systems that actually make life easier.',
       },
       {
         id: 'one-human',
-        accent: 'emerald' as const,
+        number: '03',
+        accent: 'emerald',
         eyebrow: 'Zero corporate BS',
         title: 'One real human in your corner.',
         paragraphs: [
           'Alternative Solutions is just me—Courtney—building independently on coffee, sarcasm, and an unapologetic belief that running a business should actually feel good.',
-          'No outside investors calling shots from a boardroom they’ve never left, no endless phone trees, and no pretending a solid website has to cost $3,000 just to look legitimate. Just clean, connected tools that grow with you—so you can step out of survival mode and actually enjoy what you’re building.',
         ],
+        chips: [
+          'Zero outside investors',
+          'Zero endless phone trees',
+          'Zero $3,000 gatekeeping',
+        ],
+        closingLine:
+          'Just clean, connected tools that grow with you—so you can step out of survival mode and actually enjoy what you’re building.',
       },
-    ],
+    ] as FounderPillar[],
     SNAPSHOT: {
       EYEBROW: 'The short version',
+      STATUS: 'Independent · Real human',
       ITEMS: [
         { label: 'Founder', value: 'Courtney' },
         { label: 'Funding', value: '100% independent · Zero VC money' },
@@ -54,6 +89,8 @@ export const FOUNDER = {
     BOUNDARY: {
       EYEBROW: 'The ground rules',
       TITLE: 'Three non-negotiables.',
+      TITLE_1: 'Three',
+      TITLE_2: 'non-negotiables.',
       SUBHEAD: 'Keep it honest, keep it human, and nobody gets locked into anything they hate.',
       BUBBLES: [
         {

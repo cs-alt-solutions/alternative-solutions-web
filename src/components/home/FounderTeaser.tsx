@@ -17,12 +17,17 @@ export default function FounderTeaser() {
             <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-              <div className="lg:col-span-5">
+              <div className="lg:col-span-5 lg:text-right lg:border-r lg:border-white/10 lg:pr-10">
                 <p className="text-xs font-mono font-semibold uppercase tracking-widest text-fuchsia-400 mb-3">
                   {copy.TAG}
                 </p>
-                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-[1.1]">
-                  {copy.TITLE}
+                <h2 className="text-3xl sm:text-4xl tracking-tight leading-[1.12]">
+                  <span className="block font-light text-zinc-300">
+                    {copy.TITLE_1}
+                  </span>
+                  <span className="block font-bold text-white mt-1">
+                    {copy.TITLE_2}
+                  </span>
                 </h2>
               </div>
 
