@@ -23,6 +23,7 @@ import {
   LifeBuoy,
   Activity,
   Lightbulb,
+  Globe,
 } from 'lucide-react';
 import { DASHBOARD_COPY } from '@/config/dashboard';
 import { ROUTES } from '@/utils/glossary';
@@ -39,7 +40,6 @@ export default function Sidebar({ isOpen, closeMenu }: SidebarProps) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const copy = DASHBOARD_COPY.SIDEBAR;
 
-  // Sync collapsed state with localStorage on mount
   useEffect(() => {
     const storedState = localStorage.getItem('sidebar-collapsed') === 'true';
     setIsCollapsed(storedState);
@@ -85,6 +85,7 @@ export default function Sidebar({ isOpen, closeMenu }: SidebarProps) {
         { name: copy.FOUNDATION || 'FOUNDATION', href: ROUTES.DASHBOARD.FOUNDATION, icon: Construction },
         { name: copy.ECOSYSTEM_MANAGER || 'ECOSYSTEM', href: ROUTES.DASHBOARD.ECOSYSTEM, icon: Box },
         { name: copy.STOREFRONTS || 'STOREFRONTS', href: ROUTES.DASHBOARD.STOREFRONTS, icon: Store },
+        { name: 'MY WEBSITE', href: ROUTES.DASHBOARD.WEBSITE, icon: Globe },
         { name: 'STRATEGY HUB', href: ROUTES.DASHBOARD.STRATEGY, icon: Lightbulb },
         { name: copy.BROADCAST || 'BROADCAST', href: ROUTES.DASHBOARD.BROADCAST, icon: Radio },
       ],

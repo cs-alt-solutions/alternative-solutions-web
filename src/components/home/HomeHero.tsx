@@ -13,21 +13,41 @@ export interface HeroSpotlightSlide {
   title: string;
   description: string;
   imageUrl?: string | null;
+  imagePosition?: string;
+  href: string;
+  status?: 'built' | 'wanted';
+  liveCount?: number;
+  ctaLabel?: string;
+}
+
+export interface OpenIndustryChip {
+  id: string;
+  label: string;
   href: string;
 }
 
 interface HomeHeroProps {
   slides?: HeroSpotlightSlide[];
+  openIndustries?: OpenIndustryChip[];
 }
 
-export default function HomeHero({ slides = [] }: HomeHeroProps) {
+const POSITION_MAP: Record<string, string> = {
+  top: 'object-top',
+  center: 'object-center',
+  bottom: 'object-bottom',
+  left: 'object-left',
+  right: 'object-right',
+};
+
+export default function HomeHero({ slides = [], openIndustries = [] }: HomeHeroProps) {
   const { HERO } = WEBSITE_COPY.PUBLIC_SITE.HOME;
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
   const safeIndex = slides.length > 0 ? activeIndex % slides.length : 0;
+  const previewOpenChips = openIndustries.slice(0, 6);
+  const remainingOpenCount = Math.max(0, openIndustries.length - previewOpenChips.length);
 
-  // Smooth auto-crossfade every 5 seconds (pauses on hover/focus)
   useEffect(() => {
     if (slides.length <= 1 || isPaused) return;
     const timer = setInterval(() => {
@@ -83,7 +103,7 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
             <p className="mt-4 text-xs text-zinc-500">{HERO.MICRO_COPY}</p>
           </div>
 
-          {/* RIGHT COLUMN: CMS-READY INDUSTRY SPOTLIGHT CROSSFADER (7 COLS) */}
+          {/* RIGHT COLUMN: LIVE INDUSTRY SHOWCASE CROSSFADER (7 COLS) */}
           <div
             className="lg:col-span-7 w-full min-w-0"
             onMouseEnter={() => setIsPaused(true)}
@@ -94,10 +114,12 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
                 {/* Soft multi-color halo */}
                 <div className="absolute -inset-px rounded-3xl bg-linear-to-br from-cyan-400/40 via-fuchsia-500/30 to-emerald-400/35 blur-xs opacity-70 pointer-events-none" />
 
-                <div className="relative w-full rounded-3xl overflow-hidden bg-zinc-950 border border-white/10 shadow-[0_30px_90px_rgba(0,0,0,0.85)] h-84 sm:h-auto sm:aspect-16/10 sm:min-h-96 lg:min-h-112">
+                <div className="relative w-full rounded-3xl overflow-hidden bg-zinc-950 border border-white/10 shadow-[0_30px_90px_rgba(0,0,0,0.85)] h-88 sm:h-auto sm:aspect-16/10 sm:min-h-104 lg:min-h-116">
                   {slides.map((slide, idx) => {
                     const isActive = idx === safeIndex;
                     const hasImage = Boolean(slide.imageUrl && slide.imageUrl.trim());
+                    const isWanted = slide.status === 'wanted';
+                    const posClass = POSITION_MAP[slide.imagePosition || 'center'] || 'object-center';
 
                     return (
                       <Link
@@ -115,38 +137,60 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
                           <img
                             src={slide.imageUrl!}
                             alt={slide.industry}
-                            className="w-full h-full object-cover opacity-55 transition-transform duration-1000 group-hover:scale-105"
+                            className={`w-full h-full object-cover ${posClass} opacity-60 transition-transform duration-1000 group-hover:scale-105`}
                           />
                         ) : (
-                          <div className="w-full h-full bg-linear-to-br from-cyan-950/60 via-zinc-950 to-fuchsia-950/50" />
+                          <div
+                            className={`w-full h-full ${
+                              isWanted
+                                ? 'bg-linear-to-br from-fuchsia-950/70 via-zinc-950 to-cyan-950/50'
+                                : 'bg-linear-to-br from-cyan-950/70 via-zinc-950 to-emerald-950/45'
+                            }`}
+                          />
                         )}
 
-                        <div className="absolute inset-0 bg-linear-to-t from-[#07080a] via-[#07080a]/60 to-[#07080a]/25" />
+                        <div className="absolute inset-0 bg-linear-to-t from-[#07080a] via-[#07080a]/65 to-[#07080a]/20" />
 
-                        {/* TOP BAR: INDUSTRY LABEL + INTERNAL LIVE WORK LINK */}
-                        <div className="absolute top-4 sm:top-5 inset-x-4 sm:inset-x-6 z-20 flex flex-wrap items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider sm:tracking-widest text-cyan-300">
-                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
-                            {slide.industry}
+                        {/* TOP BAR: PLAIN STATUS TELEMETRY (NON-BUTTON) + REAL CLICKABLE CTA PILL */}
+                        <div className="absolute top-5 inset-x-5 sm:inset-x-7 z-20 flex items-center justify-between gap-3">
+                          <span
+                            className={`inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.22em] drop-shadow ${
+                              isWanted ? 'text-fuchsia-300' : 'text-cyan-300'
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                isWanted ? 'bg-fuchsia-400' : 'bg-cyan-400'
+                              }`}
+                            />
+                            {isWanted ? 'Help Me Build This' : 'Built & Live'}
                           </span>
 
-                          <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-semibold text-white group-hover:bg-cyan-400 group-hover:text-zinc-950 group-hover:border-cyan-400 transition-colors shrink-0">
-                            <span>{HERO.PREVIEW_CTA}</span>
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] sm:text-xs font-semibold text-white transition-colors shrink-0 ${
+                              isWanted
+                                ? 'group-hover:bg-fuchsia-400 group-hover:text-zinc-950 group-hover:border-fuchsia-400'
+                                : 'group-hover:bg-cyan-400 group-hover:text-zinc-950 group-hover:border-cyan-400'
+                            }`}
+                          >
+                            <span>{slide.ctaLabel || HERO.PREVIEW_CTA}</span>
                             <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
                           </span>
                         </div>
 
-                        {/* BOTTOM EDITORIAL CAPTION */}
-                        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 z-20">
-                          <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-1.5 sm:mb-2">
-                            {HERO.PREVIEW_LABEL}
-                          </p>
-                          <h2 className="text-xl sm:text-3xl font-bold tracking-tight text-white leading-snug sm:leading-tight mb-1.5 sm:mb-2 max-w-xl">
-                            {slide.title}
+                        {/* BOTTOM EDITORIAL CAPTION: INDUSTRY NAME AS BIG HERO HEADLINE */}
+                        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 z-20">
+                          <h2 className="text-2xl sm:text-4xl lg:text-[2.5rem] font-extrabold tracking-tight text-white leading-[1.08] mb-2.5">
+                            {slide.industry}
                           </h2>
-                          <p className="text-xs sm:text-sm text-zinc-300 max-w-lg leading-relaxed">
-                            {slide.description}
+                          <p className="text-sm sm:text-base font-semibold text-zinc-100 leading-snug mb-1.5 max-w-xl">
+                            {slide.title}
                           </p>
+                          {slide.description && (
+                            <p className="text-xs sm:text-sm text-zinc-300 max-w-lg leading-relaxed">
+                              {slide.description}
+                            </p>
+                          )}
                         </div>
                       </Link>
                     );
@@ -178,6 +222,32 @@ export default function HomeHero({ slides = [] }: HomeHeroProps) {
                     <span className="text-[11px] font-mono text-zinc-500 shrink-0">
                       {safeIndex + 1} / {slides.length}
                     </span>
+                  </div>
+                )}
+
+                {/* OPEN INDUSTRIES INVITE STRIP ("HELP ME BUILD OUT MORE") */}
+                {previewOpenChips.length > 0 && (
+                  <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-wrap items-center gap-x-2 gap-y-2 px-1">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-500 mr-1">
+                      Next up — help me build:
+                    </span>
+                    {previewOpenChips.map((chip) => (
+                      <Link
+                        key={chip.id}
+                        href={chip.href}
+                        className="text-[11px] text-zinc-300 hover:text-cyan-300 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-cyan-500/10 border border-white/10 hover:border-cyan-400/30 transition-colors"
+                      >
+                        {chip.label}
+                      </Link>
+                    ))}
+                    {remainingOpenCount > 0 && (
+                      <Link
+                        href={HERO.CTA_PRIMARY_LINK}
+                        className="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 px-1.5 py-1 transition-colors"
+                      >
+                        +{remainingOpenCount} more →
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>

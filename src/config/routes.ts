@@ -25,6 +25,7 @@ export const ROUTES = {
   // COMMAND CENTER (INTERNAL DASHBOARD)
   DASHBOARD: {
     HOME: '/dashboard',
+    WEBSITE: '/dashboard/website',
     TASKS: '/dashboard/tasks',
     STOREFRONTS: '/dashboard/storefronts',
     STRATEGY: '/dashboard/strategy',
