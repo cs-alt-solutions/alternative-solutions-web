@@ -94,7 +94,12 @@ export const PORTAL_COPY = {
       {
         id: "network",
         title: "Share & Grow",
-        desc: "Download your permanent branded QR sticker for cards and flyers, plus upcoming referral perks.",
+        desc: "Download your permanent scan-tracked QR sticker for cards and flyers, plus upcoming referral perks.",
+      },
+      {
+        id: "tools",
+        title: "Business Tools",
+        desc: "Check your live website visitors, see where people found you, and unlock new add-on tools as your business grows.",
       },
       {
         id: "billing",
@@ -234,16 +239,35 @@ export const PORTAL_COPY = {
   },
   businessTools: {
     title: "Business Tools",
-    subtitle: "Add-on apps & upgrades built to grow with you.",
+    subtitle: "Your website is the starting line—this is where your toolkit grows.",
     bannerTitle: "The Innovation Lab",
     bannerBody:
-      "We're building practical, plug-and-play tools designed specifically for local business owners—booking add-ons, customer tools, and smart integrations that slot right into your workspace without monthly software bloat.",
-    bannerStatus: "Status: In Active Development",
+      "We're building practical, plug-and-play tools designed specifically for local business owners. As we release new upgrades—from live traffic insights to booking flows and connected apps—they'll unlock right here inside your workspace without monthly software bloat.",
+    bannerStatus: "The Innovation Lab",
+    unlockedCounter: "1 Live Tool Unlocked",
+    toolkitHeading: "Your Workspace Toolkit",
+    toolkitHint: "Click any live tool to launch it",
+    backToHub: "Back to Business Tools",
+    comingSoonTag: "In Active Development",
+    analytics: {
+      badge: "Live Tool • Unlocked",
+      title: "Traffic & Insights",
+      subtitle:
+        "Plain-English visitor activity, mobile share, busiest hours, and where people found your website.",
+      cardDesc:
+        "See who's visiting your site, where they came from (QR scans, Google, social), mobile vs. desktop split, and your busiest hours—with one-click printable snapshots.",
+      openBtn: "Open Tool",
+      printBtn: "Print Report",
+      pulseSubtitle:
+        "Hover anywhere along the curve to see exact visitor activity for each time window.",
+      emptyTip:
+        "No visits recorded in this window yet—try switching to 30D, or grab your scan-tracked QR code in Share & Grow to start tracking scans.",
+    },
     cards: [
       {
         id: "modules",
         title: "Storefront Add-Ons",
-        desc: "Plug-and-play capabilities you can switch on as your business grows—from menus and catalogs to intake flows.",
+        desc: "Plug-and-play capabilities you can switch on as your business grows—from menus and catalogs to custom intake flows.",
       },
       {
         id: "integrations",
