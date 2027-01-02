@@ -2,8 +2,14 @@
 'use client';
 
 import React from 'react';
-import { ExternalLink, Eye, EyeOff } from 'lucide-react';
-import { Timeframe, TrafficViewMode, VERCEL_ENGINE_URL, VERCEL_HQ_URL } from './types';
+import { ExternalLink, Eye, EyeOff, Printer } from 'lucide-react';
+import {
+  Timeframe,
+  TIMEFRAME_META,
+  TrafficViewMode,
+  VERCEL_ENGINE_URL,
+  VERCEL_HQ_URL,
+} from './types';
 
 interface TrafficControlsBarProps {
   activeView: TrafficViewMode;
@@ -20,6 +26,8 @@ const VIEW_TABS: { id: TrafficViewMode; label: string }[] = [
   { id: 'STOREFRONTS', label: 'Client Sites' },
 ];
 
+const TIMEFRAMES: Timeframe[] = ['24h', '3d', '7d', '30d'];
+
 export default function TrafficControlsBar({
   activeView,
   onChangeView,
@@ -29,8 +37,7 @@ export default function TrafficControlsBar({
   onToggleIgnore,
 }: TrafficControlsBarProps) {
   return (
-    <div className="bg-[#0d1017] border border-white/10 rounded-2xl p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4 shadow-xl">
-      
+    <div className="bg-[#0d1017] border border-white/10 rounded-2xl p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 shadow-xl print:hidden">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10">
           {VIEW_TABS.map((tab) => (
@@ -38,7 +45,7 @@ export default function TrafficControlsBar({
               key={tab.id}
               type="button"
               onClick={() => onChangeView(tab.id)}
-              className={`px-3.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
                 activeView === tab.id
                   ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/35'
                   : 'text-zinc-400 hover:text-white border border-transparent'
@@ -49,25 +56,27 @@ export default function TrafficControlsBar({
           ))}
         </div>
 
+        {/* Crypto-style Timeframe Scrubber */}
         <div className="flex items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10">
-          {(['7d', '30d'] as const).map((tf) => (
+          {TIMEFRAMES.map((tf) => (
             <button
               key={tf}
               type="button"
               onClick={() => onChangeTimeframe(tf)}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer ${
+              title={TIMEFRAME_META[tf].label}
+              className={`px-2.5 py-1.5 rounded-lg text-[10px] font-mono font-black uppercase tracking-wider transition-all cursor-pointer ${
                 timeframe === tf
-                  ? 'bg-white/10 text-white border border-white/15'
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
                   : 'text-zinc-500 hover:text-white border border-transparent'
               }`}
             >
-              {tf === '7d' ? '7 Days' : '30 Days'}
+              {TIMEFRAME_META[tf].shortLabel}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onToggleIgnore}
@@ -82,11 +91,20 @@ export default function TrafficControlsBar({
           {ignoreMyBrowser ? 'Ignoring My Browser' : 'Counting My Browser'}
         </button>
 
+        <button
+          type="button"
+          onClick={() => window.print()}
+          title="Print or Save Snapshot as PDF"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-zinc-200 text-[10px] font-black uppercase tracking-widest transition-all cursor-pointer"
+        >
+          <Printer size={12} /> Print Report
+        </button>
+
         <a
           href={VERCEL_HQ_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[10px] font-black uppercase tracking-widest transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[10px] font-black uppercase tracking-widest transition-all"
         >
           HQ Vercel <ExternalLink size={12} />
         </a>
@@ -95,12 +113,11 @@ export default function TrafficControlsBar({
           href={VERCEL_ENGINE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-400/30 text-fuchsia-300 text-[10px] font-black uppercase tracking-widest transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-400/30 text-fuchsia-300 text-[10px] font-black uppercase tracking-widest transition-all"
         >
           Engine Vercel <ExternalLink size={12} />
         </a>
       </div>
-
     </div>
   );
 }

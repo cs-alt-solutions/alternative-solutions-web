@@ -1,11 +1,54 @@
 /* src/components/dashboard/analytics/types.ts */
-export type Timeframe = '7d' | '30d';
+export type Timeframe = '24h' | '3d' | '7d' | '30d';
 export type TrafficViewMode = 'ALL' | 'HQ' | 'STOREFRONTS';
 
 export const VERCEL_HQ_URL =
   'https://vercel.com/courtney-sulenskis-projects/alternative-solutions-web/analytics';
 export const VERCEL_ENGINE_URL =
   'https://vercel.com/courtney-sulenskis-projects/portfolio-template-engine/analytics';
+
+export const TIMEFRAME_META: Record<
+  Timeframe,
+  { label: string; shortLabel: string; windowMs: number; bucketCount: number; bucketMs: number; compareLabel: string }
+> = {
+  '24h': {
+    label: 'Last 24 Hours',
+    shortLabel: '24H',
+    windowMs: 24 * 60 * 60 * 1000,
+    bucketCount: 24,
+    bucketMs: 60 * 60 * 1000,
+    compareLabel: 'vs prior 24h',
+  },
+  '3d': {
+    label: 'Last 3 Days',
+    shortLabel: '3D',
+    windowMs: 3 * 24 * 60 * 60 * 1000,
+    bucketCount: 24,
+    bucketMs: 3 * 60 * 60 * 1000,
+    compareLabel: 'vs prior 3d',
+  },
+  '7d': {
+    label: 'Last 7 Days',
+    shortLabel: '7D',
+    windowMs: 7 * 24 * 60 * 60 * 1000,
+    bucketCount: 7,
+    bucketMs: 24 * 60 * 60 * 1000,
+    compareLabel: 'vs prior 7d',
+  },
+  '30d': {
+    label: 'Last 30 Days',
+    shortLabel: '30D',
+    windowMs: 30 * 24 * 60 * 60 * 1000,
+    bucketCount: 15,
+    bucketMs: 2 * 24 * 60 * 60 * 1000,
+    compareLabel: 'vs prior 30d',
+  },
+};
+
+export interface PeriodDelta {
+  pct: number | null;
+  direction: 'up' | 'down' | 'flat' | 'new';
+}
 
 export interface CorePageDef {
   path: string;
@@ -59,6 +102,13 @@ export interface ReferrerStat {
   count: number;
 }
 
+export interface PulseTimelineData {
+  labels: string[];
+  fullLabels: string[];
+  hqValues: number[];
+  storeValues: number[];
+}
+
 export interface StoreStatRow {
   id: string;
   business_name: string;
@@ -73,4 +123,5 @@ export interface StoreStatRow {
   pageViews: number;
   uniqueVisitors: number;
   mobilePct: number;
+  sparkline: number[];
 }

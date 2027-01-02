@@ -16,6 +16,7 @@ import {
   LucideIcon,
 } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
+import { appendSourceTag } from '@/utils/trafficSource';
 import type { PortalTheme } from '../core/theme';
 
 const resolveToHex = (colorVal: string) => {
@@ -92,6 +93,9 @@ export default function QrStudioPanel({
 
   const primaryHex = resolveToHex(brandColor);
   const secondaryHex = resolveToHex(secondaryBrandColor);
+
+  // Automatically tag client QR codes so scans log as "QR Code" in analytics
+  const trackedQrUrl = storeUrl ? appendSourceTag(storeUrl, 'qr') : '';
 
   const getFgColor = () => {
     if (qrMode === 'dark') return '#09090b';
@@ -240,6 +244,9 @@ export default function QrStudioPanel({
           <span className={`w-1.5 h-1.5 rounded-full ${currentTheme.dotBg} animate-pulse shrink-0`} />
           <span className="shrink-0">{copy.liveRoute}</span>
           <span className="text-zinc-300 lowercase truncate">{storeUrl.replace('https://', '')}</span>
+          <span className="hidden sm:inline text-emerald-400/90 border-l border-white/10 pl-2.5 shrink-0">
+            Scan-Tracked
+          </span>
         </div>
       </div>
 
@@ -284,7 +291,7 @@ export default function QrStudioPanel({
                   : 'bg-[url("https://www.transparenttextures.com/patterns/cubes.png")] bg-zinc-900 border-zinc-800'
             }`}
           >
-            {storeUrl ? (
+            {trackedQrUrl ? (
               <div className="flex flex-col items-center w-full">
                 {showLogo && storeLogo && (
                   <div className="h-10 mb-5 flex items-center justify-center">
@@ -295,7 +302,7 @@ export default function QrStudioPanel({
 
                 <QRCodeCanvas
                   id="qr-code-canvas"
-                  value={storeUrl}
+                  value={trackedQrUrl}
                   size={200}
                   bgColor={getBgColor()}
                   fgColor={getFgColor()}
@@ -321,7 +328,7 @@ export default function QrStudioPanel({
 
           <button
             onClick={handleDownloadQR}
-            disabled={isDownloading || !storeUrl}
+            disabled={isDownloading || !trackedQrUrl}
             className={`w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer shadow-lg disabled:opacity-50 ${currentTheme.bg} ${currentTheme.text} hover:brightness-110 border ${currentTheme.border}`}
           >
             {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}

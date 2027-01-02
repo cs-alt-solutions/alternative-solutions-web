@@ -2,11 +2,22 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { QrCode, Download, Loader2, ChevronDown, Filter, ExternalLink, Copy, Check } from 'lucide-react';
+import {
+  QrCode,
+  Download,
+  Loader2,
+  ChevronDown,
+  Filter,
+  ExternalLink,
+  Copy,
+  Check,
+  Tag,
+} from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { supabase } from '@/utils/supabase';
 import { OVERVIEW_COPY, classifyStorefront } from '@/config/dashboard/overview';
 import { DASHBOARD_UI } from '@/components/dashboard/core/ui';
+import { appendSourceTag, TRACKING_CHANNEL_OPTIONS } from '@/utils/trafficSource';
 
 const HQ_BASE_URL = 'https://alternativesolutions.io';
 const STOREFRONT_BASE_URL = 'https://storefronts.alternativesolutions.io';
@@ -37,6 +48,7 @@ interface TargetSite {
 
 export default function QuickQrCard() {
   const [storeUrl, setStoreUrl] = useState(HQ_BASE_URL);
+  const [sourceTag, setSourceTag] = useState('qr');
   const [brandColor, setBrandColor] = useState('cyan-500');
   const [isDownloading, setIsDownloading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -52,6 +64,9 @@ export default function QuickQrCard() {
       ? storeUrl.trim()
       : `https://${storeUrl.trim()}`
     : '';
+
+  // Tagged URL used for both QR encoding and Copy URL
+  const trackedUrl = clickableUrl ? appendSourceTag(clickableUrl, sourceTag) : '';
 
   useEffect(() => {
     const fetchStorefrontUrls = async () => {
@@ -112,9 +127,9 @@ export default function QuickQrCard() {
   };
 
   const handleCopyLink = async () => {
-    if (!clickableUrl) return;
+    if (!trackedUrl) return;
     try {
-      await navigator.clipboard.writeText(clickableUrl);
+      await navigator.clipboard.writeText(trackedUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch (err) {
@@ -148,7 +163,8 @@ export default function QuickQrCard() {
       const filenamePrefix = selectedMatch
         ? selectedMatch.name.replace(/[^a-zA-Z0-9]/g, '_')
         : 'Alt_Solutions';
-      downloadLink.download = `${filenamePrefix}_QR.png`;
+      const tagSuffix = sourceTag ? `_${sourceTag}` : '';
+      downloadLink.download = `${filenamePrefix}${tagSuffix}_QR.png`;
 
       document.body.appendChild(downloadLink);
       downloadLink.click();
@@ -162,7 +178,7 @@ export default function QuickQrCard() {
     <div className={`${DASHBOARD_UI.PANEL} flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-5`}>
 
       {/* LEFT: HEADER + CONTROLS + ACTIONS */}
-      <div className="flex-1 min-w-0 space-y-3.5">
+      <div className="flex-1 min-w-0 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <QrCode size={15} className="text-cyan-400 shrink-0" />
@@ -235,11 +251,29 @@ export default function QuickQrCard() {
           />
         </div>
 
-        <div className="flex items-center gap-2 pt-0.5">
+        {/* Source Attribution Tag Selector */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-44">
+            <Tag size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-cyan-400 pointer-events-none" />
+            <select
+              value={sourceTag}
+              onChange={(e) => setSourceTag(e.target.value)}
+              title="Automatically tag this QR code & copied link for Live Traffic source tracking"
+              className={`${DASHBOARD_UI.CONTROL.SELECT} pl-7 text-[11px]`}
+            >
+              {TRACKING_CHANNEL_OPTIONS.map((opt) => (
+                <option key={opt.label} value={opt.value} className="bg-zinc-900 text-white font-mono">
+                  Track: {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
+          </div>
+
           <button
             type="button"
             onClick={handleDownloadQR}
-            disabled={isDownloading || !clickableUrl}
+            disabled={isDownloading || !trackedUrl}
             className={DASHBOARD_UI.CONTROL.BTN_PRIMARY}
           >
             {isDownloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
@@ -249,28 +283,28 @@ export default function QuickQrCard() {
           <button
             type="button"
             onClick={handleCopyLink}
-            disabled={!clickableUrl}
+            disabled={!trackedUrl}
             className={DASHBOARD_UI.CONTROL.BTN_SECONDARY}
           >
             {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
-            <span>{copied ? 'Copied' : 'Copy URL'}</span>
+            <span>{copied ? 'Copied' : 'Copy Link'}</span>
           </button>
         </div>
       </div>
 
       {/* RIGHT: COMPACT CLICKABLE QR PREVIEW */}
       <div className="sm:pl-5 sm:border-l border-zinc-800/60 flex items-center justify-center shrink-0">
-        {clickableUrl ? (
+        {trackedUrl ? (
           <a
-            href={clickableUrl}
+            href={trackedUrl}
             target="_blank"
             rel="noopener noreferrer"
-            title={`Open ${clickableUrl}`}
+            title={`Open ${trackedUrl}`}
             className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl hover:bg-zinc-900/70 transition-colors group/qr"
           >
             <QRCodeCanvas
               id="quick-qr-canvas"
-              value={clickableUrl}
+              value={trackedUrl}
               size={88}
               bgColor="transparent"
               fgColor={primaryHex}
@@ -279,7 +313,7 @@ export default function QuickQrCard() {
               className="transition-transform duration-200 group-hover/qr:scale-105"
             />
             <span className={`${DASHBOARD_UI.TEXT.META} flex items-center gap-1 uppercase tracking-widest text-zinc-500 group-hover/qr:text-cyan-400 transition-colors`}>
-              Open <ExternalLink size={10} />
+              {sourceTag ? `?src=${sourceTag}` : 'Open'} <ExternalLink size={10} />
             </span>
           </a>
         ) : (

@@ -5,24 +5,15 @@ import React, { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Analytics } from '@vercel/analytics/react';
 import { supabase } from '@/utils/supabase';
+import { resolveTrafficSource } from '@/utils/trafficSource';
 
 const IGNORED_PREFIXES = ['/dashboard', '/portal', '/sandbox'];
 export const IGNORE_HQ_TRAFFIC_KEY = 'as_ignore_hq_traffic';
+const SESSION_ARRIVAL_KEY = 'as_hq_session_arrived';
 
 function normalizePath(rawPath: string): string {
   if (!rawPath || rawPath === '/') return '/';
   return rawPath.replace(/\/+$/, '');
-}
-
-function extractReferrerHost(): string {
-  if (typeof document === 'undefined' || !document.referrer) return 'Direct';
-  try {
-    const refUrl = new URL(document.referrer);
-    if (refUrl.hostname === window.location.hostname) return 'Internal';
-    return refUrl.hostname.replace(/^www\./, '');
-  } catch {
-    return 'Direct';
-  }
 }
 
 export default function PublicAnalytics() {
@@ -39,10 +30,18 @@ export default function PublicAnalytics() {
     // Optional browser-level exclusion toggle controlled from your Live Traffic dashboard
     if (localStorage.getItem(IGNORE_HQ_TRAFFIC_KEY) === '1') return;
 
-    // Deduplicate refreshes per route within the same browser session
+    // Resolve arrival source (checks ?src= / ?utm_source=, document.referrer, and in-app browsers)
+    const { source, hasExplicitTag } = resolveTrafficSource({ stripTagFromUrl: true });
+    const alreadyArrived = sessionStorage.getItem(SESSION_ARRIVAL_KEY) === '1';
+
+    // Deduplicate refreshes per route within the same session (unless a fresh campaign tag was clicked)
     const sessionKey = `as_hq_viewed_${cleanPath}`;
-    if (sessionStorage.getItem(sessionKey)) return;
+    if (sessionStorage.getItem(sessionKey) && !hasExplicitTag) return;
     sessionStorage.setItem(sessionKey, '1');
+    sessionStorage.setItem(SESSION_ARRIVAL_KEY, '1');
+
+    // Only attribute an external channel on session entry (or when an explicit tag is clicked)
+    const referrer = alreadyArrived && !hasExplicitTag ? 'Internal' : source;
 
     // Reuse anonymous visitor hash for unique visitor counting
     let visitorHash = localStorage.getItem('as_visitor_hash');
@@ -53,7 +52,6 @@ export default function PublicAnalytics() {
 
     const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     const deviceType = isMobile ? 'mobile' : 'desktop';
-    const referrer = extractReferrerHost();
 
     supabase
       .from('hq_page_analytics')
