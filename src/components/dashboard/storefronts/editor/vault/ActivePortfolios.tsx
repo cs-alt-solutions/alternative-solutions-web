@@ -28,6 +28,7 @@ export default function ActivePortfolios({
   handleCreateFolder,
 }: ActivePortfoliosProps) {
   const copy = VAULT_COPY.ACTIVE_PORTFOLIOS;
+  const standaloneLabel = VAULT_COPY.FOLDER_VIEW.STANDALONE_FOLDER_LABEL;
 
   return (
     <div className="space-y-6">
@@ -37,7 +38,7 @@ export default function ActivePortfolios({
           <div>
             <h2 className="text-lg font-black text-white uppercase tracking-widest">{copy.TITLE}</h2>
             <p className="text-[10px] text-zinc-500 font-mono uppercase tracking-widest mt-1">
-              Auto-synced with all active departments, services &amp; categories
+              {copy.SUBTITLE}
             </p>
           </div>
         </div>
@@ -70,26 +71,45 @@ export default function ActivePortfolios({
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {folderCategories.map((folder) => {
+            const isStandalone = folder === standaloneLabel;
             const norm = folder.trim().toLowerCase();
-            const vaultImages = galleryItems.filter(
-              (i: any) => i.category?.trim().toLowerCase() === norm && i.imageUrl?.trim()
+            const vaultImages = galleryItems.filter((i: any) =>
+              isStandalone
+                ? (!i.category || i.category.trim() === '') && i.imageUrl?.trim()
+                : i.category?.trim().toLowerCase() === norm && i.imageUrl?.trim()
             );
-            const matchedCap = capabilities.find((c: any) => c?.title?.trim().toLowerCase() === norm);
+            const projectCount = new Set(
+              vaultImages
+                .map((i: any) => i.collection?.trim().toLowerCase())
+                .filter((name: string | undefined): name is string => Boolean(name))
+            ).size;
+            const matchedCap = !isStandalone
+              ? capabilities.find((c: any) => c?.title?.trim().toLowerCase() === norm)
+              : null;
             const legacyCover = matchedCap?.coverImage?.trim() || '';
             const coverImg = vaultImages[0]?.imageUrl || legacyCover;
-            const isLinkedService = serviceCategories.some((s) => s.trim().toLowerCase() === norm);
+            const isLinkedService =
+              !isStandalone && serviceCategories.some((s) => s.trim().toLowerCase() === norm);
+            const projectLabel = projectCount === 1 ? copy.PROJECTS_SINGULAR : copy.PROJECTS_PLURAL;
 
             return (
-              <div
+              <button
                 key={folder}
+                type="button"
                 onClick={() => setActiveFolder(folder)}
-                className="aspect-square bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden relative group cursor-pointer shadow-lg hover:border-emerald-500/50 transition-all"
+                className={`aspect-square bg-zinc-900 border rounded-2xl overflow-hidden relative group cursor-pointer shadow-lg transition-all text-left ${
+                  isStandalone
+                    ? 'border-cyan-500/40 hover:border-cyan-400'
+                    : 'border-zinc-800 hover:border-emerald-500/50'
+                }`}
               >
                 {coverImg ? (
                   <img
                     src={coverImg}
                     alt={folder}
-                    className="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:scale-105 group-hover:opacity-70 transition-all duration-500"
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 group-hover:opacity-75 transition-all duration-500 bg-zinc-950"
                   />
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center bg-zinc-950/80">
@@ -97,23 +117,29 @@ export default function ActivePortfolios({
                   </div>
                 )}
 
-                {legacyCover && vaultImages.length === 0 ? (
+                {isStandalone ? (
+                  <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-cyan-500/90 text-zinc-950 text-[8px] font-mono font-black uppercase tracking-wider">
+                    {copy.BADGE_STANDALONE}
+                  </span>
+                ) : legacyCover && vaultImages.length === 0 ? (
                   <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-amber-500/90 text-black text-[8px] font-mono font-black uppercase tracking-wider">
-                    Legacy Cover
+                    {copy.BADGE_LEGACY}
                   </span>
                 ) : isLinkedService ? (
                   <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/70 border border-white/10 text-zinc-300 text-[8px] font-mono uppercase tracking-wider backdrop-blur-sm">
-                    Synced
+                    {copy.BADGE_SYNCED}
                   </span>
                 ) : null}
 
                 <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/45 to-transparent flex flex-col justify-end p-4">
                   <h3 className="text-sm font-black text-white uppercase tracking-tight truncate">{folder}</h3>
-                  <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest">
-                    {vaultImages.length} {copy.IMAGES_COUNT}
+                  <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest mt-0.5">
+                    {projectCount > 0
+                      ? `${projectCount} ${projectLabel} · ${vaultImages.length} ${copy.IMAGES_COUNT}`
+                      : `${vaultImages.length} ${copy.IMAGES_COUNT}`}
                   </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

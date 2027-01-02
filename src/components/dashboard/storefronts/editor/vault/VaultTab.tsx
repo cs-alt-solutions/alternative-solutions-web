@@ -31,6 +31,7 @@ export default function VaultTab({
   const galleryItems = formData.gallery_items || [];
   const capabilities = formData.capabilities || [];
   const isMenuMode = formData?.content_layout === 'menu';
+  const standaloneLabel = VAULT_COPY.FOLDER_VIEW.STANDALONE_FOLDER_LABEL;
 
   const serviceCategories: string[] = capabilities
     .filter((c: any) => c && !c.isAlaCarte && c.title?.trim())
@@ -40,17 +41,23 @@ export default function VaultTab({
     new Set(galleryItems.map((item: any) => item.category?.trim()).filter(Boolean))
   ) as string[];
 
+  const hasStandaloneItems = galleryItems.some(
+    (item: any) => (!item.category || item.category.trim() === '') && item.imageUrl?.trim()
+  );
+
   const allFolders = Array.from(new Set([...serviceCategories, ...galleryCategories]));
+  const portfolioFolders = hasStandaloneItems ? [...allFolders, standaloneLabel] : allFolders;
 
   const legacyCoversCount = capabilities.filter(
     (c: any) => c && !c.isAlaCarte && c.title?.trim() && c.coverImage?.trim()
   ).length;
 
-  const activeCapability = activeFolder
-    ? capabilities.find(
-        (c: any) => c?.title?.trim().toLowerCase() === activeFolder.trim().toLowerCase()
-      )
-    : null;
+  const activeCapability =
+    activeFolder && activeFolder !== standaloneLabel
+      ? capabilities.find(
+          (c: any) => c?.title?.trim().toLowerCase() === activeFolder.trim().toLowerCase()
+        )
+      : null;
 
   const activeLegacyCover = activeCapability?.coverImage?.trim() || '';
 
@@ -60,12 +67,24 @@ export default function VaultTab({
         .filter((name: string | undefined): name is string => Boolean(name))
     : [];
 
+  const activeCtaBackdropUrl =
+    (typeof formData.social_links?.cta_image === 'string' && formData.social_links.cta_image.trim()) ||
+    (typeof formData.cta_image === 'string' && formData.cta_image.trim()) ||
+    '';
+
+  const activeCtaLayout =
+    (typeof formData.social_links?.cta_layout === 'string' && formData.social_links.cta_layout.trim()) ||
+    'shadow';
+
   const assignedUrls = [
     ...galleryItems.map((item: any) => item.imageUrl),
+    ...galleryItems.map((item: any) => item.beforeImageUrl),
     ...capabilities.map((cap: any) => cap.coverImage),
     formData.hero_image,
     formData.about_image,
     formData.brand_logo,
+    formData.cta_image,
+    formData.social_links?.cta_image,
   ].filter(Boolean);
 
   const unassignedFiles = actions.vaultFiles.filter((file) => {
@@ -73,7 +92,10 @@ export default function VaultTab({
       .from(actions.bucketName)
       .getPublicUrl(`${storeId}/${file.name}`);
     const isAssigned = assignedUrls.includes(pUrl.publicUrl);
-    const isProtectedPrefix = file.name.includes('live-') || file.name.includes('cover-');
+    const isProtectedPrefix =
+      file.name.includes('live-') ||
+      file.name.includes('cover-') ||
+      file.name.startsWith('before-');
     return !isAssigned && !isProtectedPrefix;
   });
 
@@ -95,6 +117,8 @@ export default function VaultTab({
           galleryItems={galleryItems}
           availableCategories={allFolders}
           definedGroups={activeDefinedGroups}
+          activeCtaBackdropUrl={activeCtaBackdropUrl}
+          activeCtaLayout={activeCtaLayout}
           heroOverlay={{
             logoUrl: formData.brand_logo,
             tagline: formData.tagline,
@@ -104,6 +128,10 @@ export default function VaultTab({
           onImportLegacyCover={() => actions.importLegacyCovers(activeFolder)}
           isUploading={actions.isUploading}
           handleVaultUpload={actions.handleVaultUpload}
+          uploadBeforeAsset={actions.uploadBeforeAsset}
+          saveBeforeAfterPair={actions.saveBeforeAfterPair}
+          setCtaBackdropPhoto={actions.setCtaBackdropPhoto}
+          setCtaBackdropLayout={actions.setCtaBackdropLayout}
           handleRenameFolder={async (oldName) => {
             const next = await actions.handleRenameFolder(oldName);
             if (next) setActiveFolder(next);
@@ -122,7 +150,7 @@ export default function VaultTab({
       ) : (
         <div className="w-full p-4 sm:p-6 lg:p-8 space-y-12 animate-in fade-in duration-500 pb-24">
           <ActivePortfolios
-            folderCategories={allFolders}
+            folderCategories={portfolioFolders}
             serviceCategories={serviceCategories}
             capabilities={capabilities}
             galleryItems={galleryItems}
@@ -154,7 +182,7 @@ export default function VaultTab({
               setOpenMenuId(null);
               await actions.handleAssignToService(fileName, publicUrl, val);
             }}
-            availableCategories={allFolders}
+            availableCategories={[...allFolders, standaloneLabel]}
             isMenuMode={isMenuMode}
             formData={formData}
           />

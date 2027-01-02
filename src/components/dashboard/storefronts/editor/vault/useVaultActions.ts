@@ -4,12 +4,49 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/utils/supabase';
 import { VAULT_COPY } from '@/config/dashboard/vault';
+import {
+  MAX_UPLOAD_BYTES,
+  optimizeImageForUpload,
+  validateUploadFile,
+} from '@/utils/optimizeImageUpload';
+
+export interface SaveBeforeAfterPayload {
+  targetId: string;
+  beforeImageUrl: string;
+  afterImageUrl: string;
+  beforeLabel: string;
+  afterLabel: string;
+  isSpotlight: boolean;
+}
 
 interface UseVaultActionsParams {
   storeId: string;
   formData: any;
   setFormData: any;
   onReload?: () => void;
+}
+
+function isStandaloneFolder(folderName?: string): boolean {
+  return (folderName || '').trim() === VAULT_COPY.FOLDER_VIEW.STANDALONE_FOLDER_LABEL;
+}
+
+function matchesFolder(itemCategory: string | undefined, folderName: string): boolean {
+  if (isStandaloneFolder(folderName)) {
+    return !itemCategory || itemCategory.trim() === '';
+  }
+  return (itemCategory || '').trim().toLowerCase() === folderName.trim().toLowerCase();
+}
+
+function enforceSingleSpotlightPerService(items: any[], winnerId: string, serviceCategory?: string): any[] {
+  const targetCat = (serviceCategory || '').trim().toLowerCase();
+  return items.map((item) => {
+    if (item.id === winnerId) return item;
+    const itemCat = (item.category || '').trim().toLowerCase();
+    if (itemCat === targetCat && item.isSpotlight) {
+      return { ...item, isSpotlight: false };
+    }
+    return item;
+  });
 }
 
 export function useVaultActions({ storeId, formData, setFormData, onReload }: UseVaultActionsParams) {
@@ -66,6 +103,23 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     if (onReload) onReload();
   };
 
+  const setCtaBackdropPhoto = async (imageUrl: string, layout?: string) => {
+    const nextSocials: Record<string, any> = {
+      ...(formData.social_links || {}),
+      cta_image: imageUrl.trim(),
+    };
+    if (layout) nextSocials.cta_layout = layout;
+    await syncStoreFields({ social_links: nextSocials });
+  };
+
+  const setCtaBackdropLayout = async (layout: string) => {
+    const nextSocials: Record<string, any> = {
+      ...(formData.social_links || {}),
+      cta_layout: layout,
+    };
+    await syncStoreFields({ social_links: nextSocials });
+  };
+
   const handleVaultUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
     targetFolder?: string,
@@ -81,11 +135,23 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
 
     try {
       const newItems = [];
+      const standalone = isStandaloneFolder(targetFolder);
+
       for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const cleanName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-        const filePath = `${storeId}/${Date.now()}-${cleanName}`;
-        const { error } = await supabase.storage.from(bucketName).upload(filePath, file);
+        const rawFile = files[i];
+        const validationErr = validateUploadFile(rawFile, Boolean(targetFolder));
+        if (validationErr) throw new Error(validationErr);
+
+        const readyFile = await optimizeImageForUpload(rawFile);
+        if (readyFile.size > MAX_UPLOAD_BYTES) {
+          throw new Error(VAULT_COPY.ALERTS.FILE_TOO_LARGE);
+        }
+
+        const cleanName = readyFile.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+        const filePath = `${storeId}/${Date.now()}-${i}-${cleanName}`;
+        const { error } = await supabase.storage.from(bucketName).upload(filePath, readyFile, {
+          contentType: readyFile.type || undefined,
+        });
         if (error) throw error;
 
         if (targetFolder) {
@@ -95,8 +161,8 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
             imageUrl: data.publicUrl,
             title: '',
             description: '',
-            category: targetFolder,
-            collection: targetCollection?.trim() || '',
+            category: standalone ? '' : targetFolder,
+            collection: standalone ? '' : targetCollection?.trim() || '',
             isVisible: true,
           });
         }
@@ -108,13 +174,134 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
 
       setUploadStatus(VAULT_COPY.ALERTS.UPLOAD_COMPLETE);
       await fetchVaultData();
-    } catch {
-      setUploadStatus(VAULT_COPY.ALERTS.UPLOAD_ERROR);
+    } catch (err) {
+      const msg = err instanceof Error && err.message ? err.message : VAULT_COPY.ALERTS.UPLOAD_ERROR;
+      setUploadStatus(msg);
     } finally {
       event.target.value = '';
       setIsUploading(false);
-      setTimeout(() => setUploadStatus(null), 3000);
+      setTimeout(() => setUploadStatus(null), 3500);
     }
+  };
+
+  const uploadBeforeAsset = async (rawFile: File): Promise<{ url?: string; error?: string }> => {
+    const validationErr = validateUploadFile(rawFile, true);
+    if (validationErr) return { error: validationErr };
+
+    try {
+      const readyFile = await optimizeImageForUpload(rawFile);
+      if (readyFile.size > MAX_UPLOAD_BYTES) {
+        return { error: VAULT_COPY.ALERTS.FILE_TOO_LARGE };
+      }
+
+      const cleanName = readyFile.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+      const filePath = `${storeId}/before-${Date.now()}-${cleanName}`;
+      const { error } = await supabase.storage.from(bucketName).upload(filePath, readyFile, {
+        contentType: readyFile.type || undefined,
+      });
+      if (error) throw error;
+
+      const { data } = supabase.storage.from(bucketName).getPublicUrl(filePath);
+      await fetchVaultData();
+      return { url: data.publicUrl };
+    } catch {
+      return { error: VAULT_COPY.ALERTS.UPLOAD_ERROR };
+    }
+  };
+
+  const saveBeforeAfterPair = async ({
+    targetId,
+    beforeImageUrl,
+    afterImageUrl,
+    beforeLabel,
+    afterLabel,
+    isSpotlight,
+  }: SaveBeforeAfterPayload) => {
+    const targetItem = galleryItems.find((item) => item.id === targetId);
+    if (!targetItem) return;
+
+    const cleanBefore = beforeImageUrl.trim();
+    const cleanAfter = afterImageUrl.trim();
+
+    if (!cleanBefore || !cleanAfter) {
+      await syncStoreFields({
+        gallery_items: galleryItems.map((item) =>
+          item.id === targetId
+            ? { ...item, beforeImageUrl: '', beforeLabel: '', afterLabel: '', isSpotlight: false }
+            : item
+        ),
+      });
+      return;
+    }
+
+    let winnerId = targetId;
+    let winnerCategory = targetItem.category;
+    let updated: any[];
+
+    if (cleanAfter === targetItem.imageUrl?.trim()) {
+      updated = galleryItems.map((item) =>
+        item.id === targetId
+          ? {
+              ...item,
+              beforeImageUrl: cleanBefore,
+              beforeLabel,
+              afterLabel,
+              isSpotlight,
+            }
+          : item
+      );
+    } else {
+      const existingAfterCard = galleryItems.find(
+        (item) => item.id !== targetId && item.imageUrl?.trim() === cleanAfter
+      );
+
+      if (existingAfterCard) {
+        winnerId = existingAfterCard.id;
+        winnerCategory = existingAfterCard.category || targetItem.category;
+        updated = galleryItems.map((item) => {
+          if (item.id === existingAfterCard.id) {
+            return {
+              ...item,
+              beforeImageUrl: cleanBefore,
+              beforeLabel,
+              afterLabel,
+              isSpotlight,
+              title: item.title?.trim() ? item.title : targetItem.title || '',
+              description: item.description?.trim() ? item.description : targetItem.description || '',
+            };
+          }
+          if (item.id === targetId) {
+            return {
+              ...item,
+              beforeImageUrl: '',
+              beforeLabel: '',
+              afterLabel: '',
+              isSpotlight: false,
+            };
+          }
+          return item;
+        });
+      } else {
+        updated = galleryItems.map((item) =>
+          item.id === targetId
+            ? {
+                ...item,
+                imageUrl: cleanAfter,
+                beforeImageUrl: cleanBefore,
+                beforeLabel,
+                afterLabel,
+                isSpotlight,
+              }
+            : item
+        );
+      }
+    }
+
+    if (isSpotlight) {
+      updated = enforceSingleSpotlightPerService(updated, winnerId, winnerCategory);
+    }
+
+    await syncStoreFields({ gallery_items: updated });
   };
 
   const handleRenameFile = async (oldName: string, nextName: string) => {
@@ -151,7 +338,7 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
           imageUrl: publicUrl,
           title: '',
           description: '',
-          category: payload,
+          category: isStandaloneFolder(payload) ? '' : payload,
           isVisible: true,
         };
         updated.push(isMenuMode ? { ...base, price: '', isRaw: false, addons: [] } : base);
@@ -218,6 +405,7 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
   };
 
   const handleRenameFolder = async (oldName: string) => {
+    if (isStandaloneFolder(oldName)) return null;
     const next = window.prompt(VAULT_COPY.ALERTS.PROMPT_RENAME_FOLDER, oldName);
     if (!next?.trim() || next === oldName) return null;
     const trimmed = next.trim();
@@ -241,6 +429,7 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
   };
 
   const handleDeleteFolder = async (folderName: string) => {
+    if (isStandaloneFolder(folderName)) return false;
     const msg = `${VAULT_COPY.ALERTS.CONFIRM_DELETE_FOLDER_PREFIX} "${folderName}" ${VAULT_COPY.ALERTS.CONFIRM_DELETE_FOLDER_SUFFIX}`;
     if (!window.confirm(msg)) return false;
     await syncStoreFields({
@@ -259,16 +448,26 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
   };
 
   const patchFolderItem = async (id: string, patch: Record<string, any>) => {
-    await syncStoreFields({
-      gallery_items: galleryItems.map((item) => {
-        if (item.id !== id) return item;
-        const nextItem = { ...item, ...patch };
-        if (patch.collection !== undefined && !String(patch.collection).trim()) {
-          nextItem.isCollectionCover = false;
-        }
-        return nextItem;
-      }),
+    const targetItem = galleryItems.find((item) => item.id === id);
+    let updated = galleryItems.map((item) => {
+      if (item.id !== id) return item;
+      const nextItem = { ...item, ...patch };
+      if (patch.collection !== undefined && !String(patch.collection).trim()) {
+        nextItem.isCollectionCover = false;
+      }
+      if (patch.beforeImageUrl !== undefined && !String(patch.beforeImageUrl).trim()) {
+        nextItem.beforeImageUrl = '';
+        nextItem.isSpotlight = false;
+      }
+      return nextItem;
     });
+
+    if (patch.isSpotlight === true) {
+      const nextCategory = patch.category !== undefined ? patch.category : targetItem?.category;
+      updated = enforceSingleSpotlightPerService(updated, id, nextCategory);
+    }
+
+    await syncStoreFields({ gallery_items: updated });
   };
 
   const setCoverPhoto = async (id: string, folderName: string) => {
@@ -276,7 +475,7 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     if (!target) return;
     const withoutTarget = galleryItems.filter((item) => item.id !== id);
     const firstIdx = withoutTarget.findIndex(
-      (item) => item.category === folderName && item.imageUrl?.trim()
+      (item) => matchesFolder(item.category, folderName) && item.imageUrl?.trim()
     );
     const insertAt = firstIdx === -1 ? 0 : firstIdx;
     await syncStoreFields({
@@ -285,13 +484,12 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
   };
 
   const setCollectionCover = async (id: string, folderName: string, collectionName: string) => {
-    const folderKey = folderName.trim().toLowerCase();
     const colKey = collectionName.trim().toLowerCase();
     if (!colKey) return;
 
     await syncStoreFields({
       gallery_items: galleryItems.map((item) => {
-        const sameFolder = item.category?.trim().toLowerCase() === folderKey;
+        const sameFolder = matchesFolder(item.category, folderName);
         const sameCol = item.collection?.trim().toLowerCase() === colKey;
         if (!sameFolder || !sameCol) return item;
         return { ...item, isCollectionCover: item.id === id };
@@ -305,7 +503,7 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     direction: 'left' | 'right'
   ) => {
     const folderIndices = galleryItems
-      .map((item, idx) => (item.category === folderName && item.imageUrl?.trim() ? idx : -1))
+      .map((item, idx) => (matchesFolder(item.category, folderName) && item.imageUrl?.trim() ? idx : -1))
       .filter((idx) => idx !== -1);
     const globalIdx = galleryItems.findIndex((item) => item.id === id);
     const pos = folderIndices.indexOf(globalIdx);
@@ -334,6 +532,10 @@ export function useVaultActions({ storeId, formData, setFormData, onReload }: Us
     isUploading,
     uploadStatus,
     handleVaultUpload,
+    uploadBeforeAsset,
+    saveBeforeAfterPair,
+    setCtaBackdropPhoto,
+    setCtaBackdropLayout,
     handleRenameFile,
     handleDeleteBucketFile,
     handleAssignToService,

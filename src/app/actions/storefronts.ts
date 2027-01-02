@@ -8,12 +8,21 @@ import { isAdminEmail } from '@/utils/portal';
 import { hasPortalAccess } from '@/config/lifecycle';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
-const ALLOWED_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif']);
+const ALLOWED_IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif']);
 const ALLOWED_IMAGE_MIMES = new Set([
   'image/png',
   'image/jpeg',
   'image/webp',
   'image/gif',
+  'image/avif',
+]);
+const ALLOWED_CTA_LAYOUTS = new Set([
+  'shadow',
+  'full',
+  'split-left',
+  'split-right',
+  'docked-left',
+  'docked-right',
 ]);
 
 function validateImageFile(file: File | null): { ext: string; contentType: string } | null {
@@ -25,7 +34,7 @@ function validateImageFile(file: File | null): { ext: string; contentType: strin
 
   const ext = (file.name.split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   if (!ALLOWED_IMAGE_EXTS.has(ext) || (file.type && !ALLOWED_IMAGE_MIMES.has(file.type))) {
-    throw new Error('Unsupported image format. Allowed: PNG, JPG, WEBP, GIF.');
+    throw new Error('Unsupported image format. Allowed: PNG, JPG, WEBP, GIF, AVIF.');
   }
 
   return {
@@ -49,7 +58,6 @@ async function verifyClearance(targetStoreId?: string) {
 
   const isAdmin = isAdminEmail(user.email);
 
-  // 1. System-level / Admin-only actions
   if (!targetStoreId) {
     if (!isAdmin) {
       throw new Error('Security Violation: Insufficient clearance for system-level action.');
@@ -57,10 +65,9 @@ async function verifyClearance(targetStoreId?: string) {
     return { supabase, user, isAdmin: true as const, store: null };
   }
 
-  // 2. Store-specific actions: fetch authoritative store record
   const { data: store, error } = await supabase
     .from('storefronts')
-    .select('id, slug, status, contact_email')
+    .select('id, slug, status, contact_email, social_links')
     .eq('id', targetStoreId)
     .single();
 
@@ -72,7 +79,6 @@ async function verifyClearance(targetStoreId?: string) {
     return { supabase, user, isAdmin: true as const, store };
   }
 
-  // 3. Verify case-insensitive store ownership & unlocked portal status
   const ownsStore =
     store.contact_email?.trim().toLowerCase() === user.email.trim().toLowerCase();
 
@@ -92,7 +98,7 @@ async function verifyClearance(targetStoreId?: string) {
 // ==========================================
 
 export async function createStorefront(formData: FormData) {
-  const { supabase } = await verifyClearance(); // STRICTLY ADMIN ONLY
+  const { supabase } = await verifyClearance();
 
   const rawSlug = String(formData.get('slug') || '')
     .trim()
@@ -160,7 +166,6 @@ export async function createStorefront(formData: FormData) {
 }
 
 export async function updateStorefrontCore(id: string, formData: FormData) {
-  // STRICTLY ADMIN ONLY — controls slug, theme, brand colors, layout, contact_email & publish state
   const { supabase } = await verifyClearance();
 
   const updateData: Record<string, unknown> = {};
@@ -226,10 +231,9 @@ export async function updateStorefrontCore(id: string, formData: FormData) {
 }
 
 export async function updateStorefrontMedia(id: string, _slug: string, formData: FormData) {
-  const { supabase, store } = await verifyClearance(id); // Admin OR Verified Store Owner
+  const { supabase, isAdmin, store } = await verifyClearance(id);
   if (!store?.slug) throw new Error('Storefront slug not found.');
 
-  // Always use the authoritative slug from the database (never trust browser input)
   const safeSlug = store.slug.replace(/[^a-z0-9-]/gi, '-').toLowerCase();
 
   async function uploadFile(file: File | null, prefix: string) {
@@ -253,19 +257,39 @@ export async function updateStorefrontMedia(id: string, _slug: string, formData:
   const heroFile = formData.get('hero_file') as File | null;
   const aboutFile = formData.get('about_file') as File | null;
   const logoFile = formData.get('logo_file') as File | null;
+  const ctaFile = formData.get('cta_file') as File | null;
+  const clearCtaImage = formData.get('clear_cta_image') === 'true';
+  const rawCtaLayout = formData.get('cta_layout') as string | null;
   const logoSize = formData.get('logo_size') as string | null;
   const heroPosition = formData.get('hero_position') as string | null;
 
   const heroUrl = await uploadFile(heroFile, 'hero');
   const aboutUrl = await uploadFile(aboutFile, 'about');
   const logoUrl = await uploadFile(logoFile, 'logo');
+  const ctaUrl = await uploadFile(ctaFile, 'cta');
 
   const updateData: Record<string, unknown> = {};
   if (heroUrl) updateData.hero_image = heroUrl;
   if (aboutUrl) updateData.about_image = aboutUrl;
   if (logoUrl) updateData.brand_logo = logoUrl;
-  if (logoSize) updateData.logo_size = logoSize;
-  if (heroPosition) updateData.hero_position = heroPosition;
+  if (isAdmin && logoSize) updateData.logo_size = logoSize;
+  if (isAdmin && heroPosition) updateData.hero_position = heroPosition;
+
+  const validCtaLayout =
+    isAdmin && rawCtaLayout && ALLOWED_CTA_LAYOUTS.has(rawCtaLayout) ? rawCtaLayout : null;
+
+  if (ctaUrl || clearCtaImage || validCtaLayout) {
+    const existingSocials =
+      store.social_links && typeof store.social_links === 'object' && !Array.isArray(store.social_links)
+        ? (store.social_links as Record<string, unknown>)
+        : {};
+
+    const nextSocials: Record<string, unknown> = { ...existingSocials };
+    if (ctaUrl) nextSocials.cta_image = ctaUrl;
+    if (clearCtaImage) nextSocials.cta_image = '';
+    if (validCtaLayout) nextSocials.cta_layout = validCtaLayout;
+    updateData.social_links = nextSocials;
+  }
 
   if (Object.keys(updateData).length > 0) {
     const { error } = await supabase.from('storefronts').update(updateData).eq('id', id);
@@ -278,7 +302,7 @@ export async function updateStorefrontMedia(id: string, _slug: string, formData:
 }
 
 export async function updateStorefrontCapabilities(id: string, capabilities: any[]) {
-  const { supabase } = await verifyClearance(id); // Admin OR Verified Store Owner
+  const { supabase } = await verifyClearance(id);
 
   const { error } = await supabase.from('storefronts').update({ capabilities }).eq('id', id);
   if (error) throw new Error(error.message);
@@ -288,7 +312,7 @@ export async function updateStorefrontCapabilities(id: string, capabilities: any
 }
 
 export async function updateStorefrontGallery(id: string, _slug: string, formData: FormData) {
-  const { supabase, store } = await verifyClearance(id); // Admin OR Verified Store Owner
+  const { supabase, store } = await verifyClearance(id);
   if (!store?.slug) throw new Error('Storefront slug not found.');
 
   const safeSlug = store.slug.replace(/[^a-z0-9-]/gi, '-').toLowerCase();
@@ -340,7 +364,7 @@ export async function updateStorefrontGallery(id: string, _slug: string, formDat
 }
 
 export async function removeImageFromGallery(storeId: string, imageUrlToRemove: string) {
-  const { supabase } = await verifyClearance(storeId); // Admin OR Verified Store Owner
+  const { supabase } = await verifyClearance(storeId);
 
   const { data: store, error: fetchError } = await supabase
     .from('storefronts')
@@ -374,7 +398,7 @@ export async function removeImageFromGallery(storeId: string, imageUrlToRemove: 
 }
 
 export async function deleteStorefront(id: string) {
-  const { supabase } = await verifyClearance(); // STRICTLY ADMIN ONLY
+  const { supabase } = await verifyClearance();
 
   const { data, error } = await supabase.from('storefronts').delete().eq('id', id).select();
 
@@ -395,7 +419,7 @@ export async function dispatchStagingReview(
   planTier: string,
   clientName: string
 ) {
-  const { supabase } = await verifyClearance(); // STRICTLY ADMIN ONLY
+  const { supabase } = await verifyClearance();
 
   const { data: storeData } = await supabase
     .from('storefronts')
@@ -447,7 +471,7 @@ export async function dispatchStagingReview(
 }
 
 export async function quickUpdateStorefrontStatus(id: string, newStatus: string, logEntry?: any) {
-  const { supabase } = await verifyClearance(); // STRICTLY ADMIN ONLY
+  const { supabase } = await verifyClearance();
 
   const { data: currentStore } = await supabase
     .from('storefronts')
@@ -492,7 +516,7 @@ export async function quickToggleStorefrontFlags(
   id: string,
   payload: { is_published?: boolean; is_template?: boolean }
 ) {
-  const { supabase } = await verifyClearance(); // STRICTLY ADMIN ONLY
+  const { supabase } = await verifyClearance();
 
   const { error } = await supabase.from('storefronts').update(payload).eq('id', id);
 
@@ -509,7 +533,7 @@ export async function addStorefrontAuditLog(
   type: string,
   message: string
 ) {
-  const { supabase, isAdmin } = await verifyClearance(storeId); // Admin OR Verified Store Owner
+  const { supabase, isAdmin } = await verifyClearance(storeId);
 
   const { data: store, error: fetchError } = await supabase
     .from('storefronts')
